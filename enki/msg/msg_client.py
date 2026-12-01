@@ -151,7 +151,7 @@ class TcpMsgClient(
         он даже чанки в виде сообщений).
 
         Args:
-            timeout (float, optional): время ожидания ответа
+            timeout (float): время ожидания ответа
 
         Returns:
             Self: итератор ответных сообщений

@@ -12,43 +12,89 @@ class DistributionFlag(Enum):
     """
 
     UNKNOWN = 0x00000000
+    """Неизвестный/незаданный флаг."""
+
     CELL_PUBLIC = 0x00000001
+    """Данные доступны всем в cell-пространстве."""
+
     CELL_PRIVATE = 0x00000002
+    """Данные доступны только внутри cell-сущности."""
+
     ALL_CLIENTS = 0x00000004
+    """Данные рассылаются всем клиентам."""
+
     CELL_PUBLIC_AND_OWN = 0x00000008
+    """Данные доступны всем в cell-пространстве и владельцу."""
+
     OWN_CLIENT = 0x00000010
+    """Данные доступны только клиенту-владельцу."""
+
     BASE_AND_CLIENT = 0x00000020
+    """Данные доступны base-части и клиенту."""
+
     BASE = 0x00000040
+    """Данные доступны только base-части."""
+
     OTHER_CLIENTS = 0x00000080
+    """Данные доступны другим клиентам (не владельцу)."""
 
     COMPONENT_1 = 253
+    """Служебный флаг компонента 1."""
+
     COMPONENT_2 = 97
+    """Служебный флаг компонента 2."""
+
     COMPONENT_3 = 157
+    """Служебный флаг компонента 3."""
 
     @property
     def is_base_flag(self) -> bool:
+        """Относится ли флаг к base-области.
+
+        :return: True, если флаг входит в ``get_base_flags()``.
+        """
         return self in self.get_base_flags()
 
     @property
     def is_cell_flag(self) -> bool:
+        """Относится ли флаг к cell-области.
+
+        :return: True, если флаг входит в ``get_cell_flags()``.
+        """
         return self in self.get_cell_flags()
 
     @property
     def is_client_flag(self) -> bool:
+        """Относится ли флаг к клиентской области.
+
+        :return: True, если флаг входит в ``get_client_flags()``.
+        """
         return self in self.get_client_flags()
 
     @classmethod
     def get_set_method_flags(cls) -> list[DistributionFlag]:
-        """Флаги, для которых нужно будет сгенерировать set_ методы."""
+        """Флаги, для которых нужно будет сгенерировать set_ методы.
+
+        :return: Список флагов, требующих генерации set-методов.
+        """
         return [cls.ALL_CLIENTS, cls.OTHER_CLIENTS, cls.OWN_CLIENT]
 
     @classmethod
     def get_base_flags(cls) -> list[DistributionFlag]:
-        """См. "KBEngine overview(en).pptx" стр. 49."""
+        """Флаги, относящиеся к base-области.
+
+        См. "KBEngine overview(en).pptx" стр. 49.
+
+        :return: Список base-флагов.
+        """
         return [cls.BASE, cls.BASE_AND_CLIENT]
 
     @classmethod
     def get_cell_flags(cls) -> list[DistributionFlag]:
+        """Флаги, относящиеся к cell-области.
+
+        :return: Список cell-флагов.
+        """
         return [
             cls.CELL_PUBLIC,
             cls.CELL_PRIVATE,
@@ -60,6 +106,10 @@ class DistributionFlag(Enum):
 
     @classmethod
     def get_client_flags(cls) -> list[DistributionFlag]:
+        """Флаги, относящиеся к клиентской области.
+
+        :return: Список клиентских флагов.
+        """
         return [
             cls.ALL_CLIENTS,
             cls.OTHER_CLIENTS,
@@ -133,13 +183,28 @@ class ClientType(Enum):
     """
 
     UNKNOWN = 0
+    """Неизвестный тип клиента."""
+
     MOBILE = 1  # Mobile, Phone, Pad
+    """Мобильный клиент (телефон, планшет)."""
+
     WIN = 2  # Windows
+    """Клиент под Windows."""
+
     LINUX = 3  # Linux    MAC = 4         # Mac
+    """Клиент под Linux."""
+
     BROWSER = 5  # Web, HTML5, Flash
+    """Браузерный клиент (Web, HTML5, Flash)."""
+
     BOTS = 6  # bots
+    """Клиент-бот."""
+
     MINI = 7  # ???
+    """Мини-клиент (назначение не уточнено)."""
+
     END = 8
+    """Маркер конца перечисления."""
 
 
 class PropertyUType(Enum):
@@ -155,34 +220,75 @@ class PropertyUType(Enum):
     # из messages_fixed_defaults.xml
     #
     POSITION_XYZ = 40000
+    """Позиция сущности (x, y, z)."""
+
     DIRECTION_ROLL_PITCH_YAW = 40001
+    """Направление сущности (roll, pitch, yaw)."""
+
     SPACE_ID = 40002
+    """Идентификатор пространства (space id)."""
 
 
 class ComponentType(IntEnum):
     """Id компонентов в рамках сервера KBEngine."""
 
     UNKNOWN_COMPONENT = 0
+    """Неизвестный компонент."""
+
     DBMGR = 1
+    """Менеджер базы данных."""
+
     LOGINAPP = 2
+    """Компонент аутентификации/логина."""
+
     BASEAPPMGR = 3
+    """Менеджер baseapp-компонентов."""
+
     CELLAPPMGR = 4
+    """Менеджер cellapp-компонентов."""
+
     CELLAPP = 5
+    """Компонент cellapp."""
+
     BASEAPP = 6
+    """Компонент baseapp."""
+
     CLIENT = 7
+    """Клиентский компонент."""
+
     MACHINE = 8
+    """Компонент машины (machine)."""
+
     CONSOLE = 9
+    """Консольный компонент."""
+
     LOGGER = 10
+    """Компонент логирования."""
+
     BOTS = 11
+    """Компонент ботов."""
+
     WATCHER = 12
+    """Компонент наблюдателя (watcher)."""
+
     INTERFACES = 13
+    """Компонент интерфейсов."""
+
     TOOL = 14
+    """Инструментальный компонент."""
+
     COMPONENT_END = 15
+    """Маркер конца перечисления компонентов."""
 
     SUPERVISOR = 16  # Такого компонента в архитектуре KBEngine нет
+    """Служебный компонент-супервизор (в архитектуре KBEngine отсутствует)."""
 
     def is_multiple_type(self) -> bool:
-        """Типов этого компонента может быть запущено несколько?"""
+        """Типов этого компонента может быть запущено несколько.
+
+        :return: True, если компонентов данного типа может быть несколько.
+
+        """
         # if self in [self.CELLAPP, self.BASEAPP, self.LOGINAPP]:
         # Пока тогда буду считать, что Loginapp один. Т.к. его адрес указывается
         # во внешний мир и пока не очень понятно, как их может быть несколько.
@@ -190,6 +296,10 @@ class ComponentType(IntEnum):
 
     @property
     def is_unknow(self) -> bool:
+        """Является ли значение неизвестным компонентом.
+
+        :return: True, если значение вне диапазона известных компонентов.
+        """
         return self < 1 or self > 16
 
     @classmethod
@@ -228,6 +338,11 @@ class ComponentType(IntEnum):
 
 
 class ShutdownState(IntEnum):
+    """Состояние завершения работы компонента.
+
+    Соответствует enum SHUTDOWN_STATE в KBEngine.
+    """
+
     # enum SHUTDOWN_STATE
     # {
     # 	SHUTDOWN_STATE_STOP = COMPONENT_STATE_RUN,
@@ -236,17 +351,35 @@ class ShutdownState(IntEnum):
     # 	SHUTDOWN_STATE_END = COMPONENT_STATE_STOP
     # };
     STOP = 1
+    """Остановка (соответствует ComponentState.RUN)."""
+
     BEGIN = 2
+    """Начало завершения работы."""
+
     RUNNING = 3
+    """Процесс завершения работы выполняется."""
+
     END = 4
+    """Завершение работы окончено."""
 
 
 class ComponentState(IntEnum):
+    """Состояние компонента KBEngine."""
+
     INIT = 0
+    """Инициализация."""
+
     RUN = 1
+    """Работа."""
+
     SHUTTINGDOWN_BEGIN = 2
+    """Начало завершения работы."""
+
     SHUTTINGDOWN_RUNNING = 3
+    """Процесс завершения работы выполняется."""
+
     STOP = 4
+    """Остановлен."""
 
 
 COMPONENT_STATE_BY_SHUTDOWN_STATE = {
@@ -255,21 +388,30 @@ COMPONENT_STATE_BY_SHUTDOWN_STATE = {
     ShutdownState.RUNNING: ComponentState.SHUTTINGDOWN_RUNNING,
     ShutdownState.END: ComponentState.STOP,
 }
+"""Соответствие состояний завершения работы состояниям компонента."""
 
 
 class DataDownloadType(IntEnum):
     """Тип потока данных в сообщении Client::onStreamDataStarted ."""
 
     DATA_DOWNLOAD_STREAM_FILE = 1
+    """Поток данных из файла."""
+
     DATA_DOWNLOAD_STREAM_STRING = 2
+    """Поток данных из строки."""
 
 
 class GlobalDataTypeEnum(IntEnum):
     """Тип глобальных данных в KBEngine."""
 
     GLOBAL = 0
+    """Глобальные данные."""
+
     BASEAPP = 1
+    """Данные baseapp."""
+
     CELLAPP = 2
+    """Данные cellapp."""
 
 
 class AccountType(IntEnum):
@@ -280,5 +422,10 @@ class AccountType(IntEnum):
     """
 
     NORMAL = 1
+    """Обычный аккаунт."""
+
     MAIL = 2
+    """Аккаунт, привязанный к email."""
+
     SMART = 3
+    """Smart-аккаунт."""

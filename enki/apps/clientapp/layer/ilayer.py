@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
-import abc
 import enum
 import logging
+from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -17,21 +17,38 @@ logger = logging.getLogger(__name__)
 
 
 class KBEComponentEnum(enum.Enum):
+    """Компонент KBE, к которому относится удалённый вызов.
+
+    Используется сетевым слоем, чтобы определить, на какой серверный
+    компонент (CELL или BASE) следует отправить удалённый вызов.
+    """
+
     CELL = enum.auto()
     BASE = enum.auto()
 
 
 class TargetEnum(enum.Enum):
+    """Цель действия в игровом слое.
+
+    Позволяет различать, применяется ли действие к сущности целиком
+    или к её компоненту-атрибуту.
+    """
+
     ENTITY = enum.auto()
     COMPONENT = enum.auto()
 
 
 class ActionEnum(enum.Enum):
+    """Тип действия, передаваемого между слоями.
+
+    UPDATE — обновление свойств, REMOTE_CALL — вызов удалённого метода.
+    """
+
     UPDATE = enum.auto()
     REMOTE_CALL = enum.auto()
 
 
-class _ILayer(abc.ABC):
+class _ILayer:
     """Инкапсулирует передачу вызовов между разными слоями приложения.
 
     Методы этого интерфейса можно вызывать из соседнего слоя,
@@ -55,201 +72,342 @@ class _ILayer(abc.ABC):
     """
 
 
-class IGameLayer(_ILayer):
+class IGameLayer(_ILayer, ABC):
     """Игровой слой.
 
     Это взаимодействие из сетевого слоя в игровой.
+
+    Публичные методы (без префикса ``_on_``) вызываются сетевым слоем.
+    Парные им методы ``_on_*`` реализуются в игровом слое и выполняют
+    фактическую работу в потоке/процессе игрового слоя.
     """
 
     # *** Обновить свойства сущности ***
 
-    @abc.abstractmethod
-    def update_entity_properties(
-        self, entity_id: int, properties: dict[str, Any]
-    ):
-        pass
+    @abstractmethod
+    def update_entity_properties(self, entity_id: int, properties: dict[str, Any]):
+        """Запросить обновление свойств сущности из сетевого слоя.
 
-    @abc.abstractmethod
-    def _on_update_entity_properties(
-        self, entity_id: int, properties: dict[str, Any]
-    ):
-        pass
+        :param entity_id: Идентификатор сущности.
+        :param properties: Словарь обновляемых свойств.
+        """
+
+    @abstractmethod
+    def _on_update_entity_properties(self, entity_id: int, properties: dict[str, Any]):
+        """Обработать обновление свойств сущности в игровом слое.
+
+        :param entity_id: Идентификатор сущности.
+        :param properties: Словарь обновляемых свойств.
+        """
 
     # *** Обновить свойства компонента-атрибута сущности ***
 
-    @abc.abstractmethod
+    @abstractmethod
     def update_component_properties(
         self, entity_id: int, component_name: str, properties: dict[str, Any]
     ):
-        pass
+        """Запросить обновление свойств компонента-атрибута сущности.
 
-    @abc.abstractmethod
+        :param entity_id: Идентификатор сущности.
+        :param component_name: Имя компонента-атрибута.
+        :param properties: Словарь обновляемых свойств компонента.
+        """
+
+    @abstractmethod
     def _on_update_component_properties(
         self, entity_id: int, component_name: str, properties: dict[str, Any]
     ):
-        pass
+        """Обработать обновление свойств компонента в игровом слое.
+
+        :param entity_id: Идентификатор сущности.
+        :param component_name: Имя компонента-атрибута.
+        :param properties: Словарь обновляемых свойств компонента.
+        """
 
     # *** Вызов метода сущности ***
 
-    @abc.abstractmethod
-    def call_entity_method(self, entity_id: int, method_name: str, *args: list):
-        pass
-
-    @abc.abstractmethod
-    def _on_call_entity_method(
-        self, entity_id: int, method_name: str, *args: list
+    @abstractmethod
+    def call_entity_method(
+        self, entity_id: int, method_name: str, *args: tuple[Any, ...]
     ):
-        pass
+        """Запросить вызов метода сущности.
+
+        :param entity_id: Идентификатор сущности.
+        :param method_name: Имя вызываемого метода.
+        :param args: Позиционные аргументы вызова.
+        """
+
+    @abstractmethod
+    def _on_call_entity_method(
+        self, entity_id: int, method_name: str, *args: tuple[Any, ...]
+    ):
+        """Выполнить вызов метода сущности в игровом слое.
+
+        :param entity_id: Идентификатор сущности.
+        :param method_name: Имя вызываемого метода.
+        :param args: Позиционные аргументы вызова.
+        """
 
     # *** Вызов метода компонента-атрибута сущности ***
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_component_method(
-        self, entity_id: int, component_name: str, method_name: str, *args: list
+        self,
+        entity_id: int,
+        component_name: str,
+        method_name: str,
+        *args: tuple[Any, ...],
     ):
-        pass
+        """Запросить вызов метода компонента-атрибута сущности.
 
-    @abc.abstractmethod
+        :param entity_id: Идентификатор сущности.
+        :param component_name: Имя компонента-атрибута.
+        :param method_name: Имя вызываемого метода компонента.
+        :param args: Позиционные аргументы вызова.
+        """
+
+    @abstractmethod
     def _on_call_component_method(
-        self, entity_id: int, component_name: str, method_name: str, *args: list
+        self,
+        entity_id: int,
+        component_name: str,
+        method_name: str,
+        *args: tuple[Any, ...],
     ):
-        pass
+        """Выполнить вызов метода компонента в игровом слое.
+
+        :param entity_id: Идентификатор сущности.
+        :param component_name: Имя компонента-атрибута.
+        :param method_name: Имя вызываемого метода компонента.
+        :param args: Позиционные аргументы вызова.
+        """
 
     # *** Сущность уничтожена ***
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_entity_destroyed(self, entity_id: int):
-        pass
+        """Уведомить игровой слой об уничтожении сущности.
 
-    @abc.abstractmethod
+        :param entity_id: Идентификатор уничтоженной сущности.
+        """
+
+    @abstractmethod
     def _on_call_entity_destroyed(self, entity_id: int):
-        pass
+        """Обработать уничтожение сущности в игровом слое.
+
+        :param entity_id: Идентификатор уничтоженной сущности.
+        """
 
     # *** Сущность создана ***
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_entity_created(
         self, entity_id: int, entity_cls_name: str, is_player: bool
     ):
-        pass
+        """Уведомить игровой слой о создании сущности.
 
-    @abc.abstractmethod
+        :param entity_id: Идентификатор созданной сущности.
+        :param entity_cls_name: Имя класса сущности.
+        :param is_player: Является ли сущность игроком.
+        """
+
+    @abstractmethod
     def _on_call_entity_created(
         self, entity_id: int, entity_cls_name: str, is_player: bool
     ):
-        pass
+        """Обработать создание сущности в игровом слое.
+
+        :param entity_id: Идентификатор созданной сущности.
+        :param entity_cls_name: Имя класса сущности.
+        :param is_player: Является ли сущность игроком.
+        """
 
     # *** Сообщает, что компонент привязался к сущности ***
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_component_onAttached(self, entity_id: int, component_name: str):
-        pass
+        """Уведомить игровой слой о привязке компонента к сущности.
 
-    @abc.abstractmethod
-    def _on_call_component_onAttached(
-        self, entity_id: int, component_name: str
-    ):
-        pass
+        :param entity_id: Идентификатор сущности.
+        :param component_name: Имя привязанного компонента-атрибута.
+        """
+
+    @abstractmethod
+    def _on_call_component_onAttached(self, entity_id: int, component_name: str):
+        """Обработать привязку компонента к сущности в игровом слое.
+
+        :param entity_id: Идентификатор сущности.
+        :param component_name: Имя привязанного компонента-атрибута.
+        """
 
     """ Выставить Space Data значение """
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_set_space_data(self, space_id: int, key: str, value: str):
-        pass
+        """Запросить установку значения Space Data.
 
-    @abc.abstractmethod
+        :param space_id: Идентификатор пространства.
+        :param key: Ключ данных.
+        :param value: Устанавливаемое значение.
+        """
+
+    @abstractmethod
     def _on_call_set_space_data(self, space_id: int, key: str, value: str):
-        pass
+        """Обработать установку значения Space Data в игровом слое.
+
+        :param space_id: Идентификатор пространства.
+        :param key: Ключ данных.
+        :param value: Устанавливаемое значение.
+        """
 
     """ Удалить Space Data значение """
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_delete_space_data(self, space_id: int, key: str):
-        pass
+        """Запросить удаление значения Space Data.
 
-    @abc.abstractmethod
+        :param space_id: Идентификатор пространства.
+        :param key: Ключ данных.
+        """
+
+    @abstractmethod
     def _on_call_delete_space_data(self, space_id: int, key: str):
-        pass
+        """Обработать удаление значения Space Data в игровом слое.
+
+        :param space_id: Идентификатор пространства.
+        :param key: Ключ данных.
+        """
 
     """Ответы на игровый действия."""
 
-    @abc.abstractmethod
+    @abstractmethod
     def on_login(
         self,
         account_name: str,
         password: str,
         success: bool,
-        ret_code: ServerError,
         reason: str,
     ) -> None:
-        """Ответ на попытку подключения."""
+        """Ответ на попытку подключения.
 
-    @abc.abstractmethod
+        :param account_name: Имя аккаунта.
+        :param password: Пароль.
+        :param success: Признак успешности операции.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
     def on_create_account(
         self, success: bool, ret_code: ServerError, data: bytes, reason: str
     ):
-        """Ответ на создание аккаунта."""
+        """Ответ на создание аккаунта.
 
-    @abc.abstractmethod
+        :param success: Признак успешности операции.
+        :param ret_code: Код ошибки сервера (при неуспехе).
+        :param data: Дополнительные данные ответа.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
     def on_reset_password(self, success: bool, reason: str):
-        """Ответ на сброс пароля."""
+        """Ответ на сброс пароля.
 
-    @abc.abstractmethod
+        :param success: Признак успешности операции.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
     def on_bind_account_email(self, success: bool, reason: str):
-        """Ответ на привязку email к аккаунту."""
+        """Ответ на привязку email к аккаунту.
 
-    @abc.abstractmethod
+        :param success: Признак успешности операции.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
     def on_set_new_password(self, success: bool, reason: str):
-        """Ответ на выставление нового пароля."""
+        """Ответ на выставление нового пароля.
+
+        :param success: Признак успешности операции.
+        :param reason: Текстовое описание причины/ошибки.
+        """
 
     """ **** """
 
     def __str__(self) -> str:
+        """Строковое представление слоя."""
         return f"{self.__class__.__name__}()"
 
 
-class INetLayer(_ILayer):
-    """Интерфейс сетевого слоя."""
+class INetLayer(_ILayer, ABC):
+    """Интерфейс сетевого слоя.
+
+    Публичные методы (без префикса ``_on_``) вызываются игровым слоем.
+    Парные им корутины ``_on_*`` реализуются в сетевом слое и выполняют
+    фактическую работу в потоке/процессе сетевого слоя.
+    """
 
     """Вызвать серверный удалённый метод у сущности."""
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_entity_remote_method(
         self,
         entity_cls_name: str,
         entity_id: int,
         kbe_component: KBEComponentEnum,
         method_name: str,
-        args: tuple,
+        args: tuple,  # pyright: ignore[reportMissingTypeArgument]
     ):
-        pass
+        """Запросить вызов серверного удалённого метода у сущности.
 
-    @abc.abstractmethod
+        :param entity_cls_name: Имя класса сущности.
+        :param entity_id: Идентификатор сущности.
+        :param kbe_component: Серверный компонент KBE (CELL/BASE).
+        :param method_name: Имя удалённого метода.
+        :param args: Позиционные аргументы вызова.
+        """
+
+    @abstractmethod
     async def _on_call_entity_remote_method(
         self,
         entity_cls_name: str,
         entity_id: int,
         kbe_component: KBEComponentEnum,
         method_name: str,
-        args: tuple,
+        args: tuple,  # pyright: ignore[reportMissingTypeArgument]
     ):
-        pass
+        """Выполнить вызов удалённого метода сущности в сетевом слое.
+
+        :param entity_cls_name: Имя класса сущности.
+        :param entity_id: Идентификатор сущности.
+        :param kbe_component: Серверный компонент KBE (CELL/BASE).
+        :param method_name: Имя удалённого метода.
+        :param args: Позиционные аргументы вызова.
+        """
 
     """Вызвать серверный удалённый метод у компонента сущности."""
 
-    @abc.abstractmethod
-    def call_component_remote_method(
+    @abstractmethod
+    def call_component_remote_method(  # noqa: PLR0913
         self,
         entity_cls_name: str,
         entity_id: int,
         kbe_component: KBEComponentEnum,
         owner_attr_name: str,
         method_name: str,
-        args: tuple,
-    ):
-        pass
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
+        """Запросить вызов серверного удалённого метода у компонента сущности.
 
-    @abc.abstractmethod
+        :param entity_cls_name: Имя класса сущности.
+        :param entity_id: Идентификатор сущности.
+        :param kbe_component: Серверный компонент KBE (CELL/BASE).
+        :param owner_attr_name: Имя компонента-атрибута, которому принадлежит метод.
+        :param method_name: Имя удалённого метода.
+        :param args: Позиционные аргументы вызова.
+        """
+
+    @abstractmethod
     async def _on_call_component_remote_method(
         self,
         entity_cls_name: str,
@@ -257,71 +415,128 @@ class INetLayer(_ILayer):
         kbe_component: KBEComponentEnum,
         owner_attr_name: str,
         method_name: str,
-        args: tuple,
+        args: tuple,  # pyright: ignore[reportMissingTypeArgument]
     ):
-        pass
+        """Выполнить вызов удалённого метода компонента в сетевом слое.
+
+        :param entity_cls_name: Имя класса сущности.
+        :param entity_id: Идентификатор сущности.
+        :param kbe_component: Серверный компонент KBE (CELL/BASE).
+        :param owner_attr_name: Имя компонента-атрибута, которому принадлежит метод.
+        :param method_name: Имя удалённого метода.
+        :param args: Позиционные аргументы вызова.
+        """
 
     """Залогиниться на игровом сервере."""
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_login(self, username: str, password: str):
-        """Ответ будет в IGameLayer.on_login ."""
+        """Запросить логин на игровом сервере.
 
-    @abc.abstractmethod
+        Ответ будет в :meth:`IGameLayer.on_login`.
+
+        :param username: Имя пользователя.
+        :param password: Пароль.
+        """
+
+    @abstractmethod
     async def _on_call_login(self, username: str, password: str):
-        pass
+        """Выполнить логин в сетевом слое.
+
+        :param username: Имя пользователя.
+        :param password: Пароль.
+        """
 
     """Создать аккаунт."""
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_create_account(self, username: str, password: str):
-        """Ответ будет в IGameLayer.on_create_account ."""
+        """Запросить создание аккаунта.
 
-    @abc.abstractmethod
+        Ответ будет в :meth:`IGameLayer.on_create_account`.
+
+        :param username: Имя пользователя.
+        :param password: Пароль.
+        """
+
+    @abstractmethod
     async def _on_call_create_account(self, username: str, password: str):
-        pass
+        """Выполнить создание аккаунта в сетевом слое.
+
+        :param username: Имя пользователя.
+        :param password: Пароль.
+        """
 
     """Скинуть пароль."""
 
-    @abc.abstractmethod
+    @abstractmethod
     def call_reset_password(self, username: str):
-        """Ответ будет в IGameLayer.on_reset_password ."""
+        """Запросить сброс пароля.
 
-    @abc.abstractmethod
+        Ответ будет в :meth:`IGameLayer.on_reset_password`.
+
+        :param username: Имя пользователя.
+        """
+
+    @abstractmethod
     async def _on_call_reset_password(self, username: str):
-        pass
+        """Выполнить сброс пароля в сетевом слое.
+
+        :param username: Имя пользователя.
+        """
 
     """Привязать попробовать email к аккаунту."""
 
-    @abc.abstractmethod
-    def call_bind_account_email(
-        self, entity_id: int, password: str, email: str
-    ):
-        """Ответ будет в IGameLayer.on_bind_account_email ."""
+    @abstractmethod
+    def call_bind_account_email(self, entity_id: int, password: str, email: str):
+        """Запросить привязку email к аккаунту.
 
-    @abc.abstractmethod
+        Ответ будет в :meth:`IGameLayer.on_bind_account_email`.
+
+        :param entity_id: Идентификатор сущности аккаунта.
+        :param password: Пароль.
+        :param email: Привязываемый email.
+        """
+
+    @abstractmethod
     async def _on_call_bind_account_email(
         self, entity_id: int, password: str, email: str
     ):
-        pass
+        """Выполнить привязку email в сетевом слое.
+
+        :param entity_id: Идентификатор сущности аккаунта.
+        :param password: Пароль.
+        :param email: Привязываемый email.
+        """
 
     """Задать новый пароль."""
 
-    @abc.abstractmethod
-    def call_set_new_password(
-        self, entity_id: int, oldpassword: str, newpassword: str
-    ):
-        """Ответ будет в IGameLayer.on_set_new_password ."""
+    @abstractmethod
+    def call_set_new_password(self, entity_id: int, oldpassword: str, newpassword: str):
+        """Запросить установку нового пароля.
 
-    @abc.abstractmethod
+        Ответ будет в :meth:`IGameLayer.on_set_new_password`.
+
+        :param entity_id: Идентификатор сущности аккаунта.
+        :param oldpassword: Текущий пароль.
+        :param newpassword: Новый пароль.
+        """
+
+    @abstractmethod
     async def _on_call_set_new_password(
         self, entity_id: int, oldpassword: str, newpassword: str
     ):
-        pass
+        """Выполнить установку нового пароля в сетевом слое.
+
+        :param entity_id: Идентификатор сущности аккаунта.
+        :param oldpassword: Текущий пароль.
+        :param newpassword: Новый пароль.
+        """
 
     """ **** """
 
     def __str__(self) -> str:
+        """Строковое представление слоя."""
         return f"{self.__class__.__name__}()"
 
 
@@ -334,6 +549,9 @@ def init(net_layer: INetLayer, game_layer: IGameLayer) -> None:
 
     Нужно до запуска приложения запустить этот метод, т.к. слои нужны только
     в рантайме, иначе в связях объектов будут циклы.
+
+    :param net_layer: Экземпляр сетевого слоя.
+    :param game_layer: Экземпляр игрового слоя.
     """
     global _net_layer, _game_layer
     _net_layer = net_layer
@@ -341,8 +559,16 @@ def init(net_layer: INetLayer, game_layer: IGameLayer) -> None:
 
 
 def get_net_layer() -> INetLayer:
+    """Вернуть инициализированный сетевой слой.
+
+    :return: Экземпляр сетевого слоя, переданный в :func:`init`.
+    """
     return _net_layer
 
 
 def get_game_layer() -> IGameLayer:
+    """Вернуть инициализированный игровой слой.
+
+    :return: Экземпляр игрового слоя, переданный в :func:`init`.
+    """
     return _game_layer

@@ -17,7 +17,10 @@ if TYPE_CHECKING:
 
 
 _E = TypeVar("_E", bound="IKBEClientEntity[Any]")
+"""Тип сущности KBEngine (клиентской)."""
+
 _CO = TypeVar("_CO", bound="IKBEClientEntityComponent[Any]")
+"""Тип компонента клиентской сущности KBEngine."""
 
 
 class IKBEClientEntity(ABC, Generic[_CO]):
@@ -43,7 +46,14 @@ class IKBEClientEntity(ABC, Generic[_CO]):
     @property
     @abstractmethod
     def id(self) -> int:
-        """Entity identifier."""
+        """Entity identifier.
+
+        Returns
+        -------
+        int
+            Unique identifier of the entity on the server.
+
+        """
 
     @property
     @abstractmethod
@@ -51,6 +61,11 @@ class IKBEClientEntity(ABC, Generic[_CO]):
         """Coordinates (x, y, z) of the entity in world space.
 
         Data is synchronized from the server to the client.
+
+        Returns
+        -------
+        Position
+            Position vector (x, y, z).
 
         """
 
@@ -60,6 +75,11 @@ class IKBEClientEntity(ABC, Generic[_CO]):
         """Identifier of the space where the entity is located.
 
         Can be understood as a scene, room, or instance.
+
+        Returns
+        -------
+        int
+            Space identifier, or 0 if the entity is not in any space.
 
         """
 
@@ -71,25 +91,55 @@ class IKBEClientEntity(ABC, Generic[_CO]):
         For client-controlled entities, the value is synchronized to the server
         when changed. For other entities, it's synchronized from server to client.
 
+        Returns
+        -------
+        bool
+            True if the entity is on the ground, False otherwise.
+
         """
 
     @property
     @abstractmethod
     def inWorld(self) -> bool:  # noqa: N802
-        """Whether the entity is in the world."""
+        """Whether the entity is in the world.
+
+        Returns
+        -------
+        bool
+            True if the entity has entered the world, False otherwise.
+
+        """
 
     @property
     @abstractmethod
     def className(self) -> str:  # noqa: N802
-        """Entity class name."""
+        """Entity class name.
+
+        Returns
+        -------
+        str
+            Name of the entity class as defined on the server.
+
+        """
 
     @property
     @abstractmethod
     def isDestroyed(self) -> bool:  # noqa: N802
-        """Whether the entity is destroyed."""
+        """Whether the entity is destroyed.
+
+        Returns
+        -------
+        bool
+            True if the entity has been destroyed, False otherwise.
+
+        """
 
     @abstractmethod
-    def baseCall(self, methodName: str, methodArgs: list[Any]) -> None:
+    def baseCall(  # noqa: N802
+        self,
+        methodName: str,  # noqa: N803
+        methodArgs: list[Any],  # noqa: N803  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Call a method on the base part of the entity.
 
         Note:
@@ -106,10 +156,19 @@ class IKBEClientEntity(ABC, Generic[_CO]):
         methodArgs : list[Any]
             List of method arguments
 
+        Returns
+        -------
+        None
+            Remote calls cannot block waiting for return, so no return value.
+
         """
 
     @abstractmethod
-    def cellCall(self, methodName: str, methodArgs: list[Any]) -> None:
+    def cellCall(  # noqa: N802
+        self,
+        methodName: str,  # noqa: N803
+        methodArgs: list[Any],  # noqa: N803  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Call a method on the cell part of the entity.
 
         Note:
@@ -135,7 +194,10 @@ class IKBEClientEntity(ABC, Generic[_CO]):
 
     @abstractmethod
     def onDestroy(self) -> None:  # noqa: N802
-        """Fire when the entity is destroyed."""
+        """Fire when the entity is destroyed.
+
+        After this callback the entity becomes invalid and should not be used.
+        """
 
     @abstractmethod
     def onEnterWorld(self) -> None:  # noqa: N802
@@ -163,11 +225,17 @@ class IKBEClientEntity(ABC, Generic[_CO]):
 
     @abstractmethod
     def onEnterSpace(self) -> None:  # noqa: N802
-        """Fire when the client-controlled entity enters a new space."""
+        """Fire when the client-controlled entity enters a new space.
+
+        Only relevant for the entity controlled by the current client.
+        """
 
     @abstractmethod
     def onLeaveSpace(self) -> None:  # noqa: N802
-        """Fire when the client-controlled entity leaves the current space."""
+        """Fire when the client-controlled entity leaves the current space.
+
+        Only relevant for the entity controlled by the current client.
+        """
 
     @abstractmethod
     def isPlayer(self) -> bool:  # noqa: N802
@@ -188,23 +256,31 @@ class IKBEClientEntity(ABC, Generic[_CO]):
     ) -> list[_CO]:
         """Get component instances of the specified type attached to the entity.
 
+        Note:
+            The parameter name ``all`` is kept for compatibility with the
+            official KBEngine API despite shadowing the builtin.
+
         Parameters
         ----------
         componentName : str
             The component type name
         all : bool
             If True, returns all instances of the same type of component,
-            otherwise returns only the first instance or empty list
+            otherwise returns only the first instance or empty list.
 
         Returns
         -------
-        list[IKBEClientGameEntityComponent]
-            List of component instances
+        list[IKBEClientEntityComponent]
+            List of component instances (empty if not found).
 
         """
 
     @abstractmethod
-    def fireEvent(self, eventName: str, *args: Any) -> None:
+    def fireEvent(  # noqa: N802
+        self,
+        eventName: str,  # noqa: N803
+        *args: Any,  # noqa: ANN401  # pyright: ignore[reportAny, reportExplicitAny]
+    ) -> None:
         """Trigger entity events.
 
         Parameters
@@ -217,7 +293,11 @@ class IKBEClientEntity(ABC, Generic[_CO]):
         """
 
     @abstractmethod
-    def registerEvent(self, eventName: str, callback: Callable) -> None:
+    def registerEvent(  # noqa: N802
+        self,
+        eventName: str,  # noqa: N803
+        callback: Callable,  # pyright: ignore[reportUnknownParameterType, reportMissingTypeArgument]
+    ) -> None:
         """Register entity event listeners.
 
         Parameters
@@ -230,7 +310,11 @@ class IKBEClientEntity(ABC, Generic[_CO]):
         """
 
     @abstractmethod
-    def deregisterEvent(self, eventName: str, callback: Callable) -> None:
+    def deregisterEvent(  # noqa: N802
+        self,
+        eventName: str,  # noqa: N803
+        callback: Callable,  # pyright: ignore[reportUnknownParameterType, reportMissingTypeArgument]
+    ) -> None:
         """Deregister entity event listeners.
 
         Parameters
@@ -244,7 +328,11 @@ class IKBEClientEntity(ABC, Generic[_CO]):
 
 
 class IKBEClientEntityComponent(ABC, Generic[_E]):
-    """KBEngine client entity component API."""
+    """KBEngine client entity component API.
+
+    A component is an entity attached to an owner entity as a property.
+    Components are identified within the owner by ``owner_attr_id``.
+    """
 
     @property
     @abstractmethod
@@ -253,8 +341,8 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
 
         Returns
         -------
-        IKBEClientGameEntity
-            The entity that owns this component
+        IKBEClientEntity
+            The entity that owns this component.
 
         """
 
@@ -266,7 +354,7 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
         Returns
         -------
         int
-            ID of the entity that owns this component
+            ID of the entity that owns this component.
 
         """
 
@@ -278,7 +366,7 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
         Returns
         -------
         str
-            Component name
+            Component name as defined on the server.
 
         """
 
@@ -290,7 +378,7 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
         Returns
         -------
         bool
-            True if destroyed, False otherwise
+            True if destroyed, False otherwise.
 
         """
 
@@ -300,8 +388,8 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
 
         Parameters
         ----------
-        owner : IKBEClientGameEntity
-            The entity that this component is being attached to
+        owner : IKBEClientEntity
+            The entity that this component is being attached to.
 
         """
 
@@ -311,33 +399,52 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
 
         Parameters
         ----------
-        owner : IKBEClientGameEntity
-            The entity that this component is being detached from
+        owner : IKBEClientEntity
+            The entity that this component is being detached from.
 
         """
 
     @abstractmethod
     def onEnterWorld(self) -> None:  # noqa: N802
-        """Fire when the owner entity enters the world."""
+        """Fire when the owner entity enters the world.
+
+        See ``IKBEClientEntity.onEnterWorld`` for details.
+        """
 
     @abstractmethod
     def onLeaveWorld(self) -> None:  # noqa: N802
-        """Fire when the owner entity leaves the world."""
+        """Fire when the owner entity leaves the world.
+
+        See ``IKBEClientEntity.onLeaveWorld`` for details.
+        """
 
     @abstractmethod
     def onEnterSpace(self) -> None:  # noqa: N802
-        """Fire when the owner entity enters a space."""
+        """Fire when the owner entity enters a space.
+
+        Only relevant for the entity controlled by the current client.
+        """
 
     @abstractmethod
     def onLeaveSpace(self) -> None:  # noqa: N802
-        """Fire when the owner entity leaves a space."""
+        """Fire when the owner entity leaves a space.
+
+        Only relevant for the entity controlled by the current client.
+        """
 
 
 class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
-    """The interface of the KBEngine module."""
+    """The interface of the KBEngine module.
+
+    The module provides access to the global client state: the set of entities,
+    the controlled entity, the current space, and login-related operations.
+    """
 
     Entity: type[_E]
+    """Type of entity used by the module (concrete implementation)."""
+
     EntityComponent: type[_CO]
+    """Type of entity component used by the module (concrete implementation)."""
 
     @property
     @abstractmethod
@@ -347,7 +454,7 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         Returns
         -------
         str
-            Component name ("client")
+            Component name (usually ``"client"``).
 
         """
 
@@ -358,8 +465,8 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
 
         Returns
         -------
-        dict[int, IKBEClientGameEntity]
-            Dictionary mapping entity IDs to entity instances
+        dict[int, IKBEClientEntity]
+            Dictionary mapping entity IDs to entity instances.
 
         """
 
@@ -374,7 +481,7 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         Returns
         -------
         int
-            Entity UUID
+            Entity UUID, or 0 if not yet assigned.
 
         """
 
@@ -386,7 +493,7 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         Returns
         -------
         int
-            Controlled entity ID, or 0 if no entity is controlled
+            Controlled entity ID, or 0 if no entity is controlled.
 
         """
 
@@ -398,7 +505,7 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         Returns
         -------
         int
-            Space ID, or 0 if not in any space
+            Space ID, or 0 if not in any space.
 
         """
 
@@ -416,6 +523,10 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         password : str
             Account password
 
+        Returns
+        -------
+        None
+
         """
 
     @abstractmethod
@@ -432,6 +543,10 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         password : str
             Desired password
 
+        Returns
+        -------
+        None
+
         """
 
     @abstractmethod
@@ -444,6 +559,10 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         Note: If using event interaction mode with the UI layer,
         trigger a "reloginBaseapp" event instead of calling directly.
 
+        Returns
+        -------
+        None
+
         """
 
     @abstractmethod
@@ -452,9 +571,9 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
 
         Returns
         -------
-        IKBEClientGameEntity | None
+        IKBEClientEntity | None
             Controlled entity, or None if it doesn't exist
-            (e.g., failed to connect to server)
+            (e.g., before login or after connection loss).
 
         """
 
@@ -470,6 +589,10 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         username : str
             Username of the account
 
+        Returns
+        -------
+        None
+
         """
 
     @abstractmethod
@@ -481,10 +604,14 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         emailaddress : str
             Email address to bind
 
+        Returns
+        -------
+        None
+
         """
 
     @abstractmethod
-    def newPassword(self, oldpassword: str, newpassword: str) -> None:
+    def newPassword(self, oldpassword: str, newpassword: str) -> None:  # noqa: N802
         """Set a new password for the account.
 
         Parameters
@@ -494,10 +621,14 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         newpassword : str
             New password
 
+        Returns
+        -------
+        None
+
         """
 
     @abstractmethod
-    def findEntity(self, entityID: int) -> _E | None:
+    def findEntity(self, entityID: int) -> _E | None:  # noqa: N802, N803
         """Find an entity by its ID.
 
         Parameters
@@ -507,8 +638,8 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
 
         Returns
         -------
-        IKBEClientGameEntity | None
-            Found entity, or None if not found
+        IKBEClientEntity | None
+            Found entity, or None if not found.
 
         """
 
@@ -526,6 +657,6 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         Returns
         -------
         str | None
-            Value associated with the key, or None if key doesn't exist
+            Value associated with the key, or None if key doesn't exist.
 
         """

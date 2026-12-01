@@ -7,7 +7,7 @@ import typing
 from collections import OrderedDict
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, ClassVar
+from typing import Any, ClassVar, override
 
 from enki import msgspec, settings
 from enki.kbeenum import (
@@ -337,6 +337,7 @@ class OnVersionNotMatchMsgParserResult(MsgParserResult):
 class OnVersionNotMatchMsgParser(IMsgParser):
     """Парсер для Client::onVersionNotMatch."""
 
+    @override
     def parse(self, msg: Message) -> OnVersionNotMatchMsgParserResult:
         """Распарсить сообщение Client::onVersionNotMatch.
 
@@ -499,8 +500,7 @@ class OnImportClientMessagesMsgParser(IMsgParser):
 
 @dataclass
 class OnUpdatePropertysParsedMsgData(ParsedMsgData):
-    entity_id: KBEEntityId
-    entity_data: KBERowByteData
+    data: KBERowByteData
 
 
 @dataclass(frozen=True)
@@ -524,6 +524,8 @@ class OnUpdatePropertysMsgParser(IMsgParser):
 
 @dataclass
 class OnCreatedProxiesParsedMsgData(ParsedMsgData):
+    """Данные парсинга Client::onCreatedProxies."""
+
     rnd_uuid: KBEUInt64  # rndUUID
     entity_id: KBEEntityId  # eid
     entity_type: KBEEntityTypeName  # entityType
@@ -531,6 +533,8 @@ class OnCreatedProxiesParsedMsgData(ParsedMsgData):
 
 @dataclass(frozen=True)
 class OnCreatedProxiesMsgParserResult(MsgParserResult):
+    """Результат парсинга Client::onCreatedProxies."""
+
     success: bool
     result: OnCreatedProxiesParsedMsgData | None
     msg_id: int = msgspec.client.onCreatedProxies.id

@@ -78,7 +78,7 @@
 #     """Schedules to stop app and io loop (the network thread will end after that)."""
 #     logger.info("[enki] Planning to stop the net thread")
 #     if _loop.is_running:
-#         asyncio.run_coroutine_threadsafe(_app.stop(), _loop)
+#         _ = asyncio.run_coroutine_threadsafe(_app.stop(), _loop)
 #         _loop.call_soon_threadsafe(_loop.stop)
 
 
