@@ -1,21 +1,23 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
+from enki.apps.clientapp.entity_sub_system.ehelper import EntityHelper
 from enki.apps.clientapp.entity_sub_system.entity_msg_parsers import (
-    OnUpdatePropertysMsgParser,
+    OnEntityEnterWorldParser,
+    OnUpdatePropertysEntityMsgParser,
 )
-from enki.kbetype.decoders.custom_decoders import ENTITY_ID
 from enki.misc import devonly
+from enki.msg_parser.client_msg_parser import (
+    OnCreatedProxiesMsgParser,
+)
 
 if TYPE_CHECKING:
-    from enki.apps.clientapp.app import ClientApp
+    from enki.apps.clientapp.clientapp import ClientApp
     from enki.apps.clientapp.entity_sub_system.ehelper import EntityHelper
     from enki.msg.message import Message
 
-
-from typing import TYPE_CHECKING
 
 logger = logging.getLogger(__name__)
 
@@ -32,31 +34,20 @@ class Handler:
 
 
 class _ClientAppHandler(Handler):
-    _SAVE_MSG_TEMPL = (
-        'There is NO entity "{entity_id}". Save the message '
-        "to handle it in the future."
-    )
 
     def __init__(self, entity_helper: EntityHelper, app: ClientApp) -> None:
-        self._app = app
-        self._entity_helper = entity_helper
+        super().__init__()
+
+        self._app: ClientApp = app
+        self._entity_helper: EntityHelper = entity_helper
 
 
 class OnUpdatePropertysClientAppHandler(_ClientAppHandler):
-    _SAVE_MSG_TEMPL = 'There is NO entity "{entity_id}". Save the message to handle it in the future.'
 
     def handle(self, msg: Message) -> None:
-        logger.debug(f"[{self}] ({devonly.func_args_values()})")
-        values: tuple[Any, ...] = msg.get_values()
-        data = memoryview(values[0])
-        entity_id, _offset = ENTITY_ID.decode(data)
+        logger.debug("[%s] %s", self, devonly.func_args_values())
 
-        if self._entity_helper.get_entity_cls_name_by_eid(entity_id) is None:
-            self._app.add_pending_msg(entity_id, msg)
-            return
-
-        parser = OnUpdatePropertysMsgParser(self._entity_helper)
-        res = parser.parse(msg)
+        res = OnUpdatePropertysEntityMsgParser(self._entity_helper).parse(msg)
         assert res.result is not None
 
         pd = res.result
@@ -72,6 +63,10 @@ class OnUpdatePropertysClientAppHandler(_ClientAppHandler):
 
 
 class OnUpdatePropertysOptimizedClientAppHandler(_ClientAppHandler):
+
+    _SAVE_MSG_TEMPL = (
+        'There is NO entity "{entity_id}". Save the message to handle it in the future.'
+    )
 
     def handle(self, msg: Message) -> OnUpdatePropertysHandlerResult:
         logger.debug(f"[{self}] ({devonly.func_args_values()})")
@@ -92,27 +87,58 @@ class OnUpdatePropertysOptimizedClientAppHandler(_ClientAppHandler):
 
 class OnCreatedProxiesClientAppHandler(_ClientAppHandler):
 
-    def handle(self, msg: Message) -> OnCreatedProxiesHandlerResult:
-        logger.debug(f"[{self}] ({devonly.func_args_values()})")
-        res = OnCreatedProxiesHandler(self._entity_helper).handle(msg)
-        self._app.resend_pending_msgs(res.result.entity_id)
-        self._app.set_relogin_data(res.result.rnd_uuid, res.result.entity_id)
-        return res
+    def handle(self, msg: Message) -> None:
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        res = OnCreatedProxiesMsgParser().parse(msg)
+        assert res.success
+        assert res.result is not None
+
+        pd = res.result
+
+        self._entity_helper.on_entity_created(
+            pd.entity_id, pd.entity_type, is_player=True
+        )
+
+        desc = self._entity_helper.get_entity_descr_by_cls_name(pd.entity_type)
+        self._app.game.call_entity_created(pd.entity_id, pd.entity_type, is_player=True)
+        for comp_name in desc.component_names:
+            self._app.game.call_component_onAttached(pd.entity_id, comp_name)
+
+        # self._app.resend_pending_msgs(res.result.entity_id)
 
 
 class OnEntityEnterWorldClientAppHandler(_ClientAppHandler):
 
-    def handle(self, msg: Message) -> OnEntityEnterWorldHandlerResult:
+    def handle(self, msg: Message) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
-        OnEntityEnterWorldHandler(self._entity_helper)
-        data = msg.get_values()[0]
-        entity_id, data = handler.get_entity_id(data)
+        res = OnEntityEnterWorldParser(self._entity_helper).parse(msg)
+        assert res.success
+        assert res.result is not None
 
+        pd = res.result
+        entity_id = pd.entity_id
+
+        desc = self._entity_helper.get_entity_descr_by_uid(pd.entity_type_id)
         if not self._entity_helper.is_player(entity_id):
-            # The proxy entity (aka player) is initialized in the onCreatedProxies
-            self._app.resend_pending_msgs(entity_id)
+            # The proxy entity (aka player) is initialized in the onCreatedProxies.
+            # The other entities are initialized here.
+            self._app.game.call_entity_created(entity_id, desc.name, is_player=False)
+            for comp_name in desc.component_names:
+                self._app.game.call_component_onAttached(entity_id, comp_name)
 
-        return handler.handle(msg)
+            self._entity_helper.on_entity_created(
+                pd.entity_id, desc.name, is_player=False
+            )
+
+        self._app.game.call_entity_method(entity_id, "onEnterWorld")
+
+        for comp_name in desc.component_names:
+            self._app.game.call_component_method(entity_id, comp_name, "onEnterWorld")
+
+        self._app.game.update_entity_properties(
+            entity_id, {"onGround": pd.is_on_ground}
+        )
 
 
 # [2026-02-21 19:03 burov_alexey@mail.ru]:

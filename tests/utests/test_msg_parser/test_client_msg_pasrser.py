@@ -326,8 +326,7 @@ class TestClient_onUpdatePropertys:
         assert result.msg_id == self.msg_spec.id
 
         pd = result.result
-        assert pd.entity_id == 1
-        assert pd.entity_data == b"\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00"
+        assert pd.data == b"\x01\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00"
 
 
 class TestClient_onAppActiveTickCB:

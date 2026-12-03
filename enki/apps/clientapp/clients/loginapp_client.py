@@ -12,9 +12,9 @@ from asyncio import CancelledError, Event, Future, Task
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
-from typing import TYPE_CHECKING, Literal, TypeAlias
+from typing import TYPE_CHECKING, Literal, TypeAlias, override
 
-from enki import msgspec, settings
+from enki import msgspec
 from enki.apps.clientapp.clients.msg_waiting_storage import (
     WAIT_FOREVER,
     WaitingRespMsgData,
@@ -339,9 +339,10 @@ class LoginappClient(IStartable):
     def __init__(
         self,
         loginapp_addr: Addr,
-        client_type: Literal[
+        client_component_type: Literal[
             ComponentType.CLIENT, ComponentType.BOTS, ComponentType.TOOL
         ],
+        client_type: ClientType,
         wait_response_seconds: int,
         server_tick_period: float,
     ) -> None:
@@ -349,7 +350,8 @@ class LoginappClient(IStartable):
 
         Args:
             loginapp_addr: Адрес сервера Loginapp (IP и порт).
-            client_type: Тип клиента (CLIENT, BOTS или TOOL).
+            client_component_type: Тип клиента (CLIENT, BOTS или TOOL).
+            client_type: Тип клиента (значение из ClientType).
             wait_response_seconds: Время ожидания ответа от сервера в секундах.
             server_tick_period: Частота отправки сигнала onClientActiveTick
                 (в секундах)
@@ -357,25 +359,45 @@ class LoginappClient(IStartable):
         """
         self._tcp_msg_client: TcpMsgClient = TcpMsgClient(
             loginapp_addr,
-            client_type,
+            client_component_type,
             on_end_receive_msg_cb=self._on_end_receive_msg_cb,
         )
-        self._wait_response_seconds = wait_response_seconds
-        self._stopping = False
-        self._logging_in = False
-        self._logged_in = False
-        self._waiting_resp_storage = WaitingRespMsgStorage()
-        self._receiving_msgs_task: Task | None = None
-        self._server_tick_period = server_tick_period
-        self._server_tick_task: Task | None = None
+
+        self._wait_response_seconds: int = wait_response_seconds
+        self._waiting_resp_storage: WaitingRespMsgStorage = WaitingRespMsgStorage()
+
+        self._stopping: bool = False
+        self._receiving_msgs_task: Task[None] | None = None
+
+        self._server_tick_period: float = server_tick_period
+        self._server_tick_task: Task[None] | None = None
         self._server_tick_last_dt: datetime | None = None
-        self._server_tick_event = Event()
+        self._server_tick_event: Event = Event()
+
+        self._client_type: ClientType = client_type
 
     @property
+    def wait_response_seconds(self) -> int:
+        """Период ожидания ответного сообщения от сервера."""
+        return self._wait_response_seconds
+
+    @property
+    def server_tick_period(self) -> float:
+        """Период отправки на сервер сообщения о том, что клиент живой."""
+        return self._server_tick_period
+
+    @property
+    def loginapp_addr(self) -> Addr:
+        """Адрес серверного подключения."""
+        return self._tcp_msg_client.addr
+
+    @property
+    @override
     def is_started(self) -> bool:
         """Флаг: установлено ли TCP-соединение с Loginapp."""
         return self._tcp_msg_client.is_started
 
+    @override
     async def start(self) -> Result:
         """Запустить объект.
 
@@ -394,13 +416,12 @@ class LoginappClient(IStartable):
         self._start_receiving_msgs()
 
         if self._server_tick_period > 0:
-            self._server_tick_task = asyncio.create_task(
-                self._send_periodical_tick(self._wait_response_seconds)
-            )
+            self._server_tick_task = asyncio.create_task(self._send_periodical_tick())
 
         logger.info("[%s] Connected to Loginapp (%s)", self, self._tcp_msg_client)
         return Result(success=True, result=None)
 
+    @override
     def stop(self) -> None:
         """Остановить клиент.
 
@@ -409,14 +430,17 @@ class LoginappClient(IStartable):
         if self._stopping:
             logger.info("[%s] The client is already stopping", self)
             return
+
         self._stopping = True
+
         # После этого завершится цикл в _start_receiving_msgs. Но нужно ещё вывести
         # _send_periodical_tick из ожидания.
         self._tcp_msg_client.stop()
         self._server_tick_event.set()
+
         # Отменить все фьюче, ожидающие сообщения
         for obj in self._waiting_resp_storage.get_all():
-            obj.future.cancel()
+            _ = obj.future.cancel()
 
     async def wait_until_stop(self) -> None:
         """Ожидание, когда сервер завершит работу."""
@@ -426,7 +450,7 @@ class LoginappClient(IStartable):
         self._receiving_msgs_task = None
 
         if self._server_tick_task is not None:
-            await self._server_tick_task
+            _ = await self._server_tick_task
             self._server_tick_task = None
 
     def _check_client_is_started(self) -> None:
@@ -480,7 +504,9 @@ class LoginappClient(IStartable):
         if not success:
             if resp_wait_obj is not None:
                 assert resp_wait_obj.resp_msgs
-                self._waiting_resp_storage.pop_waiting_obj(resp_wait_obj.resp_msgs[0])
+                _ = self._waiting_resp_storage.pop_waiting_obj(
+                    resp_wait_obj.resp_msgs[0]
+                )
 
             err_text = (
                 f"[{self}] The message is not sent (client = '{self._tcp_msg_client}', "
@@ -526,15 +552,17 @@ class LoginappClient(IStartable):
             if not self._tcp_msg_client.is_started:
                 logger.warning("[%s] There is not started Baseapp client", self)
                 return
-            # TODO(burov_alexey@mail.ru): [2026-02-10 20:49]
             # Больше SERVER_TICK_PERIOD должен быть сброс со стороны Baseapp.
             # Таймаут стоит на ожидание ответа. При каждом новом ответе таймаут
             # тоже обновляется.
-            # Это нужно оформить.
-            async for msg in self._tcp_msg_client.wait_and_iterate_resp_msgs(
-                settings.SERVER_TICK_PERIOD * 1.5
-            ):
+            timeout = self._server_tick_period * 1.5
+            if timeout <= 0:
+                # Это запуск клиента без тика
+                timeout = WAIT_FOREVER
+
+            async for msg in self._tcp_msg_client.wait_and_iterate_resp_msgs(timeout):
                 self._handle_msg(msg)
+
             logger.debug("[%s] Receiving messgaes is stopped", self)
 
         self._receiving_msgs_task = asyncio.create_task(receive_msgs())
@@ -554,18 +582,14 @@ class LoginappClient(IStartable):
                 waiting_resp_obj.future.set_result(msg)
             return
 
-    async def _send_periodical_tick(self, wait_timeout: int) -> None:
-        """Периодически отправлять сигнал активности (onClientActiveTick).
-
-        Args:
-            wait_timeout: Таймаут ожидания ответа на tick (в секундах).
-
-        """
+    async def _send_periodical_tick(self) -> None:
+        """Периодически отправлять сигнал активности (onClientActiveTick)."""
         logger.debug("[%s] %s", self, devonly.func_args_values())
+
         # Пока можно получать ответные сообщения
         while not self._stopping:
             try:
-                res = await self.onClientActiveTick(wait_timeout)
+                res = await self.onClientActiveTick(self._wait_response_seconds)
                 self._server_tick_last_dt = res.result.resp_dt
             except (
                 LoginappIsNotStartedError,
@@ -589,10 +613,13 @@ class LoginappClient(IStartable):
                 # Остановка, поэтому просто останавливаем отправку.
                 logger.info("The client is stopping. Stop tick sending")
                 continue
+
             self._server_tick_event.clear()
+
             try:
                 async with asyncio.timeout(self._server_tick_period):
-                    await self._server_tick_event.wait()
+                    _ = await self._server_tick_event.wait()
+
             except TimeoutError:
                 pass
 
@@ -606,9 +633,6 @@ class LoginappClient(IStartable):
             # Это разрыв соединения
             logger.warning("[%s] The connection is lost", self)
             self.stop()
-
-        self._logged_in = False
-        self._logging_in = False
 
     async def hello(
         self,
@@ -726,23 +750,21 @@ class LoginappClient(IStartable):
 
     async def login(  # noqa: PLR0913
         self,
-        client_type: ClientType,
-        client_data: bytes,
         account_name: AccountName,
         password: AccountPassword,
-        entitydefs_hash: str,
+        client_data: bytes,
         force_login: bool,  # noqa: FBT001
+        entitydefs_hash: str,
         wait_seconds: float = 5 * SECOND,
     ) -> LoginappLoginResult:
         """Авторизоваться в Loginapp и получить адрес Baseapp (Loginapp::login).
 
         Args:
-            client_type: Тип клиента (значение из ClientType).
-            client_data: Дополнительные данные клиента.
             account_name: Имя учётной записи.
             password: Пароль.
-            entitydefs_hash: Хеш описаний сущностей.
+            client_data: Дополнительные данные клиента.
             force_login: Принудительная авторизация (завершает другие сессии).
+            entitydefs_hash: Хеш описаний сущностей.
             wait_seconds: Таймаут ожидания ответа в секундах (по умолчанию 5).
 
         Returns:
@@ -754,21 +776,12 @@ class LoginappClient(IStartable):
             LoginappNoResponseError: Если не получен ответ в течение таймаута.
 
         """
-        if self._logging_in:
-            return LoginappLoginResult(
-                success=False, result=None, text="It's already trying login"
-            )
+        logger.debug("[%s] %s", self, devonly.func_args_values())
 
-        if self._logged_in:
-            return LoginappLoginResult(
-                success=False, result=None, text="It's already logged in"
-            )
-
-        self._logging_in = True
         msg = Message.create(
-            msgspec.loginapp.login,
+            msg_descr=msgspec.loginapp.login,
             values=(
-                KBEInt8(client_type.value),
+                KBEInt8(self._client_type.value),
                 KBEBlob(client_data),
                 KBEString(account_name),
                 KBEString(password),
@@ -814,7 +827,6 @@ class LoginappClient(IStartable):
             pd.baseapp_tcp_address,
             pd.baseapp_udp_address,
         )
-        self._logged_in = True
         return LoginappLoginResult(
             success=True,
             result=LoginappLoginResultData(
@@ -1238,7 +1250,7 @@ class LoginappClient(IStartable):
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         msg = Message.create(msgspec.loginapp.onClientActiveTick, ())
-        await self._send_msg(
+        _ = await self._send_msg(
             msg,
             resp_msgs=[msgspec.client.onAppActiveTickCB.id],
             wait_seconds=wait_seconds,

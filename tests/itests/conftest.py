@@ -7,7 +7,7 @@ import pytest
 from enki import settings
 from enki.apps.clientapp.clients.baseapp_client import BaseappClient
 from enki.apps.clientapp.clients.loginapp_client import LoginappClient
-from enki.kbeenum import ComponentType
+from enki.kbeenum import ClientType, ComponentType
 from enki.kbetype.decoders.custom_decoders import KBEComponentType
 from enki.kbetype.pytypes.basic_data_types import KBEString
 from enki.misc.result import Result
@@ -319,7 +319,8 @@ async def loginapp_fixture(baseapp_fixture: BaseappMock):
 async def loginapp_client_fixture(loginapp_fixture):
     client = LoginappClient(
         loginapp_addr=loginapp_fixture.tcp_addr,
-        client_type=ComponentType.CLIENT,
+        client_component_type=ComponentType.CLIENT,
+        client_type=ClientType.LINUX,
         wait_response_seconds=5 * SECOND,
         server_tick_period=settings.SERVER_TICK_PERIOD,
     )
@@ -335,7 +336,7 @@ async def baseapp_client_fixture(baseapp_fixture):
     """Фикстура клиента Baseapp, привязанного к тестовому Baseapp."""
     client = BaseappClient(
         baseapp_addr=baseapp_fixture.tcp_addr,
-        client_type=ComponentType.CLIENT,
+        client_component_type=ComponentType.CLIENT,
         wait_response_seconds=5 * SECOND,
         server_tick_period=settings.SERVER_TICK_PERIOD,
     )

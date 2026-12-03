@@ -687,10 +687,7 @@ onUpdatePropertys = MsgDescr(  # noqa: N816
     lenght=-1,
     name="Client::onUpdatePropertys",
     args_type=VARIABLE,
-    args=(
-        ENTITY_ID,  # entity_id
-        UINT8_ARRAY,  # entity_data
-    ),
+    args=(UINT8_ARRAY,),  # data
     desc="",
 )
 

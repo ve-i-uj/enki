@@ -14,7 +14,7 @@ DESC_BY_UID = {
             {%- for prop in entity_spec.properties %}
             {{ prop.alias_id if prop.alias_id != -1 else prop.uid }}: PropertyDesc(
                 uid={{ prop.uid }},
-                name='{{ prop.name }}',
+                name="{{ prop.name }}",
                 decoder=deftype.{{ get_type_name(prop.typesxml_id) }},
                 distribution_flag=kbeenum.{{ kbeenum.DistributionFlag(prop.ed_flag) }},
                 alias_id={{ prop.alias_id }},

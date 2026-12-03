@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from asyncio import CancelledError, Event, Future, Task
+from asyncio.locks import Event
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
@@ -31,6 +32,7 @@ from enki.kbetype.pytypes.basic_data_types import KBEUInt64
 from enki.misc import devonly
 from enki.misc.result import Result
 from enki.misc.startable import IStartable
+from enki.msg.imsg import IClientMsgReceiver
 from enki.msg.message import Message
 from enki.msg.msg_client import TcpMsgClient
 from enki.msg_parser.client_msg_parser import (
@@ -330,6 +332,22 @@ class BaseappImportClientEntityDefResult(Result):
     text: str = ""
 
 
+class _ClientMsgReceiverStub(IClientMsgReceiver):
+    """Заглушка получателя сообщений для клиентского подключения к компоненту."""
+
+    @override
+    def on_receive_msg(self, msg: Message) -> None:
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+    @override
+    def on_end_receive_msg(self) -> None:
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+    @override
+    def on_end_receive_msg_by_error(self) -> None:
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+
 class BaseappClient(IStartable):
     """Клиент для серверного компонента KBEngine 'Baseapp'."""
 
@@ -339,37 +357,46 @@ class BaseappClient(IStartable):
     def __init__(
         self,
         baseapp_addr: Addr,
-        client_type: Literal[
+        client_component_type: Literal[
             ComponentType.CLIENT, ComponentType.BOTS, ComponentType.TOOL
         ],
         wait_response_seconds: int,
         server_tick_period: float,
+        *,
+        external_msg_receiver: IClientMsgReceiver | None = None,
     ) -> None:
         """Конструктор клиента Baseapp.
 
         Args:
             baseapp_addr: Адрес сервера Baseapp (IP и порт).
-            client_type: Тип клиента (CLIENT, BOTS или TOOL).
+            client_component_type: Тип клиента (CLIENT, BOTS или TOOL).
             wait_response_seconds: Время ожидания ответа от сервера в секундах.
             server_tick_period: Частота отправки сигнала onClientActiveTick (в секундах)
+            external_msg_receiver: Внешний получатель сообщений
 
         """
         self._tcp_msg_client: TcpMsgClient = TcpMsgClient(
             baseapp_addr,
-            client_type,
+            client_component_type,
             on_end_receive_msg_cb=self._on_end_receive_msg_cb,
         )
-        self._wait_response_seconds = wait_response_seconds
-        self._stopping = False
-        self._waiting_resp_storage = WaitingRespMsgStorage()
+        self._wait_response_seconds: int = wait_response_seconds
+        self._stopping: bool = False
+        self._waiting_resp_storage: WaitingRespMsgStorage = WaitingRespMsgStorage()
         self._receiving_msgs_task: Task[None] | None = None
-        self._server_tick_period = server_tick_period
+        self._server_tick_period: float = server_tick_period
         self._server_tick_task: Task[None] | None = None
         self._server_tick_last_dt: datetime | None = None
-        self._server_tick_event = Event()
+        self._server_tick_event: Event = Event()
 
-        self._account_entity_id = self.NO_ENTITY_ID
-        self._rnd_uuid = self.NO_RND_UUID
+        self._account_entity_id: EntityIDType = self.NO_ENTITY_ID
+        self._rnd_uuid: RndUuidType = self.NO_RND_UUID
+
+        self._external_msg_receiver: IClientMsgReceiver = (
+            external_msg_receiver
+            if external_msg_receiver is not None
+            else _ClientMsgReceiverStub()
+        )
 
     @property
     def account_entity_id(self) -> EntityIDType:
@@ -615,6 +642,8 @@ class BaseappClient(IStartable):
             self._account_entity_id = EntityIDType(res.result.entity_id)
             self._rnd_uuid = RndUuidType(res.result.rnd_uuid)
 
+        self._external_msg_receiver.on_receive_msg(msg)
+
     async def _send_periodical_tick(self, wait_timeout: int) -> None:
         """Периодически отправлять сигнал активности (onClientActiveTick).
 
@@ -668,7 +697,9 @@ class BaseappClient(IStartable):
             logger.warning("[%s] The connection is lost", self)
             self.stop()
 
-    async def loginBaseapp(
+        self._external_msg_receiver.on_end_receive_msg()
+
+    async def loginBaseapp(  # noqa: N802
         self,
         account_name: str,
         password: str,
@@ -714,7 +745,9 @@ class BaseappClient(IStartable):
         assert resp_msg is not None
 
         if resp_msg.id == msgspec.client.onLoginBaseappFailed.id:
-            onLoginBaseappFailed_res = OnLoginBaseappFailedMsgParser().parse(resp_msg)
+            onLoginBaseappFailed_res = (  # noqa: N806
+                OnLoginBaseappFailedMsgParser().parse(resp_msg)
+            )
             assert onLoginBaseappFailed_res.result is not None
             onLoginBaseappFailed_pd = onLoginBaseappFailed_res.result  # noqa: N806
             err_text = (

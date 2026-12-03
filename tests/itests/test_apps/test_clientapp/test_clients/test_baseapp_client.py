@@ -107,7 +107,6 @@ class TestBaseappClientLoginBaseapp:
         force_login = False
 
         result = await loginapp_client.login(
-            client_type=ClientType.MOBILE,
             client_data=b"test_client_data",
             account_name=account_name,
             password=password,
@@ -356,7 +355,6 @@ class TestBaseappClientReqAccountBindEmail:
         force_login = False
 
         result = await loginapp_client.login(
-            client_type=ClientType.MOBILE,
             client_data=b"test_client_data",
             account_name=account_name,
             password=password,
@@ -441,7 +439,6 @@ class TestBaseappClientReqAccountNewPassword:
         loginapp_fixture.password = password
 
         login_res = await loginapp_client.login(
-            client_type=ClientType.MOBILE,
             client_data=b"test_client_data",
             account_name=account_name,
             password=password,
@@ -536,7 +533,6 @@ class TestBaseappClientLogoutBaseapp:
         loginapp_fixture.password = password
 
         login_res = await loginapp_client.login(
-            client_type=ClientType.MOBILE,
             client_data=b"test_client_data",
             account_name=account_name,
             password=password,
@@ -674,7 +670,6 @@ class TestBaseappClientReloginBaseapp:
         loginapp_fixture.password = password
 
         login_res = await loginapp_client.login(
-            client_type=ClientType.MOBILE,
             client_data=b"test_client_data",
             account_name=account_name,
             password=password,
@@ -700,7 +695,7 @@ class TestBaseappClientReloginBaseapp:
         # Подключаемся другим клиентом
         baseapp_client_2 = BaseappClient(
             baseapp_addr=baseapp_client._tcp_msg_client.addr,
-            client_type=ComponentType.CLIENT,
+            client_component_type=ComponentType.CLIENT,
             wait_response_seconds=5 * SECOND,
             server_tick_period=settings.SERVER_TICK_PERIOD,
         )
@@ -747,7 +742,6 @@ class TestBaseappClientReloginBaseapp:
         loginapp_fixture.password = password
 
         login_res = await loginapp_client.login(
-            client_type=ClientType.MOBILE,
             client_data=b"test_client_data",
             account_name=account_name,
             password=password,
@@ -767,11 +761,10 @@ class TestBaseappClientReloginBaseapp:
         assert loginbaseapp_res.success is True
         assert baseapp_client.account_entity_id != baseapp_client.NO_ENTITY_ID
 
-
         # Подключаемся другим клиентом
         baseapp_client_2 = BaseappClient(
             baseapp_addr=baseapp_client._tcp_msg_client.addr,
-            client_type=ComponentType.CLIENT,
+            client_component_type=ComponentType.CLIENT,
             wait_response_seconds=5 * SECOND,
             server_tick_period=settings.SERVER_TICK_PERIOD,
         )

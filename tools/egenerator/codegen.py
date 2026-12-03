@@ -773,6 +773,7 @@ async def generate_code(
     loginapp_client = LoginappClient(
         loginapp_addr,
         ComponentType.CLIENT,
+        ClientType.LINUX,
         wait_response_seconds=5 * SECOND,
         server_tick_period=-1,
     )
@@ -787,12 +788,11 @@ async def generate_code(
             return
 
         login_res = await loginapp_client.login(
-            ClientType.LINUX,
-            b"client_data",
             login_name,
             password,
-            entity_def_md5,
+            b"client_data",
             force_login=True,
+            entitydefs_hash=entity_def_md5,
         )
         assert login_res.result is not None
         assert login_res.result.ret_code == ServerError.SUCCESS

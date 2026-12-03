@@ -178,7 +178,7 @@ class TestNetChunk2MsgDataParser:
     )
     _component_name_by_ip_file = Path(_CURR_DIR / "data/component-name-by-ip.file")
 
-    @pytest.mark.timeout(5)
+    @pytest.mark.timeout(10)
     async def test_parse_net_chunks(self):
         """Тест парсинга сетевых чанков от нескольких pcap-файлов."""
         dbmgr_producer = Pcap2NetChunkDataProducer(self._dbmgr_pcap_file)

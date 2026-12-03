@@ -177,7 +177,8 @@ class TestLoginappClientHello:
 
                 client = LoginappClient(
                     loginapp_addr=loginapp_fixture.tcp_addr,
-                    client_type=client_type,
+                    client_component_type=client_type,  # pyright: ignore[reportArgumentType]
+                    client_type=ClientType.LINUX,
                     wait_response_seconds=5,
                     server_tick_period=settings.SERVER_TICK_PERIOD,
                 )
@@ -289,7 +290,6 @@ class TestLoginappClientLogin:
         force_login = False
 
         result = await client.login(
-            client_type=ClientType.MOBILE,
             client_data=b"test_client_data",
             account_name=account_name,
             password=password,
@@ -321,7 +321,6 @@ class TestLoginappClientLogin:
         assert password != loginapp_fixture.password
 
         result = await client.login(
-            client_type=ClientType.MOBILE,
             client_data=b"test_client_data",
             account_name=account_name,
             password=password,
@@ -348,7 +347,6 @@ class TestLoginappClientLogin:
         assert start_result.success
 
         result = await client.login(
-            client_type=ClientType.MOBILE,
             client_data=b"",
             account_name=loginapp_fixture.account_name,
             password=loginapp_fixture.password,
@@ -368,8 +366,7 @@ class TestLoginappClientLogin:
         # Не запускаем клиент
 
         with pytest.raises(LoginappIsNotStartedError):
-            await client.login(
-                client_type=ClientType.MOBILE,
+            _ = await client.login(
                 client_data=b"test_client_data",
                 account_name="testuser",
                 password="testpass",
@@ -388,8 +385,7 @@ class TestLoginappClientLogin:
         assert start_result.success
 
         with pytest.raises(LoginappNoResponseError) as exc_info:
-            await client.login(
-                client_type=ClientType.MOBILE,
+            _ = await client.login(
                 client_data=b"test_client_data",
                 account_name=loginapp_fixture.account_name,
                 password=loginapp_fixture.password,
@@ -852,7 +848,8 @@ class TestLoginappClientReqAccountResetPassword:
             # Создаем отдельного клиента для каждого типа
             client = LoginappClient(
                 loginapp_addr=loginapp_fixture.tcp_addr,
-                client_type=client_type,
+                client_component_type=client_type,
+                client_type=ClientType.LINUX,
                 wait_response_seconds=5.0,
                 server_tick_period=settings.SERVER_TICK_PERIOD,
             )

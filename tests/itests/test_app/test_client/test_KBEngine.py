@@ -12,15 +12,21 @@ from threading import Thread
 from unittest.mock import MagicMock
 
 import pytest
-from enki.apps.clientapp.app import ClientApp
 
-from enki.apps.clientapp import KBEngine
+from enki import settings
+from enki.apps.clientapp.clientapp import ClientApp
+from enki.apps.clientapp.KBEngine import KBEngine
 from enki.apps.clientapp.layer import ilayer
 from enki.apps.clientapp.layer.thlayer import (
     QueueCallbackItem,
     ThreadedGameLayer,
     ThreadedNetLayer,
 )
+from enki.kbeenum import ClientType, ComponentType
+from enki.kbetype.pytypes.basic_data_types import KBEString
+from tests.data.descr import description, eserializer, kbenginexml
+from tests.itests.app_mocks.baseapp_mock import BaseappMock
+from tests.itests.app_mocks.loginapp_mock import LoginappMock
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +34,12 @@ logger = logging.getLogger(__name__)
 class TestKBEngine:
     """Проверка работы модуля KBEngine."""
 
-    @pytest.mark.skip("Not implemented yet")
-    @pytest.mark.timeout(5)
-    def test_login(self):
+    @pytest.mark.timeout(15)
+    def test_login(
+        self,
+        loginapp_fixture: LoginappMock,
+        baseapp_fixture: BaseappMock,
+    ):
         """Должен придти ответ об успешном подключении.
 
         Движение вызовов:
@@ -38,20 +47,35 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        client_app = ClientApp(
-            loginapp_addr=started_loginapp.tcp_addr,
-            server_tick_period=2,
-            force_login=True,
-        )
         queue: Queue[QueueCallbackItem] = Queue()
+        game_layer = ThreadedGameLayer({}, queue)
 
+        client_app = ClientApp(
+            loginapp_addr=loginapp_fixture.tcp_addr,
+            client_component_type=ComponentType.CLIENT,
+            client_type=ClientType.LINUX,
+            wait_response_seconds=20,
+            server_tick_period=28,
+            force_login=True,
+            entity_desc_by_uid=description.DESC_BY_UID,
+            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml=kbenginexml.root(),
+        )
+        client_app.set_game_layer(game_layer)
+
+        # Запуск Event loop в отдельном треде под ClientApp
         loop = asyncio.get_event_loop()
+        asyncio.set_event_loop(loop)
         thread = Thread(target=loop.run_forever, daemon=True)
         thread.start()
 
-        net_layer = ThreadedNetLayer({}, client_app, loop, queue)
+        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
+        while not future.done():
+            time.sleep(1)
+        assert future.result().success
 
-        game_layer = ThreadedGameLayer({}, queue)
+        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+
         # Мок, чтобы проверить, что ответ был в игровом треде
         game_layer.on_login = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
@@ -64,11 +88,14 @@ class TestKBEngine:
         )
         ilayer.init(net_layer, game_layer)
 
-        KBEngine.login("54", "21")
+        loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
+        KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
 
-        end_time = time.time() + 2
+        end_time = time.time() + 10
         while time.time() < end_time:
-            game_layer.sync_layers()
+            _ = game_layer.sync_layers(1 * settings.SECOND)
+            if game_layer.on_login.call_count > 0:
+                break
 
         # Результат может быть каким угодно (в том числе и ошибка, если
         # пользователь существует). Просто проверяем, что колбэк был.
@@ -81,6 +108,11 @@ class TestKBEngine:
 
         # Был вызов колбэка о создании сущности
         game_layer._on_call_entity_created.assert_called_once()
+
+        client_app.stop()
+
+        _ = loop.call_soon_threadsafe(loop.stop)
+        thread.join()
 
     @pytest.mark.skip("Not implemented yet")
     def test_createAccount(self):

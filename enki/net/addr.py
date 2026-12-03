@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import typing
 from dataclasses import dataclass
-from typing import Final, Self, TypeAlias
+from typing import Final, Self, TypeAlias, override
 
 # [2026-01-24 15:13 burov_alexey@mail.ru]:
 # Это должен быть встроенный адрес IPv4Address
@@ -114,21 +113,6 @@ class Addr:
         """
         return self.ip_addr == _BROADCAST_IP
 
-    def __eq__(self, value: object) -> bool:
-        if not isinstance(value, self.__class__):
-            return False
-
-        value = typing.cast("Addr", value)
-        return self.ip_addr == value.ip_addr and self.port == value.port
-
+    @override
     def __str__(self) -> str:
         return f"{self.__class__.__name__}({self.ip_addr}:{self.port})"
-
-    def __hash__(self) -> int:
-        """Возвращает хэш.
-
-        Returns:
-            int: хэш
-
-        """
-        return hash(str(self))

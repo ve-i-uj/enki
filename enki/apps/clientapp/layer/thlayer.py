@@ -11,27 +11,24 @@ from asyncio import AbstractEventLoop
 from dataclasses import dataclass
 from functools import cached_property
 from queue import Empty, Queue
-from typing import TYPE_CHECKING, Any, Callable, override
+from typing import TYPE_CHECKING, Any, override
 
 from enki import settings
-from enki.apps.clientapp.app import (
-    BaseappConnectionError,
-    LoginappConnectionError,
-)
+from enki.apps.clientapp.gameentity import ClientGameEntity
 from enki.apps.clientapp.layer import ilayer
-from enki.kbeenum import ClientType, ServerError
+from enki.apps.clientapp.layer.ilayer import IGameLayer, INetLayer, KBEComponentEnum
 from enki.misc import devonly
 from enki.novalue import NoValue
 
-from . import ilayer
-from .ilayer import IGameLayer, INetLayer, KBEComponentEnum
-
 if TYPE_CHECKING:
-    from enki.apps.clientapp.app import ClientApp
+    from collections.abc import Callable
+
+    from enki.apps.clientapp.clientapp import ClientApp
     from enki.apps.clientapp.entity_sub_system.ientity_serializer import (
         IEntityRPCSerializer,
     )
     from enki.apps.clientapp.gameentity import ClientGameEntity
+    from enki.kbeenum import ServerError
     from enki.msg.message import Message
 
 logger = logging.getLogger(__name__)
@@ -39,50 +36,144 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class QueueCallbackItem:
-    callback: Callable
-    args: tuple[Any, ...]
+    """Элемент очереди вызовов между сетевым и игровым трэдами.
+
+    Хранит колбэк и его аргументы, чтобы выполнить вызов в целевом трэде.
+
+    Attributes:
+        callback: Функция (или метод), которую нужно вызвать.
+        args: Позиционные аргументы для вызова callback.
+
+    """
+
+    callback: Callable  # pyright: ignore[reportMissingTypeArgument]
+    args: tuple[Any, ...]  # pyright: ignore[reportExplicitAny]
 
 
 class GameState:
+    """Состояние игрового слоя: сущности, данные игрока и Space Data.
+
+    Не является потокобезопасным: предполагается, что доступ к нему
+    происходит только из игрового трэда.
+    """
+
     def __init__(self) -> None:
+        """Состояние игрового слоя."""
         self._entities: dict[int, ClientGameEntity] = {}
-        self._player_id = NoValue.NO_ENTITY_ID
-        self._account_name = ""
-        self._password = ""
+        # TODO(burov_alexey@mail.ru): [2026-12-01 12:30]:
+        # Здесь тип уже из какой-то системы должен быть
+        self._player_id: int = NoValue.NO_ENTITY_ID
+        self._account_name: str = ""
+        self._password: str = ""
 
         self.space_data: dict[int, dict[str, str]] = collections.defaultdict(dict)
 
     def get_account_name(self) -> str:
+        """Вернуть имя аккаунта, использованное при успешном логине.
+
+        Returns:
+            str: Имя аккаунта (пустая строка, если логин ещё не выполнен).
+
+        """
         return self._account_name
 
     def get_password(self) -> str:
+        """Вернуть пароль, использованный при успешном логине.
+
+        Returns:
+            str: Пароль (пустая строка, если логин ещё не выполнен).
+
+        """
         return self._password
 
     def set_account_name(self, name: str, password: str) -> None:
+        """Сохранить учётные данные после успешного логина.
+
+        Args:
+            name: Имя аккаунта.
+            password: Пароль.
+
+        """
         self._account_name = name
         self._password = password
 
     def get_entities(self) -> dict[int, ClientGameEntity]:
+        """Вернуть копию словаря всех известных сущностей.
+
+        Returns:
+            dict[int, ClientGameEntity]: Отображение id сущности -> сущность.
+
+        """
         return dict(self._entities)
 
     def get_entity(self, entity_id: int) -> ClientGameEntity:
+        """Вернуть сущность по её id.
+
+        Args:
+            entity_id: Идентификатор сущности.
+
+        Returns:
+            ClientGameEntity: Сущность с указанным id.
+
+        Raises:
+            KeyError: Если сущность с таким id не зарегистрирована.
+
+        """
         return self._entities[entity_id]
 
     def get_player(self) -> ClientGameEntity:
+        """Вернуть сущность игрока (player).
+
+        Returns:
+            ClientGameEntity: Сущность игрока.
+
+        Raises:
+            KeyError: Если игрок ещё не добавлен (player_id == NO_ENTITY_ID
+                или сущность была удалена).
+
+        """
         return self.get_entity(self._player_id)
 
     def add_entity(self, entity: ClientGameEntity) -> None:
+        """Добавить сущность в состояние.
+
+        Если сущность является игроком (``entity.isPlayer()``), её id
+        запоминается как id игрока.
+
+        Args:
+            entity: Добавляемая сущность.
+
+        """
         self._entities[entity.id] = entity
         if entity.isPlayer():
             self._player_id = entity.id
 
     def delete_entity(self, entity_id: int) -> None:
+        """Удалить сущность из состояния.
+
+        Если удаляется сущность игрока, id игрока сбрасывается в
+        ``NoValue.NO_ENTITY_ID``.
+
+        Args:
+            entity_id: Идентификатор удаляемой сущности.
+
+        Raises:
+            KeyError: Если сущность с таким id не зарегистрирована.
+
+        """
         entity = self._entities[entity_id]
         del self._entities[entity_id]
         if entity.isPlayer():
             self._player_id = NoValue.NO_ENTITY_ID
 
     def get_player_id(self) -> int:
+        """Вернуть id сущности игрока.
+
+        Returns:
+            int: id игрока или ``NoValue.NO_ENTITY_ID``, если игрок
+                ещё не добавлен.
+
+        """
         return self._player_id
 
 
@@ -93,20 +184,45 @@ class GameState:
 
 
 class ThreadedGameLayer(IGameLayer):
-    """Игровой слой в отдельном трэде."""
+    """Игровой слой в отдельном трэде.
+
+    Все методы-колбэки, вызываемые из сетевого трэда, лишь кладут задачу
+    в очередь; фактическая обработка происходит в игровом трэде через
+    :meth:`sync_layers`.
+    """
 
     def __init__(
         self,
         entity_cls_by_name: dict[str, type[ClientGameEntity]],
-        game_queue: Queue[QueueCallbackItem],
+        queue: Queue[QueueCallbackItem],
     ) -> None:
-        self._entity_cls_by_name = entity_cls_by_name
-        self._game_state = GameState()
-        self._queue = game_queue
+        """Конструктор игрового слоя.
+
+        Args:
+            entity_cls_by_name: Классы сущностей по их именам (используются
+                при создании сущностей по сообщениям от сервера).
+            queue: Очередь вызовов, выполняемых в игровом трэде.
+
+        """
+        self._entity_cls_by_name: dict[str, type[ClientGameEntity]] = entity_cls_by_name
+        self._game_state: GameState = GameState()
+        self._queue: Queue[QueueCallbackItem] = queue
 
     # TODO(burov_alexey@mail.ru): [2023-01-18 10:24]
     # Этот метод в каждом слое есть. Нужно разобраться и оставить только в одном.
-    def call_in_game_thread(self, callback, args) -> None:
+    def call_in_game_thread(self, callback: Callable, args: tuple[Any, ...]) -> None:
+        """Поставить вызов в очередь игрового трэда.
+
+        Args:
+            callback: Функция, которую нужно выполнить в игровом трэде.
+            args: Позиционные аргументы для callback.
+
+        Raises:
+            SystemExit: Если очередь переполнена (``queue.Full``). Пока
+                приложение намеренно завершается, чтобы на отладке поймать
+                проблему с переполнением очереди.
+
+        """
         item = QueueCallbackItem(callback, args)
         try:
             self._queue.put_nowait(item)
@@ -117,16 +233,29 @@ class ThreadedGameLayer(IGameLayer):
             raise SystemExit(err)
 
     def get_game_state(self) -> GameState:
+        """Вернуть состояние игрового слоя.
+
+        Returns:
+            GameState: Текущее состояние (сущности, данные игрока,
+                Space Data).
+
+        """
         return self._game_state
 
-    @cached_property
-    def net(self) -> ThreadedNetLayer:
-        return ilayer.get_net_layer()  # type: ignore
-
     def sync_layers(self, time_frame: float = settings.GAME_TICK) -> int:
-        """Reads messages from the queue for the specified number of seconds.
+        """Прочитать и обработать сообщения из очереди за указанное время.
 
-        Returns the number of messages read.
+        Из-за GIL часть времени отдаётся сетевому трэду, чтобы он успел
+        создать события, а затем эти события потребляются. Обработка
+        идёт в течение ``time_frame`` секунд.
+
+        Args:
+            time_frame: Длительность обработки в секундах (по умолчанию
+                ``settings.GAME_TICK``).
+
+        Returns:
+            int: Количество обработанных сообщений (вызовов) из очереди.
+
         """
         net_frame = time_frame / 3
         consume_frame = time_frame / 3
@@ -155,46 +284,90 @@ class ThreadedGameLayer(IGameLayer):
         return cntr
 
     # *** Сущность создана ***
-    @override
     def call_entity_created(
         self, entity_id: int, entity_cls_name: str, is_player: bool
     ) -> None:
-        """Сообщить, что сущность создана (вызов из сетевого трэда)."""
+        """Сообщить, что сущность создана (вызов из сетевого трэда).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            entity_id: Идентификатор созданной сущности.
+            entity_cls_name: Имя класса сущности (ключ в
+                ``entity_cls_by_name``).
+            is_player: Является ли сущность игроком.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self.call_in_game_thread(
             self._on_call_entity_created,
             (entity_id, entity_cls_name, is_player),
         )
 
-    @override
     def _on_call_entity_created(
         self, entity_id: int, entity_cls_name: str, is_player: bool
     ) -> None:
+        """Создать сущность и добавить её в состояние (в игровом трэде).
+
+        Args:
+            entity_id: Идентификатор созданной сущности.
+            entity_cls_name: Имя класса сущности.
+            is_player: Является ли сущность игроком.
+
+        Raises:
+            KeyError: Если для ``entity_cls_name`` нет зарегистрированного
+                класса сущности.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         # TODO(burov_alexey@mail.ru): [2026-02-10 20:02]
         # Это должна быть отдельна сущность EntityManager
-        e_cls = self._entity_cls_by_name[entity_cls_name]
+        e_cls: type[ClientGameEntity] = self._entity_cls_by_name[entity_cls_name]
         entity = e_cls(entity_id, is_player, self.net)
         self._game_state.add_entity(entity)
 
     # *** Сущность уничтожена ***
-    @override
     def call_entity_destroyed(self, entity_id: int) -> None:
-        """Сущность уничтожена (вызов в сетевом трэде)."""
+        """Сущность уничтожена (вызов в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            entity_id: Идентификатор уничтоженной сущности.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self.call_in_game_thread(self._on_call_entity_destroyed, (entity_id,))
 
-    @override
     def _on_call_entity_destroyed(self, entity_id: int) -> None:
-        """Сущность уничтожена (вызов в игровом трэде)."""
+        """Удалить сущность из состояния (вызов в игровом трэде).
+
+        Args:
+            entity_id: Идентификатор уничтоженной сущности.
+
+        Raises:
+            KeyError: Если сущность с таким id не зарегистрирована.
+
+        """
         # TODO(burov_alexey@mail.ru): [2022-11-18 12:57]
         # На начальных итерациях хватит и такого
         self._game_state.delete_entity(entity_id)
 
     # *** Вызов метода сущности ***
     @override
-    def call_entity_method(self, entity_id: int, method_name: str, *args: list) -> None:
-        """Получен вызов удалённого метода (вызов в сетевом трэде)."""
+    def call_entity_method(
+        self, entity_id: int, method_name: str, *args: tuple[Any, ...]
+    ) -> None:
+        """Получен вызов удалённого метода (вызов в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            entity_id: Идентификатор сущности, чей метод вызывается.
+            method_name: Имя вызываемого удалённого метода.
+            *args: Аргументы метода.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self.call_in_game_thread(
             self._on_call_entity_method, (entity_id, method_name, args)
@@ -202,96 +375,222 @@ class ThreadedGameLayer(IGameLayer):
 
     @override
     def _on_call_entity_method(
-        self, entity_id: int, method_name: str, *args: list
+        self, entity_id: int, method_name: str, *args: tuple[Any, ...]
     ) -> None:
-        """Получен вызов удалённого метода (вызов в игровом трэде)."""
+        """Вызвать удалённый метод сущности (вызов в игровом трэде).
+
+        Args:
+            entity_id: Идентификатор сущности.
+            method_name: Имя вызываемого удалённого метода.
+            *args: Аргументы метода.
+
+        Raises:
+            KeyError: Если сущность с таким id не зарегистрирована.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         entity = self._game_state.get_entity(entity_id)
         entity.__on_remote_call__(method_name, args)
 
     # *** Обновить свойства сущности ***
-    @override
     def update_entity_properties(
         self, entity_id: int, properties: dict[str, Any]
     ) -> None:
+        """Обновить свойства сущности (вызов в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            entity_id: Идентификатор сущности.
+            properties: Новые значения свойств (имя -> значение).
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self.call_in_game_thread(
             self._on_update_entity_properties, (entity_id, properties)
         )
 
-    @override
     def _on_update_entity_properties(
         self, entity_id: int, properties: dict[str, Any]
     ) -> None:
+        """Применить обновление свойств сущности (в игровом трэде).
+
+        Args:
+            entity_id: Идентификатор сущности.
+            properties: Новые значения свойств (имя -> значение).
+
+        Raises:
+            KeyError: Если сущность с таким id не зарегистрирована.
+
+        """
         entity = self._game_state.get_entity(entity_id)
         entity.__on_update_properties__(properties)
 
     # *** Обновить свойства компонента-атрибута сущности ***
-    @override
     def update_component_properties(
         self, entity_id: int, component_name: str, properties: dict[str, Any]
     ) -> None:
+        """Обновить свойства компонента-атрибута сущности (в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            entity_id: Идентификатор сущности.
+            component_name: Имя компонента-атрибута.
+            properties: Новые значения свойств компонента (имя -> значение).
+
+        """
         self.call_in_game_thread(
             self._on_update_component_properties,
             (entity_id, component_name, properties),
         )
 
-    @override
     def _on_update_component_properties(
         self, entity_id: int, component_name: str, properties: dict[str, Any]
     ) -> None:
+        """Применить обновление свойств компонента (в игровом трэде).
+
+        Args:
+            entity_id: Идентификатор сущности.
+            component_name: Имя компонента-атрибута.
+            properties: Новые значения свойств компонента (имя -> значение).
+
+        Raises:
+            KeyError: Если сущность с таким id не зарегистрирована.
+
+        """
         entity = self._game_state.get_entity(entity_id)
         entity.__on_update_component_properties__(component_name, properties)
 
     # *** Вызов метода компонента-атрибута сущности ***
-    @override
     def call_component_method(
-        self, entity_id: int, component_name: str, method_name: str, *args: list
+        self,
+        entity_id: int,
+        component_name: str,
+        method_name: str,
+        *args: tuple[Any, ...],
     ) -> None:
+        """Получен вызов метода компонента-атрибута (в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            entity_id: Идентификатор сущности.
+            component_name: Имя компонента-атрибута.
+            method_name: Имя вызываемого метода компонента.
+            *args: Аргументы метода.
+
+        """
         self.call_in_game_thread(
             self._on_call_component_method,
             (entity_id, component_name, method_name, args),
         )
 
-    @override
     def _on_call_component_method(
-        self, entity_id: int, component_name: str, method_name: str, *args: list
+        self,
+        entity_id: int,
+        component_name: str,
+        method_name: str,
+        *args: tuple[Any, ...],
     ) -> None:
+        """Вызвать удалённый метод компонента (в игровом трэде).
+
+        Args:
+            entity_id: Идентификатор сущности.
+            component_name: Имя компонента-атрибута.
+            method_name: Имя вызываемого метода компонента.
+            *args: Аргументы метода.
+
+        Raises:
+            KeyError: Если сущность с таким id не зарегистрирована.
+
+        """
         entity = self._game_state.get_entity(entity_id)
         entity.__on_component_remote_call__(component_name, method_name, args)
 
     # *** Сообщает, что компонент привязался к сущности ***
-    @override
     def call_component_onAttached(self, entity_id: int, component_name: str) -> None:
+        """Сообщить, что компонент привязался к сущности (в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            entity_id: Идентификатор сущности.
+            component_name: Имя компонента-атрибута.
+
+        """
         self.call_in_game_thread(
             self._on_call_component_onAttached, (entity_id, component_name)
         )
 
-    @override
     def _on_call_component_onAttached(
         self, entity_id: int, component_name: str
     ) -> None:
+        """Вызвать ``onAttached`` компонента (в игровом трэде).
+
+        Args:
+            entity_id: Идентификатор сущности.
+            component_name: Имя компонента-атрибута.
+
+        Raises:
+            KeyError: Если сущность с таким id не зарегистрирована.
+
+        """
         entity = self._game_state.get_entity(entity_id)
         entity.__on_component_remote_call__(component_name, "onAttached", (entity,))
 
     """ Выставить Space Data значение """
 
-    @override
     def call_set_space_data(self, space_id: int, key: str, value: str) -> None:
+        """Выставить значение Space Data (в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            space_id: Идентификатор пространства.
+            key: Ключ Space Data.
+            value: Значение.
+
+        """
         self.call_in_game_thread(self._on_call_set_space_data, (space_id, key, value))
 
-    @override
     def _on_call_set_space_data(self, space_id: int, key: str, value: str) -> None:
+        """Записать значение Space Data (в игровом трэде).
+
+        Args:
+            space_id: Идентификатор пространства.
+            key: Ключ Space Data.
+            value: Значение.
+
+        """
         self._game_state.space_data[space_id][key] = value
 
     """ Удалить Space Data значение """
 
-    @override
     def call_delete_space_data(self, space_id: int, key: str) -> None:
+        """Удалить значение Space Data (в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            space_id: Идентификатор пространства.
+            key: Ключ Space Data.
+
+        """
         self.call_in_game_thread(self._on_call_delete_space_data, (space_id, key))
 
-    @override
     def _on_call_delete_space_data(self, space_id: int, key: str) -> None:
+        """Удалить значение Space Data (в игровом трэде).
+
+        Args:
+            space_id: Идентификатор пространства.
+            key: Ключ Space Data.
+
+        Raises:
+            KeyError: Если ключ отсутствует (для вызовов от сервера это
+                не ожидается — данные не должны повреждаться).
+
+        """
         # От сервера вызовы должны приходить без повреждения данных (т.е.
         # удаление не сущенствующего ключа не возможно)
         del self._game_state.space_data[space_id][key]
@@ -304,35 +603,66 @@ class ThreadedGameLayer(IGameLayer):
         account_name: str,
         password: str,
         success: bool,
-        ret_code: ServerError,
         reason: str,
     ) -> None:
-        """Вызов в игровом трэде."""
+        """Обработать результат логина (вызов в игровом трэде).
+
+        При успешном логине учётные данные сохраняются в состоянии.
+
+        Args:
+            account_name: Имя аккаунта.
+            password: Пароль.
+            success: Успешен ли логин.
+            reason: Текстовое описание результата.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         if success:
             self._game_state.set_account_name(account_name, password)
             return
 
-    @override
     def on_bind_account_email(self, success: bool, reason: str) -> None:
-        """Вызов в игровом трэде."""
+        """Обработать результат привязки email к аккаунту (в игровом трэде).
+
+        Args:
+            success: Успешна ли операция.
+            reason: Текстовое описание результата.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
-    @override
     def on_create_account(
         self, success: bool, ret_code: ServerError, data: bytes, reason: str
     ) -> None:
-        """Вызов в игровом трэде."""
+        """Обработать результат создания аккаунта (в игровом трэде).
+
+        Args:
+            success: Успешна ли операция.
+            ret_code: Код возврата сервера.
+            data: Данные ответа сервера.
+            reason: Текстовое описание результата.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
-    @override
     def on_reset_password(self, success: bool, reason: str) -> None:
-        """Вызов в игровом трэде."""
+        """Обработать результат сброса пароля (в игровом трэде).
+
+        Args:
+            success: Успешна ли операция.
+            reason: Текстовое описание результата.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
-    @override
     def on_set_new_password(self, success: bool, reason: str) -> None:
-        """Вызов в игровом трэде."""
+        """Обработать результат установки нового пароля (в игровом трэде).
+
+        Args:
+            success: Успешна ли операция.
+            reason: Текстовое описание результата.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
 
@@ -340,15 +670,33 @@ class ThreadedNetLayer(INetLayer):
     """Сетевой слой.
 
     Его колбэки срабатывают в трэде с event loop.
+
+    Слой сам создаёт и останавливает клиентов серверных компонентов
+    (LoginappClient и BaseappClient) и владеет ими.
     """
 
     def __init__(
         self,
-        app: ClientApp,
+        client_app: ClientApp,
+        entity_serializer_cls_by_name: dict[str, type[IEntityRPCSerializer]],
         loop: AbstractEventLoop,
         queue: Queue[QueueCallbackItem],
     ) -> None:
-        self._clientapp = app
+        """Конструктор сетевого слоя.
+
+        Args:
+            client_app: ClientApp.
+            entity_serializer_cls_by_name: Классы сериализаторов RPC-методов
+                по именам сущностей.
+            loop: Event loop сетевого трэда.
+            queue: Очередь вызовов в игровой трэд.
+
+        """
+        # Экземпляры сериализаторов создаются один раз на сетевой слой
+        self._eserializer_by_name: dict[str, IEntityRPCSerializer] = {
+            name: cls() for name, cls in entity_serializer_cls_by_name.items()
+        }
+
         # Эта петля запущена в отдельном сетевом трэде. Ссылка на неё
         # используется в игровом трэде для отправки из игрового трэда
         # в сетевой вызовов.
@@ -357,11 +705,36 @@ class ThreadedNetLayer(INetLayer):
         # тред.
         self._queue = queue
 
+        self._client_app = client_app
+
     @cached_property
     def game(self) -> ThreadedGameLayer:
-        return ilayer.get_game_layer()  # type: ignore
+        """Игровой слой, связанный с этим сетевым слоем.
 
-    def call_in_game_thread(self, callback, args) -> None:
+        Returns:
+            ThreadedGameLayer: Экземпляр игрового слоя, полученный из
+                ``ilayer.get_game_layer()``.
+
+        """
+        return ilayer.get_game_layer()
+
+    def call_in_game_thread(
+        self,
+        callback: Callable,  # pyright: ignore[reportMissingTypeArgument, reportUnknownParameterType]
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
+        """Поставить вызов в очередь игрового трэда.
+
+        Args:
+            callback: Функция, которую нужно выполнить в игровом трэде.
+            args: Позиционные аргументы для callback.
+
+        Raises:
+            SystemExit: Если очередь переполнена (``queue.Full``). Пока
+                приложение намеренно завершается, чтобы на отладке поймать
+                проблему с переполнением очереди.
+
+        """
         item = QueueCallbackItem(callback, args)
         try:
             self._queue.put_nowait(item)
@@ -369,19 +742,32 @@ class ThreadedNetLayer(INetLayer):
             logger.error("[%s] %s", self, devonly.func_args_values())
             # TODO(burov_alexey@mail.ru): [2022-11-22 11:24]
             # Пока заваливать приложение, чтобы на отладке поймать подобную проблему
-            raise SystemExit(err)
+            raise SystemExit from err
 
-    @override
     def call_entity_remote_method(
         self,
         entity_cls_name: str,
         entity_id: int,
         kbe_component: KBEComponentEnum,
         method_name: str,
-        args: tuple,
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny],
     ) -> None:
-        """Вызывает на стороне игрового трэда (колбэк будет вызван в сетевом трэде)."""
-        asyncio.run_coroutine_threadsafe(
+        """Вызвать удалённый метод сущности на сервере.
+
+        Планирует корутину в event loop сетевого трэда; фактическая
+        отправка сообщения выполняется там.
+
+        Args:
+            entity_cls_name: Имя класса сущности (ключ в
+                ``entity_serializer_cls_by_name``).
+            entity_id: Идентификатор сущности.
+            kbe_component: Компонент, которому принадлежит метод
+                (BASE или CELL).
+            method_name: Имя вызываемого удалённого метода.
+            args: Аргументы метода.
+
+        """
+        _ = asyncio.run_coroutine_threadsafe(
             self._on_call_entity_remote_method(
                 entity_cls_name, entity_id, kbe_component, method_name, args
             ),
@@ -394,9 +780,21 @@ class ThreadedNetLayer(INetLayer):
         entity_id: int,
         kbe_component: KBEComponentEnum,
         method_name: str,
-        args: tuple,
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny],
     ) -> None:
-        """Колбэк, вызванный в сетевом трэде."""
+        """Колбэк, вызванный в сетевом трэде.
+
+        Сериализует вызов в сообщение и отправляет его на Baseapp.
+
+        Args:
+            entity_cls_name: Имя класса сущности.
+            entity_id: Идентификатор сущности.
+            kbe_component: Компонент, которому принадлежит метод
+                (BASE или CELL).
+            method_name: Имя вызываемого удалённого метода.
+            args: Аргументы метода.
+
+        """
         entity_rpc_serializer = self._eserializer_by_name[entity_cls_name]
         method: Callable
         if kbe_component == KBEComponentEnum.BASE:
@@ -410,7 +808,6 @@ class ThreadedNetLayer(INetLayer):
 
     """Сделать удалённый вызов компонентета."""
 
-    @override
     def call_component_remote_method(
         self,
         entity_cls_name: str,
@@ -418,9 +815,24 @@ class ThreadedNetLayer(INetLayer):
         kbe_component: KBEComponentEnum,
         owner_attr_name: str,
         method_name: str,
-        args: tuple,
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny],
     ) -> None:
-        asyncio.run_coroutine_threadsafe(
+        """Вызвать удалённый метод компонента на сервере.
+
+        Планирует корутину в event loop сетевого трэда; фактическая
+        отправка сообщения выполняется там.
+
+        Args:
+            entity_cls_name: Имя класса сущности.
+            entity_id: Идентификатор сущности.
+            kbe_component: Компонент, которому принадлежит метод
+                (BASE или CELL).
+            owner_attr_name: Имя атрибута-владельца компонента в сущности.
+            method_name: Имя вызываемого метода компонента.
+            args: Аргументы метода.
+
+        """
+        _ = asyncio.run_coroutine_threadsafe(
             self._on_call_component_remote_method(
                 entity_cls_name,
                 entity_id,
@@ -439,9 +851,23 @@ class ThreadedNetLayer(INetLayer):
         kbe_component: KBEComponentEnum,
         owner_attr_name: str,
         method_name: str,
-        args: tuple,
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny],
     ) -> None:
-        """Вызов в сетевом трэде."""
+        """Вызов в сетевом трэде.
+
+        Сериализует вызов метода компонента в сообщение и отправляет его
+        на Baseapp.
+
+        Args:
+            entity_cls_name: Имя класса сущности.
+            entity_id: Идентификатор сущности.
+            kbe_component: Компонент, которому принадлежит метод
+                (BASE или CELL).
+            owner_attr_name: Имя атрибута-владельца компонента в сущности.
+            method_name: Имя вызываемого метода компонента.
+            args: Аргументы метода.
+
+        """
         serializer: IEntityRPCSerializer = self._eserializer_by_name[entity_cls_name]
         comp_serializer = serializer.get_component_by_name(owner_attr_name)
         if kbe_component == KBEComponentEnum.BASE:
@@ -455,72 +881,86 @@ class ThreadedNetLayer(INetLayer):
 
     @override
     def call_login(self, username: str, password: str) -> None:
-        """Вызов в игровом трэде."""
-        asyncio.run_coroutine_threadsafe(
+        """Залогиниться на игровом сервере (вызов в игровом трэде).
+
+        Планирует корутину в event loop сетевого трэда; фактическая
+        работа с Loginapp/Baseapp выполняется там.
+
+        Args:
+            username: Имя аккаунта.
+            password: Пароль.
+
+        """
+        _ = asyncio.run_coroutine_threadsafe(
             self._on_call_login(username, password), self._loop
         )
 
+    @override
     async def _on_call_login(self, username: str, password: str) -> None:
-        """Вызов в сетевом трэде."""
-        try:
-            res = await self._clientapp.loginapp_client.get_baseapp_address(
-                client_type=ClientType.UNKNOWN,
-                client_data=b"",
-                account_name=username,
-                password=password,
-                entitydefs_hash=settings.ENTITYDEFS_HASH,
-                force_login=True,
-            )
-        except LoginappConnectionError as err:
-            self.call_in_game_thread(
-                self.game.on_login,
-                (username, password, False, ServerError.MAX, str(err.args)),
-            )
-            return
+        """Вызов в сетевом трэде.
+
+        Подключается к Loginapp, выполняет логин, затем подключается к
+        Baseapp и выполняет ``loginBaseapp``. Результат (успех/ошибка)
+        передаётся в игровой трэд через :meth:`on_login`.
+
+        Args:
+            username: Имя аккаунта.
+            password: Пароль.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        res = await self._client_app.login(
+            account_name=username,
+            password=password,
+            client_data=settings.CLIENT_DATA,
+            entitydefs_hash=settings.ENTITYDEFS_HASH,
+            force_login=settings.FORCE_LOGIN,
+            wait_seconds=settings.WAITING_FOR_SERVER_TIMEOUT,
+        )
 
         if not res.success:
-            self.call_in_game_thread(
-                self.game.on_login,
-                (username, password, False, res.result.ret_code, res.text),
+            self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
+                callback=self.game.on_login,
+                args=(username, password, False, res.text),
             )
             return
 
-        assert res.result.baseapp_tcp_addr is not None
-
-        self._clientapp.create_baseapp_client(res.result.baseapp_tcp_addr)
-        try:
-            login_res = await self._clientapp.baseapp_client.login(username, password)
-        except BaseappConnectionError as err:
-            self.call_in_game_thread(
-                self.game.on_login,
-                (username, password, False, ServerError.MAX, str(err.args)),
-            )
-            return
-
-        if not login_res.success:
-            self.call_in_game_thread(
-                self.game.on_login,
-                (username, password, False, res.result.ret_code, res.text),
-            )
-            return
-
-        self.call_in_game_thread(
+        self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
             self.game.on_login,
-            (username, password, True, res.result.ret_code, res.text),
+            (username, password, True, res.text),
         )
 
     """Создать аккаунт."""
 
-    @override @ override
+    @override
     def call_create_account(self, username: str, password: str) -> None:
-        """Вызов в игровом трэде."""
+        """Создать аккаунт (вызов в игровом трэде).
+
+        Планирует корутину в event loop сетевого трэда; фактическая
+        работа с Loginapp выполняется там.
+
+        Args:
+            username: Имя аккаунта.
+            password: Пароль.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         _ = asyncio.run_coroutine_threadsafe(
             self._on_call_create_account(username, password), self._loop
         )
 
     async def _on_call_create_account(self, username: str, password: str) -> None:
-        """Вызов в сетевом трэде."""
+        """Вызов в сетевом трэде.
+
+        Подключается к Loginapp и запрашивает создание аккаунта. Результат
+        передаётся в игровой трэд через ``game.on_create_account``.
+
+        Args:
+            username: Имя аккаунта.
+            password: Пароль.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         assert not self._clientapp.is_started
 
@@ -532,21 +972,35 @@ class ThreadedNetLayer(INetLayer):
 
         self.call_in_game_thread(
             self.game.on_create_account,
-            (res.success, res.result.ret_code, res.result.data, res.text),
+            (res.success, ret_code, data, res.text),
         )
 
     """Скинуть пароль."""
 
-    @override
     def call_reset_password(self, username: str) -> None:
-        """Вызов в игровом трэде."""
-        asyncio.run_coroutine_threadsafe(
+        """Запросить сброс пароля (вызов в игровом трэде).
+
+        Планирует корутину в event loop сетевого трэда; фактическая
+        работа с Loginapp выполняется там.
+
+        Args:
+            username: Имя аккаунта.
+
+        """
+        _ = asyncio.run_coroutine_threadsafe(
             self._on_call_reset_password(username), self._loop
         )
 
     async def _on_call_reset_password(self, username: str) -> None:
-        """Вызов в сетевом трэде."""
-        res = await self._clientapp.reset_password(username)
+        """Вызов в сетевом трэде.
+
+        Подключается к Loginapp и запрашивает сброс пароля. Результат
+        передаётся в игровой трэд через ``game.on_reset_password``.
+
+        Args:
+            username: Имя аккаунта.
+
+        """
         self.call_in_game_thread(self.game.on_reset_password, (res.success, res.text))
 
     """Привязать попробовать email к аккаунту."""
@@ -555,8 +1009,18 @@ class ThreadedNetLayer(INetLayer):
     def call_bind_account_email(
         self, entity_id: int, password: str, email: str
     ) -> None:
-        """Вызов в игровом трэде."""
-        asyncio.run_coroutine_threadsafe(
+        """Запросить привязку email к аккаунту (вызов в игровом трэде).
+
+        Планирует корутину в event loop сетевого трэда; фактическая
+        работа с Baseapp выполняется там.
+
+        Args:
+            entity_id: Идентификатор сущности аккаунта.
+            password: Пароль.
+            email: Привязываемый email.
+
+        """
+        _ = asyncio.run_coroutine_threadsafe(
             self._on_call_bind_account_email(entity_id, password, email),
             self._loop,
         )
@@ -564,20 +1028,38 @@ class ThreadedNetLayer(INetLayer):
     async def _on_call_bind_account_email(
         self, entity_id: int, password: str, email: str
     ) -> None:
-        """Вызов в сетевом трэде."""
-        res = await self._clientapp.bind_account_email(entity_id, password, email)
+        """Вызов в сетевом трэде.
+
+        Отправляет запрос на привязку email через Baseapp. Результат
+        передаётся в игровой трэд через ``game.on_bind_account_email``.
+
+        Args:
+            entity_id: Идентификатор сущности аккаунта.
+            password: Пароль.
+            email: Привязываемый email.
+
+        """
         self.call_in_game_thread(
             self.game.on_bind_account_email, (res.success, res.text)
         )
 
     """Задать новый пароль."""
 
-    @override
     def call_set_new_password(
         self, entity_id: int, oldpassword: str, newpassword: str
     ) -> None:
-        """Вызов в игровом трэде."""
-        asyncio.run_coroutine_threadsafe(
+        """Запросить установку нового пароля (вызов в игровом трэде).
+
+        Планирует корутину в event loop сетевого трэда; фактическая
+        работа с Baseapp выполняется там.
+
+        Args:
+            entity_id: Идентификатор сущности аккаунта.
+            oldpassword: Текущий пароль.
+            newpassword: Новый пароль.
+
+        """
+        _ = asyncio.run_coroutine_threadsafe(
             self._on_call_set_new_password(entity_id, oldpassword, newpassword),
             self._loop,
         )
@@ -585,8 +1067,15 @@ class ThreadedNetLayer(INetLayer):
     async def _on_call_set_new_password(
         self, entity_id: int, oldpassword: str, newpassword: str
     ) -> None:
-        """Вызов в сетевом трэде."""
-        res = await self._clientapp.set_new_password(
-            entity_id, oldpassword, newpassword
-        )
+        """Вызов в сетевом трэде.
+
+        Отправляет запрос на смену пароля через Baseapp. Результат
+        передаётся в игровой трэд через ``game.on_set_new_password``.
+
+        Args:
+            entity_id: Идентификатор сущности аккаунта.
+            oldpassword: Текущий пароль.
+            newpassword: Новый пароль.
+
+        """
         self.call_in_game_thread(self.game.on_set_new_password, (res.success, res.text))
