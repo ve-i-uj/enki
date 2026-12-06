@@ -705,7 +705,7 @@ class ThreadedNetLayer(INetLayer):
         # тред.
         self._queue = queue
 
-        self._client_app = client_app
+        self._clientapp = client_app
 
     @cached_property
     def game(self) -> ThreadedGameLayer:
@@ -910,7 +910,7 @@ class ThreadedNetLayer(INetLayer):
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
-        res = await self._client_app.login(
+        res = await self._clientapp.login(
             account_name=username,
             password=password,
             client_data=settings.CLIENT_DATA,
@@ -950,6 +950,7 @@ class ThreadedNetLayer(INetLayer):
             self._on_call_create_account(username, password), self._loop
         )
 
+    @override
     async def _on_call_create_account(self, username: str, password: str) -> None:
         """Вызов в сетевом трэде.
 
