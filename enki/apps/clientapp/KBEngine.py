@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NoReturn, cast, override
+from typing import TYPE_CHECKING, cast, override
 
 from enki.novalue import NoValue
 
@@ -84,7 +84,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         # TODO(burov_alexey@mail.ru): [2022-11-21 10:46]
         # Это App._relogin_data.rnd_uuid в игре это ни к чему. Повторный логин
         # сделает приложение само. Но можно передавать при создании сущности.
-        return NoValue.NO_ID
+        return self._game_state
 
     @property
     @override
@@ -163,7 +163,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         self._net.call_create_account(username, password)
 
     @override
-    def reloginBaseapp(self) -> NoReturn:
+    def reloginBaseapp(self) -> None:
         """Запросить повторный логин на сервере KBEngine.
 
         Обычно используется после разрыва соединения, чтобы быстрее
@@ -174,17 +174,14 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         сгенерируйте событие ``"reloginBaseapp"`` (без дополнительных
         данных).
 
-        Raises
-        ------
-        NotImplementedError
-            Метод пока не реализован: повторным логином должно заниматься
-            приложение, а не игровой слой.
+        Returns
+        -------
+        None
 
         """
-        # TODO(burov_alexey@mail.ru): [2022-11-21 11:30]
-        # Пока, думаю, он не нужен, т.к. перелогином должно заниматься
-        # приложение, а не игровой слой.
-        raise NotImplementedError
+        self._net.call_relogin(
+            self._game_state.get_account_name(), self._game_state.get_account_name()
+        )
 
     @override
     def player(self) -> ClientGameEntity | None:

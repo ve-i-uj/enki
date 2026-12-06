@@ -66,6 +66,10 @@ class TcpMsgClient(
     def addr(self) -> Addr:
         return self._addr
 
+    @property
+    def resp_comp(self) -> ComponentType:
+        return self._resp_comp
+
     def on_end_receive_msg_cb(self) -> None:
         """Колбэк на прекращение получения сообщений (tcp соединение закрыто)."""
         logger.debug("[%s] %s", self, devonly.func_args_values())

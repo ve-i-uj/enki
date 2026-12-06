@@ -380,6 +380,10 @@ class BaseappClient(IStartable):
             client_component_type,
             on_end_receive_msg_cb=self._on_end_receive_msg_cb,
         )
+        self._client_component_type: Literal[
+            ComponentType.CLIENT, ComponentType.BOTS, ComponentType.TOOL
+        ] = client_component_type
+
         self._wait_response_seconds: int = wait_response_seconds
         self._stopping: bool = False
         self._waiting_resp_storage: WaitingRespMsgStorage = WaitingRespMsgStorage()
@@ -397,6 +401,18 @@ class BaseappClient(IStartable):
             if external_msg_receiver is not None
             else _ClientMsgReceiverStub()
         )
+
+    @property
+    def client_component_type(
+        self,
+    ) -> Literal[ComponentType.CLIENT, ComponentType.BOTS, ComponentType.TOOL]:
+        """Тип клиента."""
+        return self._client_component_type
+
+    @property
+    def baseapp_addr(self) -> Addr:
+        """Адрес серверного подключения."""
+        return self._tcp_msg_client.addr
 
     @property
     def account_entity_id(self) -> EntityIDType:
@@ -998,7 +1014,7 @@ class BaseappClient(IStartable):
         self,
         account_name: str,
         password: str,
-        key: int,
+        session_key: int,
         entity_id: int,
         wait_seconds: int = 5 * SECOND,
     ) -> BaseappReloginResult:
@@ -1017,7 +1033,7 @@ class BaseappClient(IStartable):
         Args:
             account_name: Имя аккаунта.
             password: Пароль.
-            key: Ключ сессии.
+            session_key: Ключ сессии.
             entity_id: ID сущности аккаунта.
             wait_seconds: Таймаут ожидания ответа в секундах (по умолчанию 5).
 
@@ -1048,7 +1064,7 @@ class BaseappClient(IStartable):
             values=(
                 KBEString(account_name),
                 KBEString(password),
-                KBEUInt64(key),
+                KBEUInt64(session_key),
                 KBEEntityId(entity_id),
             ),
         )

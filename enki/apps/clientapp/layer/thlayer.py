@@ -632,6 +632,17 @@ class ThreadedGameLayer(IGameLayer):
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
     @override
+    def on_relogin(self, success: bool, reason: str) -> None:
+        """Обработать результат повторного логина на Baseapp (в игровом трэде).
+
+        Args:
+            success: Успешен ли релогин.
+            reason: Текстовое описание результата.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+    @override
     def on_create_account(self, success: bool, data: bytes, reason: str) -> None:
         """Обработать результат создания аккаунта (в игровом трэде).
 
@@ -929,6 +940,44 @@ class ThreadedNetLayer(INetLayer):
         self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
             self.game.on_login,
             (username, password, True, res.text),
+        )
+
+    """Перелогиниться на Baseapp."""
+
+    @override
+    def call_relogin(self, username: str, password: str) -> None:
+        """Перелогиниться на Baseapp (вызов в игровом трэде).
+
+        Планирует корутину в event loop сетевого трэда; фактическая работа
+        с Baseapp выполняется там. Ответ передаётся в игровой трэд через
+        :meth:`ThreadedGameLayer.on_relogin`.
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        _ = asyncio.run_coroutine_threadsafe(
+            self._on_call_relogin(username, password), self._loop
+        )
+
+    @override
+    async def _on_call_relogin(self, username: str, password: str) -> None:
+        """Выполнить повторный логин на Baseapp (вызов в сетевом трэде).
+
+        Берёт учётные данные и данные для релогина (``rnd_uuid`` и
+        ``entity_id``) из игрового состояния и запрашивает
+        ``Baseapp::reloginBaseapp``. Результат передаётся в игровой трэд
+        через :meth:`ThreadedGameLayer.on_relogin`.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        res = await self._clientapp.relogin_baseapp(
+            username,
+            password,
+            wait_seconds=settings.WAITING_FOR_SERVER_TIMEOUT,
+        )
+
+        self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
+            self.game.on_relogin,
+            (res.success, res.text),
         )
 
     """Создать аккаунт."""

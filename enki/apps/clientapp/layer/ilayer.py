@@ -303,6 +303,14 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
+    def on_relogin(self, success: bool, reason: str) -> None:
+        """Ответ на повторный логин на Baseapp.
+
+        :param success: Признак успешности операции.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
     def on_reset_password(self, success: bool, reason: str):
         """Ответ на сброс пароля.
 
@@ -440,6 +448,22 @@ class INetLayer(_ILayer, ABC):
         :param username: Имя пользователя.
         :param password: Пароль.
         """
+
+    """Перелогиниться на Baseapp."""
+
+    @abstractmethod
+    def call_relogin(self, username: str, password: str) -> None:
+        """Запросить повторный логин на Baseapp.
+
+        Используется после разрыва соединения, чтобы восстановить связь с
+        сервером без прохождения полного логина (``Loginapp::login``).
+
+        Ответ будет в :meth:`IGameLayer.on_relogin`.
+        """
+
+    @abstractmethod
+    async def _on_call_relogin(self, username: str, password: str) -> None:
+        """Выполнить повторный логин на Baseapp в сетевом слое."""
 
     """Создать аккаунт."""
 

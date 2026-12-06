@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from enki.apps.clientapp.entity_sub_system.ehelper import EntityHelper
 from enki.apps.clientapp.entity_sub_system.entity_msg_parsers import (
@@ -44,6 +44,7 @@ class _ClientAppHandler(Handler):
 
 class OnUpdatePropertysClientAppHandler(_ClientAppHandler):
 
+    @override
     def handle(self, msg: Message) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
 

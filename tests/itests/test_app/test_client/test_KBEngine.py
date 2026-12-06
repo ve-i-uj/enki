@@ -189,6 +189,95 @@ class TestKBEngine:
         _ = loop.call_soon_threadsafe(loop.stop)
         thread.join()
 
+    @pytest.mark.timeout(15)
+    def test_reloginBaseapp(  # noqa: N802
+        self,
+        loginapp_fixture: LoginappMock,
+        baseapp_fixture: BaseappMock,
+    ):
+        """При релогине на Baseapp должен прийти ответ в игровой трэд.
+
+        Движение вызовов:
+            Game -> Net -> Server -> Net -> Game
+
+        Game и Net - в разных трэдах
+        """
+        queue: Queue[QueueCallbackItem] = Queue()
+        game_layer = ThreadedGameLayer({}, queue)
+
+        client_app = ClientApp(
+            loginapp_addr=loginapp_fixture.tcp_addr,
+            client_component_type=ComponentType.CLIENT,
+            client_type=ClientType.LINUX,
+            wait_response_seconds=20,
+            server_tick_period=28,
+            force_login=True,
+            entity_desc_by_uid=description.DESC_BY_UID,
+            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml=kbenginexml.root(),
+        )
+        client_app.set_game_layer(game_layer)
+
+        # Запуск Event loop в отдельном треде под ClientApp
+        loop = asyncio.get_event_loop()
+        asyncio.set_event_loop(loop)
+        thread = Thread(target=loop.run_forever, daemon=True)
+        thread.start()
+
+        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
+        while not future.done():
+            time.sleep(1)
+        assert future.result().success
+
+        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+
+        # Мок, чтобы проверить, что ответ был в игровом треде
+        game_layer.on_login = MagicMock(  # type: ignore
+            side_effect=lambda *args: logger.debug("args = %s", args)
+        )
+        game_layer.on_relogin = MagicMock(  # type: ignore
+            side_effect=lambda *args: logger.debug("args = %s", args)
+        )
+        game_layer._on_call_entity_created = MagicMock(  # type: ignore
+            side_effect=lambda *args: logger.debug("args = %s", args)
+        )
+        game_layer._on_update_entity_properties = MagicMock(  # type: ignore
+            side_effect=lambda *args: logger.debug("args = %s", args)
+        )
+        ilayer.init(net_layer, game_layer)
+
+        # Сначала логин: только после него появятся данные (rnd_uuid и
+        # entity_id), которые нужны для релогина
+        loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
+        KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
+
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = game_layer.sync_layers(1 * settings.SECOND)
+            if game_layer.on_login.call_count > 0:
+                break
+
+        game_layer.on_login.assert_called_once()
+        assert game_layer.on_login.call_args[0][2] is True
+
+        KBEngine.reloginBaseapp()
+
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = game_layer.sync_layers(1 * settings.SECOND)
+            if game_layer.on_relogin.call_count > 0:
+                break
+
+        # Колбэк о релогине был вызван в игровом трэде
+        game_layer.on_relogin.assert_called_once()
+        # Это удачный релогин
+        assert game_layer.on_relogin.call_args[0][0] is True
+
+        client_app.stop()
+
+        _ = loop.call_soon_threadsafe(loop.stop)
+        thread.join()
+
     @pytest.mark.skip("Not implemented yet")
     def test_player(self):
         """Проверить, что возвращается плеер."""

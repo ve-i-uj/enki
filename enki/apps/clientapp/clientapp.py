@@ -9,9 +9,13 @@ from typing import TYPE_CHECKING, Any, Literal, override
 
 from enki import default_kbenginexml, msgspec
 from enki.apps.clientapp.clients.baseapp_client import (
+    NO_RND_UUID,
     BaseappClient,
     BaseappConnectionError,
+    BaseappIsNotStartedError,
+    BaseappNoConnectionError,
     BaseappNoResponseError,
+    RndUuidType,
 )
 from enki.apps.clientapp.clients.loginapp_client import (
     LoginappClient,
@@ -129,6 +133,37 @@ class ClientappResetPasswordResult(Result):
     text: str = ""
 
 
+@dataclass
+class ClientappReloginResultData:
+    """Данные результата релогина в Baseapp.
+
+    Attributes:
+        ret_code: Код результата от сервера (ошибка или успех).
+        rnd_uuid: Новый ключ сессии аккаунта, выданный сервером.
+
+    """
+
+    ret_code: ServerError
+    rnd_uuid: int = 0
+
+
+@dataclass(frozen=True)
+class ClientappReloginResult(Result):
+    """Результат попытки релогина в Baseapp.
+
+    Attributes:
+        success: Флаг успешности операции.
+        result: Данные результата релогина либо ``None`` при транспортной
+            ошибке.
+        text: Текстовое описание результата.
+
+    """
+
+    success: bool
+    result: ClientappReloginResultData | None
+    text: str = ""
+
+
 class ClientApp(IStartable, IClientMsgReceiver):
     """Приложение клиента KBEngine."""
 
@@ -195,6 +230,13 @@ class ClientApp(IStartable, IClientMsgReceiver):
         )
 
         # OnUpdatePropertysClientAppHandler()
+
+    @property
+    def entity_uuid(self) -> RndUuidType:
+        if self._baseapp_client is None:
+            return NO_RND_UUID
+
+        return self._baseapp_client.rnd_uuid
 
     @property
     def game(self) -> ThreadedGameLayer:
@@ -357,6 +399,86 @@ class ClientApp(IStartable, IClientMsgReceiver):
             return ClientappLoginResult(success=False, result=res.result, text=res.text)
 
         return ClientappLoginResult(success=True, result=None)
+
+    async def relogin_baseapp(
+        self,
+        username: str,
+        password: str,
+        wait_seconds: float,
+    ) -> ClientappReloginResult:
+        """Перелогиниться на Baseapp без повторного логина через Loginapp.
+
+        Returns:
+            ClientappReloginResult: Результат релогина.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        if self._baseapp_client is None:
+            text = "There is no Baseapp client (login is not performed)"
+            logger.warning("[%s] %s", self, text)
+            return ClientappReloginResult(success=False, result=None, text=text)
+
+        # Подключаемся другим клиентом
+        baseapp_client_2 = BaseappClient(
+            baseapp_addr=self._baseapp_client.baseapp_addr,
+            client_component_type=self._baseapp_client.client_component_type,
+            wait_response_seconds=self._loginapp_client.wait_response_seconds,
+            server_tick_period=self._loginapp_client.server_tick_period,
+            external_msg_receiver=self,
+        )
+        start_result = await baseapp_client_2.start()
+        if not start_result.success:
+            text = f"Cannot connect to Baseapp again ({start_result.text})"
+            logger.warning("[%s] %s", self, text)
+            return ClientappReloginResult(success=False, result=None, text=text)
+
+        try:
+            relogin_res = await baseapp_client_2.reloginBaseapp(
+                account_name=username,
+                password=password,
+                session_key=self._baseapp_client.rnd_uuid,
+                entity_id=self._baseapp_client.account_entity_id,
+                wait_seconds=int(wait_seconds),
+            )
+        except (
+            BaseappConnectionError,
+            BaseappNoResponseError,
+            BaseappIsNotStartedError,
+            BaseappNoConnectionError,
+        ) as err:
+            baseapp_client_2.stop()
+
+            return ClientappReloginResult(
+                success=False,
+                result=None,
+                text=str(err),
+            )
+
+        assert relogin_res.result is not None
+
+        # Он скорей всего уже сам оставновился после релогина от другого
+        # клиента. Но всё же ещё раз его остановим на всякий случай.
+        self._baseapp_client.stop()
+        self._baseapp_client = baseapp_client_2
+
+        if not relogin_res.success:
+            return ClientappReloginResult(
+                success=False,
+                result=ClientappReloginResultData(
+                    ret_code=relogin_res.result.ret_code,
+                ),
+                text=relogin_res.text,
+            )
+
+        return ClientappReloginResult(
+            success=True,
+            result=ClientappReloginResultData(
+                ret_code=relogin_res.result.ret_code,
+                rnd_uuid=relogin_res.result.rnd_uuid,
+            ),
+            text=relogin_res.text,
+        )
 
     async def create_account(
         self,

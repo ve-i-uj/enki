@@ -707,7 +707,7 @@ class TestBaseappClientReloginBaseapp:
             res = await baseapp_client_2.reloginBaseapp(
                 account_name=account_name,
                 password=password,
-                key=rnd_uuid,
+                session_key=rnd_uuid,
                 entity_id=account_entity_id,
                 wait_seconds=15 * SECOND,
             )
@@ -776,7 +776,7 @@ class TestBaseappClientReloginBaseapp:
             res = await baseapp_client_2.reloginBaseapp(
                 account_name=account_name,
                 password=password,
-                key=0,
+                session_key=0,
                 entity_id=0,
                 wait_seconds=15 * SECOND,
             )
@@ -801,7 +801,7 @@ class TestBaseappClientReloginBaseapp:
             _ = await client.reloginBaseapp(
                 account_name=baseapp_fixture.account_name,
                 password=baseapp_fixture.password,
-                key=0,
+                session_key=0,
                 entity_id=0,
             )
 
@@ -822,7 +822,7 @@ class TestBaseappClientReloginBaseapp:
             _ = await client.reloginBaseapp(
                 account_name=baseapp_fixture.account_name,
                 password=baseapp_fixture.password,
-                key=0,
+                session_key=0,
                 entity_id=0,
             )
 
