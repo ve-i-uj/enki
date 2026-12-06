@@ -50,7 +50,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         Returns
         -------
         str
-            Имя компонента (обычно ``"client"``).
+            Имя компонента (``"client"``).
 
         """
         return "client"
@@ -112,6 +112,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         player = self.player()
         if player is None:
             return NoValue.NO_ID
+
         return player.spaceID
 
     @override
@@ -193,6 +194,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         """
         if self.entity_id == NoValue.NO_ENTITY_ID:
             return None
+
         return self._game_state.get_entities().get(self.entity_id)
 
     @override
@@ -290,6 +292,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         """
         if self.spaceID == NoValue.NO_ID:
             return None
+
         return self._game_state.space_data.get(self.spaceID, {}).get(key)
 
 
