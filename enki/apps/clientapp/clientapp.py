@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import collections
 import logging
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, override
 
 from enki import default_kbenginexml, msgspec
@@ -19,7 +20,7 @@ from enki.apps.clientapp.clients.loginapp_client import (
     LoginappNoResponseError,
 )
 from enki.apps.clientapp.entity_sub_system.ehelper import EntityHelper
-from enki.kbeenum import ComponentType
+from enki.kbeenum import ComponentType, ServerError
 from enki.misc import devonly
 from enki.misc.result import Result
 from enki.misc.startable import IStartable
@@ -65,6 +66,37 @@ class ClientappLoginResult(Result):
 
     success: bool
     result: Any  # pyright: ignore[reportExplicitAny]
+    text: str = ""
+
+
+@dataclass
+class ClientappCreateAccountResultData:
+    """Данные результата создания аккаунта.
+
+    Attributes:
+        ret_code: Код результата от сервера (ошибка или успех).
+        data: Дополнительные данные ответа сервера.
+
+    """
+
+    ret_code: ServerError
+    data: bytes
+
+
+@dataclass(frozen=True)
+class ClientappCreateAccountResult(Result):
+    """Результат попытки создания аккаунта.
+
+    Attributes:
+        success: Флаг успешности операции.
+        result: Данные результата создания аккаунта либо ``None``
+            при транспортной ошибке.
+        text: Текстовое описание результата.
+
+    """
+
+    success: bool
+    result: ClientappCreateAccountResultData | None
     text: str = ""
 
 
@@ -296,3 +328,61 @@ class ClientApp(IStartable, IClientMsgReceiver):
             return ClientappLoginResult(success=False, result=res.result, text=res.text)
 
         return ClientappLoginResult(success=True, result=None)
+
+    async def create_account(
+        self,
+        account_name: str,
+        password: str,
+        create_account_data: bytes,
+        wait_seconds: float,
+    ) -> ClientappCreateAccountResult:
+        """Создать аккаунт в Loginapp (Loginapp::reqCreateAccount).
+
+        Args:
+            account_name: Имя учётной записи.
+            password: Пароль.
+            create_account_data: Дополнительные данные для создания аккаунта.
+            wait_seconds: Таймаут ожидания ответа в секундах.
+
+        Returns:
+            ClientappCreateAccountResult: Результат создания аккаунта.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        try:
+            create_account_res = await self._loginapp_client.reqCreateAccount(
+                username=account_name,
+                password=password,
+                create_account_data=create_account_data,
+                wait_seconds=int(wait_seconds),
+            )
+        except (
+            LoginappIsNotStartedError,
+            LoginappConnectionError,
+            LoginappNoResponseError,
+        ) as err:
+            return ClientappCreateAccountResult(
+                success=False,
+                result=None,
+                text=str(err),
+            )
+
+        if not create_account_res.success:
+            return ClientappCreateAccountResult(
+                success=False,
+                result=ClientappCreateAccountResultData(
+                    ret_code=create_account_res.result.ret_code,
+                    data=create_account_res.result.data,
+                ),
+                text=create_account_res.text,
+            )
+
+        return ClientappCreateAccountResult(
+            success=create_account_res.success,
+            result=ClientappCreateAccountResultData(
+                ret_code=create_account_res.result.ret_code,
+                data=create_account_res.result.data,
+            ),
+            text=create_account_res.text,
+        )

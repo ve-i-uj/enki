@@ -16,7 +16,7 @@ from enki.apps.clientapp.clients.baseapp_client import (
     BaseappNotLoggedInError,
 )
 from enki.apps.clientapp.clients.loginapp_client import LoginappClient
-from enki.kbeenum import ClientType, ComponentType, ServerError
+from enki.kbeenum import ComponentType, ServerError
 from enki.settings import SECOND
 from tests.itests.app_mocks.baseapp_mock import BaseappMock
 from tests.itests.app_mocks.loginapp_mock import LoginappMock

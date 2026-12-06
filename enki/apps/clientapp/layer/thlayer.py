@@ -28,7 +28,6 @@ if TYPE_CHECKING:
         IEntityRPCSerializer,
     )
     from enki.apps.clientapp.gameentity import ClientGameEntity
-    from enki.kbeenum import ServerError
     from enki.msg.message import Message
 
 logger = logging.getLogger(__name__)
@@ -631,14 +630,11 @@ class ThreadedGameLayer(IGameLayer):
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
-    def on_create_account(
-        self, success: bool, ret_code: ServerError, data: bytes, reason: str
-    ) -> None:
+    def on_create_account(self, success: bool, data: bytes, reason: str) -> None:
         """Обработать результат создания аккаунта (в игровом трэде).
 
         Args:
             success: Успешна ли операция.
-            ret_code: Код возврата сервера.
             data: Данные ответа сервера.
             reason: Текстовое описание результата.
 
@@ -954,8 +950,8 @@ class ThreadedNetLayer(INetLayer):
     async def _on_call_create_account(self, username: str, password: str) -> None:
         """Вызов в сетевом трэде.
 
-        Подключается к Loginapp и запрашивает создание аккаунта. Результат
-        передаётся в игровой трэд через ``game.on_create_account``.
+        Создаёт аккаунт через Loginapp. Результат передаётся в игровой
+        трэд через :meth:`ThreadedGameLayer.on_create_account`.
 
         Args:
             username: Имя аккаунта.
@@ -963,17 +959,24 @@ class ThreadedNetLayer(INetLayer):
 
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
-        assert not self._clientapp.is_started
 
-        # Непонятно, что за данные здесь должны быть
-        data = b""
-        res = await self._clientapp.loginapp_client.create_account(
-            username, password, data
+        res = await self._clientapp.create_account(
+            account_name=username,
+            password=password,
+            create_account_data=settings.CLIENT_DATA,
+            wait_seconds=settings.WAITING_FOR_SERVER_TIMEOUT,
         )
 
-        self.call_in_game_thread(
+        if res.result is None:
+            self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
+                self.game.on_create_account,
+                (False, b"", res.text),
+            )
+            return
+
+        self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
             self.game.on_create_account,
-            (res.success, ret_code, data, res.text),
+            (res.success, res.result.data, res.text),
         )
 
     """Скинуть пароль."""

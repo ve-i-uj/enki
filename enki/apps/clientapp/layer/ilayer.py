@@ -8,10 +8,7 @@ from __future__ import annotations
 import enum
 import logging
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from enki.kbeenum import ServerError
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -297,13 +294,10 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def on_create_account(
-        self, success: bool, ret_code: ServerError, data: bytes, reason: str
-    ):
+    def on_create_account(self, success: bool, data: bytes, reason: str):
         """Ответ на создание аккаунта.
 
         :param success: Признак успешности операции.
-        :param ret_code: Код ошибки сервера (при неуспехе).
         :param data: Дополнительные данные ответа.
         :param reason: Текстовое описание причины/ошибки.
         """

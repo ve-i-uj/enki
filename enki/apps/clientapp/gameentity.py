@@ -187,7 +187,6 @@ class ClientEntityComponentCellRemoteCall(_ClientEntityComponentRemoteCall):
 _C_CO = TypeVar("_C_CO", bound=ClientEntityComponentCellRemoteCall)
 _B_CO = TypeVar("_B_CO", bound=ClientEntityComponentBaseRemoteCall)
 
-_E = TypeVar("_E", bound="IKBEClientEntity[Any]")
 """Тип сущности KBEngine (клиентской)."""
 
 
