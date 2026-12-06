@@ -225,7 +225,7 @@ class ClientApp(IStartable, IClientMsgReceiver):
             cls.ENTITY_CLS_ID: cls for cls in entity_serializer_cls_by_name.values()
         }
 
-        self._entity_helper = EntityHelper(
+        self._entity_helper: EntityHelper = EntityHelper(
             entity_desc_by_uid, entity_serializer_by_uid, kbenginexml
         )
 

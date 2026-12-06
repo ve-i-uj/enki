@@ -102,7 +102,9 @@ class OnCreatedProxiesClientAppHandler(_ClientAppHandler):
         )
 
         desc = self._entity_helper.get_entity_descr_by_cls_name(pd.entity_type)
-        self._app.game.call_entity_created(pd.entity_id, pd.entity_type, is_player=True)
+        self._app.game.call_entity_created(
+            pd.entity_id, entity_cls_name=pd.entity_type, session_key=pd.rnd_uuid
+        )
         for comp_name in desc.component_names:
             self._app.game.call_component_onAttached(pd.entity_id, comp_name)
 

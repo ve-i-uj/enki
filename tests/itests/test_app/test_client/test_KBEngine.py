@@ -26,7 +26,9 @@ from enki.apps.clientapp.layer.thlayer import (
 )
 from enki.kbeenum import ClientType, ComponentType
 from enki.kbetype.pytypes.basic_data_types import KBEString
-from tests.data.descr import description, eserializer, kbenginexml
+from enki.novalue import NoValue
+from tests.data import entities
+from tests.data.descr import description, eserializer, gameentity, kbenginexml
 from tests.itests.app_mocks.baseapp_mock import BaseappMock
 from tests.itests.app_mocks.loginapp_mock import LoginappMock
 
@@ -110,6 +112,69 @@ class TestKBEngine:
 
         # Был вызов колбэка о создании сущности
         game_layer._on_call_entity_created.assert_called_once()
+
+        client_app.stop()
+
+        _ = loop.call_soon_threadsafe(loop.stop)
+        thread.join()
+
+    @pytest.mark.timeout(15)
+    def test_entity_uuid(
+        self,
+        loginapp_fixture: LoginappMock,
+        baseapp_fixture: BaseappMock,
+    ):
+        """Должно появится значение после логина.
+
+        Движение вызовов:
+            Game -> Net -> Server -> Net -> Game
+
+        Game и Net - в разных трэдах
+        """
+        queue: Queue[QueueCallbackItem] = Queue()
+        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
+
+        client_app = ClientApp(
+            loginapp_addr=loginapp_fixture.tcp_addr,
+            client_component_type=ComponentType.CLIENT,
+            client_type=ClientType.LINUX,
+            wait_response_seconds=20,
+            server_tick_period=28,
+            force_login=True,
+            entity_desc_by_uid=description.DESC_BY_UID,
+            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml=kbenginexml.root(),
+        )
+        client_app.set_game_layer(game_layer)
+
+        # Запуск Event loop в отдельном треде под ClientApp
+        loop = asyncio.get_event_loop()
+        asyncio.set_event_loop(loop)
+        thread = Thread(target=loop.run_forever, daemon=True)
+        thread.start()
+
+        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
+        while not future.done():
+            time.sleep(1)
+        assert future.result().success
+
+        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+
+        ilayer.init(net_layer, game_layer)
+
+        assert KBEngine.entity_uuid == NoValue.NO_ID
+
+        loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
+        KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
+
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = game_layer.sync_layers(1 * settings.SECOND)
+            if KBEngine.entity_uuid != NoValue.NO_ID:
+                break
+
+        # После логина стало не нулевое значение
+        assert KBEngine.entity_uuid != NoValue.NO_ID
 
         client_app.stop()
 

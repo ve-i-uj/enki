@@ -65,6 +65,8 @@ class GameState:
         self._account_name: str = ""
         self._password: str = ""
 
+        self._session_key: int = NoValue.NO_ID
+
         self.space_data: dict[int, dict[str, str]] = collections.defaultdict(dict)
 
     def get_account_name(self) -> str:
@@ -147,6 +149,12 @@ class GameState:
         if entity.isPlayer():
             self._player_id = entity.id
 
+    def get_session_key(self) -> int:
+        return self._session_key
+
+    def set_session_key(self, session_key: int) -> None:
+        self._session_key = session_key
+
     def delete_entity(self, entity_id: int) -> None:
         """Удалить сущность из состояния.
 
@@ -206,6 +214,10 @@ class ThreadedGameLayer(IGameLayer):
         self._entity_cls_by_name: dict[str, type[ClientGameEntity]] = entity_cls_by_name
         self._game_state: GameState = GameState()
         self._queue: Queue[QueueCallbackItem] = queue
+
+    @property
+    def net(self) -> ThreadedNetLayer:
+        return ilayer.get_net_layer()
 
     # TODO(burov_alexey@mail.ru): [2023-01-18 10:24]
     # Этот метод в каждом слое есть. Нужно разобраться и оставить только в одном.
@@ -283,8 +295,9 @@ class ThreadedGameLayer(IGameLayer):
         return cntr
 
     # *** Сущность создана ***
+    @override
     def call_entity_created(
-        self, entity_id: int, entity_cls_name: str, is_player: bool
+        self, entity_id: int, entity_cls_name: str, session_key: int | None = None
     ) -> None:
         """Сообщить, что сущность создана (вызов из сетевого трэда).
 
@@ -292,38 +305,38 @@ class ThreadedGameLayer(IGameLayer):
 
         Args:
             entity_id: Идентификатор созданной сущности.
-            entity_cls_name: Имя класса сущности (ключ в
-                ``entity_cls_by_name``).
-            is_player: Является ли сущность игроком.
+            entity_cls_name: Имя класса сущности (ключ в ``entity_cls_by_name``)
+            session_key: Сессионный ключ для сущности-прокси (если она создана)
 
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
-        self.call_in_game_thread(
+        self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
             self._on_call_entity_created,
-            (entity_id, entity_cls_name, is_player),
+            (entity_id, entity_cls_name, session_key),
         )
 
     def _on_call_entity_created(
-        self, entity_id: int, entity_cls_name: str, is_player: bool
+        self, entity_id: int, entity_cls_name: str, session_key: int | None
     ) -> None:
         """Создать сущность и добавить её в состояние (в игровом трэде).
 
         Args:
             entity_id: Идентификатор созданной сущности.
             entity_cls_name: Имя класса сущности.
-            is_player: Является ли сущность игроком.
-
-        Raises:
-            KeyError: Если для ``entity_cls_name`` нет зарегистрированного
-                класса сущности.
+            session_key: Сессионный ключ для сущности-прокси (если она создана)
 
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         # TODO(burov_alexey@mail.ru): [2026-02-10 20:02]
         # Это должна быть отдельна сущность EntityManager
         e_cls: type[ClientGameEntity] = self._entity_cls_by_name[entity_cls_name]
+        is_player = session_key is not None
         entity = e_cls(entity_id, is_player, self.net)
+
         self._game_state.add_entity(entity)
+
+        if session_key is not None:
+            self._game_state.set_session_key(session_key)
 
     # *** Сущность уничтожена ***
     def call_entity_destroyed(self, entity_id: int) -> None:

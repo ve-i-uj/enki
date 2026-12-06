@@ -81,10 +81,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
             ``NoValue.NO_ID`` — если UUID не задан.
 
         """
-        # TODO(burov_alexey@mail.ru): [2022-11-21 10:46]
-        # Это App._relogin_data.rnd_uuid в игре это ни к чему. Повторный логин
-        # сделает приложение само. Но можно передавать при создании сущности.
-        return self._game_state
+        return self._game_state.get_session_key()
 
     @property
     @override

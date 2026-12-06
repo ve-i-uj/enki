@@ -189,7 +189,7 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def _on_call_entity_destroyed(self, entity_id: int):
+    def _on_call_entity_destroyed(self, entity_id: int) -> None:
         """Обработать уничтожение сущности в игровом слое.
 
         :param entity_id: Идентификатор уничтоженной сущности.
@@ -199,24 +199,28 @@ class IGameLayer(_ILayer, ABC):
 
     @abstractmethod
     def call_entity_created(
-        self, entity_id: int, entity_cls_name: str, is_player: bool
-    ):
+        self,
+        entity_id: int,
+        entity_cls_name: str,
+        session_key: int | None = None,
+    ) -> None:
         """Уведомить игровой слой о создании сущности.
 
         :param entity_id: Идентификатор созданной сущности.
         :param entity_cls_name: Имя класса сущности.
-        :param is_player: Является ли сущность игроком.
+        :param session_key: Сессионный ключ для сущности-прокси (если она
+            создана)
         """
 
     @abstractmethod
     def _on_call_entity_created(
-        self, entity_id: int, entity_cls_name: str, is_player: bool
+        self, entity_id: int, entity_cls_name: str, session_key: int | None
     ):
         """Обработать создание сущности в игровом слое.
 
         :param entity_id: Идентификатор созданной сущности.
         :param entity_cls_name: Имя класса сущности.
-        :param is_player: Является ли сущность игроком.
+        :param session_key: Сессионный ключ для сущности-прокси (если она создана)
         """
 
     # *** Сообщает, что компонент привязался к сущности ***
