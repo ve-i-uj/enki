@@ -164,6 +164,35 @@ class ClientappReloginResult(Result):
     text: str = ""
 
 
+@dataclass
+class ClientappBindAccountEmailResultData:
+    """Данные результата привязки email к аккаунту.
+
+    Attributes:
+        ret_code: Код результата от сервера (ошибка или успех).
+
+    """
+
+    ret_code: ServerError
+
+
+@dataclass(frozen=True)
+class ClientappBindAccountEmailResult(Result):
+    """Результат попытки привязки email к аккаунту.
+
+    Attributes:
+        success: Флаг успешности операции.
+        result: Данные результата привязки email либо ``None``
+            при транспортной ошибке.
+        text: Текстовое описание результата.
+
+    """
+
+    success: bool
+    result: ClientappBindAccountEmailResultData | None
+    text: str = ""
+
+
 class ClientApp(IStartable, IClientMsgReceiver):
     """Приложение клиента KBEngine."""
 
@@ -586,4 +615,68 @@ class ClientApp(IStartable, IClientMsgReceiver):
                 ret_code=reset_password_res.result.ret_code,
             ),
             text=reset_password_res.text,
+        )
+
+    async def bind_account_email(
+        self,
+        entity_id: int,
+        password: str,
+        email: str,
+        wait_seconds: float,
+    ) -> ClientappBindAccountEmailResult:
+        """Привязать email к аккаунту (Baseapp::reqAccountBindEmail).
+
+        Args:
+            entity_id: Id сущности аккаунта.
+            password: Пароль аккаунта.
+            email: Привязываемый email.
+            wait_seconds: Таймаут ожидания ответа в секундах.
+
+        Returns:
+            ClientappBindAccountEmailResult: Результат привязки email.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        if self._baseapp_client is None:
+            text = "There is no Baseapp client (login is not performed)"
+            logger.warning("[%s] %s", self, text)
+            return ClientappBindAccountEmailResult(
+                success=False, result=None, text=text
+            )
+
+        try:
+            bind_email_res = await self._baseapp_client.reqAccountBindEmail(
+                entity_id=entity_id,
+                password=password,
+                email=email,
+                wait_seconds=int(wait_seconds),
+            )
+        except (
+            BaseappIsNotStartedError,
+            BaseappConnectionError,
+            BaseappNoConnectionError,
+            BaseappNoResponseError,
+        ) as err:
+            return ClientappBindAccountEmailResult(
+                success=False,
+                result=None,
+                text=str(err),
+            )
+
+        if not bind_email_res.success:
+            return ClientappBindAccountEmailResult(
+                success=False,
+                result=ClientappBindAccountEmailResultData(
+                    ret_code=bind_email_res.result.ret_code,
+                ),
+                text=bind_email_res.text,
+            )
+
+        return ClientappBindAccountEmailResult(
+            success=bind_email_res.success,
+            result=ClientappBindAccountEmailResultData(
+                ret_code=bind_email_res.result.ret_code,
+            ),
+            text=bind_email_res.text,
         )

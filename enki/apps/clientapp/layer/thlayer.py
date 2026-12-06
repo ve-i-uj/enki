@@ -1121,7 +1121,16 @@ class ThreadedNetLayer(INetLayer):
             email: Привязываемый email.
 
         """
-        self.call_in_game_thread(
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        res = await self._clientapp.bind_account_email(
+            entity_id=entity_id,
+            password=password,
+            email=email,
+            wait_seconds=settings.WAITING_FOR_SERVER_TIMEOUT,
+        )
+
+        self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
             self.game.on_bind_account_email, (res.success, res.text)
         )
 
@@ -1149,15 +1158,16 @@ class ThreadedNetLayer(INetLayer):
     async def _on_call_set_new_password(
         self, entity_id: int, oldpassword: str, newpassword: str
     ) -> None:
-        """Вызов в сетевом трэде.
+        # ... docstring ...
+        logger.debug("[%s] %s", self, devonly.func_args_values())
 
-        Отправляет запрос на смену пароля через Baseapp. Результат
-        передаётся в игровой трэд через ``game.on_set_new_password``.
+        res = await self._clientapp.set_new_password(
+            entity_id=entity_id,
+            oldpassword=oldpassword,
+            newpassword=newpassword,
+            wait_seconds=settings.WAITING_FOR_SERVER_TIMEOUT,
+        )
 
-        Args:
-            entity_id: Идентификатор сущности аккаунта.
-            oldpassword: Текущий пароль.
-            newpassword: Новый пароль.
-
-        """
-        self.call_in_game_thread(self.game.on_set_new_password, (res.success, res.text))
+        self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
+            self.game.on_set_new_password, (res.success, res.text)
+        )
