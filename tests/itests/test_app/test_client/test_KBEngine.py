@@ -31,6 +31,7 @@ from tests.data import entities
 from tests.data.descr import description, eserializer, gameentity, kbenginexml
 from tests.itests.app_mocks.baseapp_mock import BaseappMock
 from tests.itests.app_mocks.loginapp_mock import LoginappMock
+from tests.itests.conftest import is_real_kbengine_baseapp, is_real_kbengine_loginapp
 
 logger = logging.getLogger(__name__)
 
@@ -280,6 +281,7 @@ class TestKBEngine:
         _ = loop.call_soon_threadsafe(loop.stop)
         thread.join()
 
+    @pytest.mark.timeout(15)
     def test_player(
         self,
         loginapp_fixture: LoginappMock,
@@ -414,6 +416,7 @@ class TestKBEngine:
         _ = loop.call_soon_threadsafe(loop.stop)
         thread.join()
 
+    @pytest.mark.timeout(15)
     def test_findEntity(
         self,
         loginapp_fixture: LoginappMock,
@@ -622,6 +625,10 @@ class TestKBEngine:
         _ = loop.call_soon_threadsafe(loop.stop)
         thread.join()
 
+    @pytest.mark.skipif(
+        not is_real_kbengine_loginapp() and not is_real_kbengine_baseapp(),
+        reason="Only for real Baseapp and Loginapp",
+    )
     @pytest.mark.timeout(15)
     def test_setNewPassword(  # noqa: N802
         self,
@@ -629,6 +636,11 @@ class TestKBEngine:
         baseapp_fixture: BaseappMock,
     ):
         """При смене пароля ответ должен прийти в игровой трэд.
+
+        Смена пароля идёт на новом аккаунте, чтобы не испортить старые данные.
+        Но мок бэйзапа не хранит созданные аккаунты, поэтому или не залогиниться
+        или изменить пароль у существующего аккаунта (а это сломает серверные
+        реальные тесты). Поэтому только на живом.
 
         Движение вызовов:
             Game -> Net -> Server -> Net -> Game
@@ -672,8 +684,12 @@ class TestKBEngine:
 
         # Сначала логин: только после него появляются данные (entity_id на
         # стороне Baseapp) и сохраняется пароль, нужные для KBEngine.newPassword
+        account_name = "".join(
+            random.choices(string.ascii_letters + string.digits, k=10)
+        )
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
         loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
-        KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
+        KBEngine.login(account_name, password)
 
         end_time = time.time() + 10
         while time.time() < end_time:

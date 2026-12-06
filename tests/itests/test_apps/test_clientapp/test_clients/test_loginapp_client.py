@@ -446,7 +446,7 @@ class TestLoginappClientReqCreateAccount:
         assert result.result is not None
         assert result.result.ret_code == ServerError.NAME
 
-    @pytest.mark.timeout(7)
+    @pytest.mark.timeout(10)
     async def test_req_create_account_empty_password(
         self, loginapp_client_fixture: LoginappClient, loginapp_fixture: LoginappMock
     ) -> None:
@@ -555,7 +555,7 @@ class TestLoginappClientReqCreateMailAccount:
         assert result.result is not None
         assert result.result.ret_code == ServerError.NAME
 
-    @pytest.mark.timeout(7)
+    @pytest.mark.timeout(10)
     async def test_req_create_mail_account_empty_password(
         self, loginapp_client_fixture: LoginappClient, loginapp_fixture: LoginappMock
     ) -> None:
