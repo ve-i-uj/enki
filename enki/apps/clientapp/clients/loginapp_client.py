@@ -720,6 +720,7 @@ class LoginappClient(IStartable):
                 f'Plugin designed for assets version "{plugin_assets_version}". '
                 f'But actual script version is "{server_assets_version}"'
             )
+            logger.warning("[%s] %s", self, text)
 
             return LoginappHelloResult(
                 success=False,
@@ -735,6 +736,15 @@ class LoginappClient(IStartable):
         assert onHelloCB_res.result is not None
         onHelloCB_pd = onHelloCB_res.result  # noqa: N806
 
+        logger.info(
+            (
+                "[%s] The Loginapp hello is successful (kbe_version = '%s', "
+                "assets_version = '%s')"
+            ),
+            self,
+            onHelloCB_pd.kbe_version,
+            onHelloCB_pd.assets_version,
+        )
         return LoginappHelloResult(
             success=True,
             result=LoginappHelloResultData(
@@ -883,10 +893,15 @@ class LoginappClient(IStartable):
         assert res.result is not None
         pd = res.result
         if res.result.ret_code != ServerError.SUCCESS:
+            text = f"Account creation failed (ret_code = '{pd.ret_code.name}')"
+            logger.info("[%s] %s", self, text)
             return CreateAccountResult(
-                success=False, result=CreateAccountResultData(pd.ret_code, pd.data)
+                success=False,
+                result=CreateAccountResultData(pd.ret_code, pd.data),
+                text=text,
             )
 
+        logger.info("[%s] The account '%s' is created", self, username)
         return CreateAccountResult(
             success=True, result=CreateAccountResultData(pd.ret_code, pd.data)
         )
@@ -929,14 +944,20 @@ class LoginappClient(IStartable):
             resp_msgs=[msgspec.client.onCreateAccountResult.id],
             wait_seconds=wait_seconds,
         )
+        assert resp_msg is not None
         assert resp_msg.id == msgspec.client.onCreateAccountResult.id
         res = OnCreateAccountResultMsgParser().parse(resp_msg)
         assert res.result is not None
         pd = res.result
         if res.result.ret_code != ServerError.SUCCESS:
+            text = f"Mail account creation failed (ret_code = '{pd.ret_code.name}')"
+            logger.info("[%s] %s", self, text)
             return CreateAccountResult(
-                success=False, result=CreateAccountResultData(pd.ret_code, pd.data)
+                success=False,
+                result=CreateAccountResultData(pd.ret_code, pd.data),
+                text=text,
             )
+        logger.info("[%s] The mail account '%s' is created", self, email)
         return CreateAccountResult(
             success=True, result=CreateAccountResultData(pd.ret_code, pd.data)
         )
@@ -977,17 +998,26 @@ class LoginappClient(IStartable):
         assert resp_msg.id == msgspec.client.onReqAccountResetPasswordCB.id
         res = OnReqAccountResetPasswordCBMsgParser().parse(resp_msg)
         if not res.success:
+            text = f"Failed to parse response: {res.text}"
+            logger.warning(
+                "[%s] Account password reset failed for account '%s'. %s",
+                self,
+                account_name,
+                text,
+            )
             return ReqAccountResetPasswordResult(
                 success=False,
                 result=ReqAccountResetPasswordResultData(res.result.ret_code),
-                text=f"Failed to parse response: {res.text}",
+                text=text,
             )
         ret_code = res.result.ret_code
         if ret_code != ServerError.SUCCESS:
+            text = f"Account password reset failed with code: {ret_code.name}"
+            logger.warning("[%s] %s (account = '%s')", self, text, account_name)
             return ReqAccountResetPasswordResult(
                 success=False,
                 result=ReqAccountResetPasswordResultData(res.result.ret_code),
-                text=f"Account password reset failed with code: {ret_code.name}",
+                text=text,
             )
         logger.info(
             "[%s] Account password reset request accepted for account '%s'",
@@ -1025,14 +1055,16 @@ class LoginappClient(IStartable):
                 wait_seconds=wait_seconds,
             )
         except LoginappIsStoppingError as err:
-            logger.debug("[%s] %s", self, err)
-            return ImportClientMessagesResult(success=False, result=None, text=str(err))
+            text = f"Loginapp is stopping: {err}"
+            logger.debug("[%s] %s", self, text)
+            return ImportClientMessagesResult(success=False, result=None, text=text)
         except (
             LoginappConnectionError,
             LoginappNoResponseError,
         ) as err:
-            logger.warning("[%s] %s", self, err)
-            return ImportClientMessagesResult(success=False, result=None, text=str(err))
+            text = f"Failed to import client messages: {err}"
+            logger.warning("[%s] %s", self, text)
+            return ImportClientMessagesResult(success=False, result=None, text=text)
         assert resp_msg is not None
         assert resp_msg.id == msgspec.client.onImportClientMessages.id
         res = OnImportClientMessagesMsgParser().parse(resp_msg)
@@ -1050,8 +1082,8 @@ class LoginappClient(IStartable):
             self,
             len(res.result.msg_specs),
         )
-        client_msg_desrs = []
-        loginapp_msg_desrs = []
+        client_msg_desrs: list[MsgDescr] = []
+        loginapp_msg_desrs: list[MsgDescr] = []
         for msg_spec in res.result.msg_specs:
             if msg_spec.component_type == ComponentType.CLIENT:
                 client_msg_desrs.append(msg_spec)
@@ -1064,6 +1096,12 @@ class LoginappClient(IStartable):
                     msg_spec.component_type,
                     msg_spec,
                 )
+        logger.info(
+            "[%s] Imported %d client messages and %d loginapp messages",
+            self,
+            len(client_msg_desrs),
+            len(loginapp_msg_desrs),
+        )
         return ImportClientMessagesResult(
             success=True,
             result=ImportClientMessagesResultData(
@@ -1097,29 +1135,33 @@ class LoginappClient(IStartable):
                 wait_seconds=wait_seconds,
             )
         except LoginappIsStoppingError as err:
-            logger.debug("[%s] %s", self, err)
-            return ImportServerErrorsDescrResult(
-                success=False, result=None, text=str(err)
-            )
+            text = f"Loginapp is stopping: {err}"
+            logger.debug("[%s] %s", self, text)
+            return ImportServerErrorsDescrResult(success=False, result=None, text=text)
         except (
             LoginappConnectionError,
             LoginappNoResponseError,
         ) as err:
-            logger.warning("[%s] %s", self, err)
-            return ImportServerErrorsDescrResult(
-                success=False, result=None, text=str(err)
-            )
+            text = f"Failed to import server errors descr: {err}"
+            logger.warning("[%s] %s", self, text)
+            return ImportServerErrorsDescrResult(success=False, result=None, text=text)
         assert resp_msg is not None
         assert resp_msg.id == msgspec.client.onImportServerErrorsDescr.id
         res = OnImportServerErrorsDescrMsgParser().parse(resp_msg)
         if not res.success:
-            logger.warning("[%s] %s", self, res.text)
+            text = f"Failed to parse importServerErrorsDescr response: {res.text}"
+            logger.warning("[%s] %s", self, text)
             return ImportServerErrorsDescrResult(
                 success=False,
                 result=None,
-                text=res.text,
+                text=text,
             )
         assert res.result is not None
+        logger.info(
+            "[%s] Imported %d server errors descr",
+            self,
+            len(res.result.server_error_infos),
+        )
         return ImportServerErrorsDescrResult(
             success=True,
             result=ImportServerErrorsDescrResultData(
@@ -1172,7 +1214,7 @@ class LoginappClient(IStartable):
 
         result: list[ImportClientSDKResultData] = []
         try:
-            await tcp_msg_client.start()
+            _ = await tcp_msg_client.start()
 
             if not tcp_msg_client.is_started:
                 text = "The new connection to Loginapp is not started"
@@ -1223,6 +1265,11 @@ class LoginappClient(IStartable):
         finally:
             tcp_msg_client.stop()
 
+        logger.info(
+            "[%s] The client SDK is imported (%d chunks)",
+            self,
+            len(result),
+        )
         return ImportClientSDKResult(
             success=True,
             result=ImportClientSDKResultDatas(result),
@@ -1262,8 +1309,9 @@ class LoginappClient(IStartable):
             result=OnClientActiveTickResultData(resp_dt=datetime.now(tz=UTC)),
         )
 
+    @override
     def __str__(self) -> str:
         """Строковое представление клиента Loginapp."""
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]

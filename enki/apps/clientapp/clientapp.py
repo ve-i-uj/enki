@@ -100,6 +100,35 @@ class ClientappCreateAccountResult(Result):
     text: str = ""
 
 
+@dataclass
+class ClientappResetPasswordResultData:
+    """Данные результата запроса сброса пароля.
+
+    Attributes:
+        ret_code: Код результата от сервера (ошибка или успех).
+
+    """
+
+    ret_code: ServerError
+
+
+@dataclass(frozen=True)
+class ClientappResetPasswordResult(Result):
+    """Результат попытки сброса пароля аккаунта.
+
+    Attributes:
+        success: Флаг успешности операции.
+        result: Данные результата сброса пароля либо ``None``
+            при транспортной ошибке.
+        text: Текстовое описание результата.
+
+    """
+
+    success: bool
+    result: ClientappResetPasswordResultData | None
+    text: str = ""
+
+
 class ClientApp(IStartable, IClientMsgReceiver):
     """Приложение клиента KBEngine."""
 
@@ -385,4 +414,54 @@ class ClientApp(IStartable, IClientMsgReceiver):
                 data=create_account_res.result.data,
             ),
             text=create_account_res.text,
+        )
+
+    async def reset_password(
+        self,
+        account_name: str,
+        wait_seconds: float,
+    ) -> ClientappResetPasswordResult:
+        """Запросить сброс пароля аккаунта (Loginapp::reqAccountResetPassword).
+
+        Args:
+            account_name: Имя учётной записи.
+            wait_seconds: Таймаут ожидания ответа в секундах.
+
+        Returns:
+            ClientappResetPasswordResult: Результат сброса пароля.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        try:
+            reset_password_res = await self._loginapp_client.reqAccountResetPassword(
+                account_name=account_name,
+                wait_seconds=wait_seconds,
+            )
+        except (
+            LoginappIsNotStartedError,
+            LoginappConnectionError,
+            LoginappNoResponseError,
+        ) as err:
+            return ClientappResetPasswordResult(
+                success=False,
+                result=None,
+                text=str(err),
+            )
+
+        if not reset_password_res.success:
+            return ClientappResetPasswordResult(
+                success=False,
+                result=ClientappResetPasswordResultData(
+                    ret_code=reset_password_res.result.ret_code,
+                ),
+                text=reset_password_res.text,
+            )
+
+        return ClientappResetPasswordResult(
+            success=reset_password_res.success,
+            result=ClientappResetPasswordResultData(
+                ret_code=reset_password_res.result.ret_code,
+            ),
+            text=reset_password_res.text,
         )

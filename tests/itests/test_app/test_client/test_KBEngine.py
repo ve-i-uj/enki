@@ -219,3 +219,75 @@ class TestKBEngine:
         assert account is not None
         assert KBEngine.entities[account.id] is account
         assert KBEngine.findEntity(account.id) is account
+
+    @pytest.mark.timeout(15)
+    def test_resetPassword(  # noqa: N802
+        self,
+        loginapp_fixture: LoginappMock,
+    ):
+        """При запросе сброса пароля должен прийти ответ в игровой трэд.
+
+        Движение вызовов:
+            Game -> Net -> Server -> Net -> Game
+
+        Game и Net - в разных трэдах
+        """
+        queue: Queue[QueueCallbackItem] = Queue()
+        game_layer = ThreadedGameLayer({}, queue)
+
+        client_app = ClientApp(
+            loginapp_addr=loginapp_fixture.tcp_addr,
+            client_component_type=ComponentType.CLIENT,
+            client_type=ClientType.LINUX,
+            wait_response_seconds=20,
+            server_tick_period=28,
+            force_login=True,
+            entity_desc_by_uid=description.DESC_BY_UID,
+            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml=kbenginexml.root(),
+        )
+        client_app.set_game_layer(game_layer)
+
+        # Запуск Event loop в отдельном треде под ClientApp
+        loop = asyncio.get_event_loop()
+        asyncio.set_event_loop(loop)
+        thread = Thread(target=loop.run_forever, daemon=True)
+        thread.start()
+
+        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
+        while not future.done():
+            time.sleep(1)
+        assert future.result().success
+
+        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+
+        # Мок, чтобы проверить, что ответ был в игровом треде
+        game_layer.on_reset_password = MagicMock(  # type: ignore
+            side_effect=lambda *args: logger.debug("args = %s", args)
+        )
+        ilayer.init(net_layer, game_layer)
+
+        # Аккаунт не важен для мока: LoginappMock отвечает SUCCESS
+        # на любой запрос сброса пароля (он только strip-ит имя).
+        account_name = "".join(
+            random.choices(string.ascii_letters + string.digits, k=10)  # noqa: S311
+        )
+        KBEngine.resetPassword(account_name)
+
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = game_layer.sync_layers(1 * settings.SECOND)
+            if game_layer.on_reset_password.call_count > 0:
+                break
+
+        # Результат может быть каким угодно (в том числе и ошибка, если
+        # пользователь существует). Просто проверяем, что колбэк был.
+        game_layer.on_reset_password.assert_called_once()
+
+        # Это удачный запрос сброса пароля
+        assert game_layer.on_reset_password.call_args[0][0] is True
+
+        client_app.stop()
+
+        _ = loop.call_soon_threadsafe(loop.stop)
+        thread.join()

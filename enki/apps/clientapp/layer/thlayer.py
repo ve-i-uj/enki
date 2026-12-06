@@ -620,6 +620,7 @@ class ThreadedGameLayer(IGameLayer):
             self._game_state.set_account_name(account_name, password)
             return
 
+    @override
     def on_bind_account_email(self, success: bool, reason: str) -> None:
         """Обработать результат привязки email к аккаунту (в игровом трэде).
 
@@ -630,6 +631,7 @@ class ThreadedGameLayer(IGameLayer):
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
+    @override
     def on_create_account(self, success: bool, data: bytes, reason: str) -> None:
         """Обработать результат создания аккаунта (в игровом трэде).
 
@@ -641,6 +643,7 @@ class ThreadedGameLayer(IGameLayer):
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
+    @override
     def on_reset_password(self, success: bool, reason: str) -> None:
         """Обработать результат сброса пароля (в игровом трэде).
 
@@ -651,6 +654,7 @@ class ThreadedGameLayer(IGameLayer):
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
+    @override
     def on_set_new_password(self, success: bool, reason: str) -> None:
         """Обработать результат установки нового пароля (в игровом трэде).
 
@@ -981,6 +985,7 @@ class ThreadedNetLayer(INetLayer):
 
     """Скинуть пароль."""
 
+    @override
     def call_reset_password(self, username: str) -> None:
         """Запросить сброс пароля (вызов в игровом трэде).
 
@@ -995,17 +1000,27 @@ class ThreadedNetLayer(INetLayer):
             self._on_call_reset_password(username), self._loop
         )
 
+    @override
     async def _on_call_reset_password(self, username: str) -> None:
         """Вызов в сетевом трэде.
 
-        Подключается к Loginapp и запрашивает сброс пароля. Результат
-        передаётся в игровой трэд через ``game.on_reset_password``.
+        Запрашивает сброс пароля через Loginapp. Результат передаётся
+        в игровой трэд через ``game.on_reset_password``.
 
         Args:
             username: Имя аккаунта.
 
         """
-        self.call_in_game_thread(self.game.on_reset_password, (res.success, res.text))
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        res = await self._clientapp.reset_password(
+            account_name=username,
+            wait_seconds=settings.WAITING_FOR_SERVER_TIMEOUT,
+        )
+
+        self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
+            self.game.on_reset_password, (res.success, res.text)
+        )
 
     """Привязать попробовать email к аккаунту."""
 
