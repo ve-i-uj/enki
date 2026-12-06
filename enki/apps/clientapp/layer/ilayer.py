@@ -315,7 +315,7 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def on_reset_password(self, success: bool, reason: str):
+    def on_reset_password(self, success: bool, reason: str) -> None:
         """Ответ на сброс пароля.
 
         :param success: Признак успешности операции.
@@ -323,7 +323,7 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def on_bind_account_email(self, success: bool, reason: str):
+    def on_bind_account_email(self, success: bool, reason: str) -> None:
         """Ответ на привязку email к аккаунту.
 
         :param success: Признак успешности операции.
@@ -331,11 +331,13 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def on_set_new_password(self, success: bool, reason: str):
+    def on_set_new_password(self, success: bool, newpassword: str, reason: str) -> None:
         """Ответ на выставление нового пароля.
 
         :param success: Признак успешности операции.
+        :param newpassword: Новый пароль
         :param reason: Текстовое описание причины/ошибки.
+
         """
 
     """ **** """

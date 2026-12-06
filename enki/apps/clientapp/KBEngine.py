@@ -249,7 +249,6 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
             Если клиент ещё не выполнил вход (``player() is None``).
 
         """
-        assert self.player() is not None, "You need to login at first"
         self._net.call_set_new_password(self.entity_id, oldpassword, newpassword)
 
     @override

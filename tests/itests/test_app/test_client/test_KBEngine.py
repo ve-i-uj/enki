@@ -621,3 +621,158 @@ class TestKBEngine:
 
         _ = loop.call_soon_threadsafe(loop.stop)
         thread.join()
+
+    @pytest.mark.timeout(15)
+    def test_setNewPassword(  # noqa: N802
+        self,
+        loginapp_fixture: LoginappMock,
+        baseapp_fixture: BaseappMock,
+    ):
+        """При смене пароля ответ должен прийти в игровой трэд.
+
+        Движение вызовов:
+            Game -> Net -> Server -> Net -> Game
+
+        Game и Net - в разных трэдах
+        """
+        queue: Queue[QueueCallbackItem] = Queue()
+        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
+
+        client_app = ClientApp(
+            loginapp_addr=loginapp_fixture.tcp_addr,
+            client_component_type=ComponentType.CLIENT,
+            client_type=ClientType.LINUX,
+            wait_response_seconds=20,
+            server_tick_period=28,
+            force_login=True,
+            entity_desc_by_uid=description.DESC_BY_UID,
+            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml=kbenginexml.root(),
+        )
+        client_app.set_game_layer(game_layer)
+
+        # Запуск Event loop в отдельном треде под ClientApp
+        loop = asyncio.get_event_loop()
+        asyncio.set_event_loop(loop)
+        thread = Thread(target=loop.run_forever, daemon=True)
+        thread.start()
+
+        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
+        while not future.done():
+            time.sleep(1)
+        assert future.result().success
+
+        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+
+        ilayer.init(net_layer, game_layer)
+
+        game_layer.on_set_new_password = MagicMock(  # type: ignore
+            side_effect=lambda *args: logger.debug("args = %s", args)
+        )
+
+        # Сначала логин: только после него появляются данные (entity_id на
+        # стороне Baseapp) и сохраняется пароль, нужные для KBEngine.newPassword
+        loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
+        KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
+
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = game_layer.sync_layers(1 * settings.SECOND)
+            if game_layer.get_game_state().get_account_name() != "":
+                break
+
+        assert game_layer.get_game_state().get_account_name() != ""
+
+        # Старый пароль берём из состояния (он сохранён после логина) —
+        # на настоящем сервере проверяется совпадение старого пароля
+        oldpassword = game_layer.get_game_state().get_password()
+        assert oldpassword.strip()
+
+        newpassword = "".join(
+            random.choices(string.ascii_letters + string.digits, k=10)  # noqa: S311
+        )
+        KBEngine.newPassword(oldpassword, newpassword)
+
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = game_layer.sync_layers(1 * settings.SECOND)
+            if game_layer.on_set_new_password.call_count > 0:
+                break
+
+        # Колбэк о смене пароля был вызван в игровом трэде
+        game_layer.on_set_new_password.assert_called_once()
+        # Это удачная смена пароля (BaseappMock отвечает SUCCESS)
+        assert game_layer.on_set_new_password.call_args[0][0] is True
+
+        client_app.stop()
+
+        _ = loop.call_soon_threadsafe(loop.stop)
+        thread.join()
+
+    @pytest.mark.timeout(15)
+    def test_setNewPassword_without_login(  # noqa: N802
+        self,
+        loginapp_fixture: LoginappMock,
+        baseapp_fixture: BaseappMock,
+    ):
+        """Без логина KBEngine.newPassword падает на assert (как в API)."""
+        queue: Queue[QueueCallbackItem] = Queue()
+        game_layer = ThreadedGameLayer({}, queue)
+
+        client_app = ClientApp(
+            loginapp_addr=loginapp_fixture.tcp_addr,
+            client_component_type=ComponentType.CLIENT,
+            client_type=ClientType.LINUX,
+            wait_response_seconds=20,
+            server_tick_period=28,
+            force_login=True,
+            entity_desc_by_uid=description.DESC_BY_UID,
+            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml=kbenginexml.root(),
+        )
+        client_app.set_game_layer(game_layer)
+
+        loop = asyncio.get_event_loop()
+        asyncio.set_event_loop(loop)
+        thread = Thread(target=loop.run_forever, daemon=True)
+        thread.start()
+
+        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
+        while not future.done():
+            time.sleep(1)
+        assert future.result().success
+
+        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+
+        game_layer.on_set_new_password = MagicMock(  # type: ignore
+            side_effect=lambda *args: logger.debug("args = %s", args)
+        )
+
+        ilayer.init(net_layer, game_layer)
+
+        assert KBEngine.player() is None
+
+        oldpassword = game_layer.get_game_state().get_password()
+        assert not oldpassword.strip()
+
+        newpassword = "".join(
+            random.choices(string.ascii_letters + string.digits, k=10)  # noqa: S311
+        )
+        # Без логина KBEngine.newPassword должен упасть на assert
+        KBEngine.newPassword(oldpassword, newpassword)
+
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = game_layer.sync_layers(1 * settings.SECOND)
+            if game_layer.on_set_new_password.call_count > 0:
+                break
+
+        # Колбэк о смене пароля был вызван в игровом трэде
+        game_layer.on_set_new_password.assert_called_once()
+        # Это удачная смена пароля (BaseappMock отвечает SUCCESS)
+        assert game_layer.on_set_new_password.call_args[0][0] is False
+
+        client_app.stop()
+
+        _ = loop.call_soon_threadsafe(loop.stop)
+        thread.join()

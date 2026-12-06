@@ -193,6 +193,35 @@ class ClientappBindAccountEmailResult(Result):
     text: str = ""
 
 
+@dataclass
+class ClientappSetNewPasswordResultData:
+    """Данные результата смены пароля аккаунта.
+
+    Attributes:
+        ret_code: Код результата от сервера (ошибка или успех).
+
+    """
+
+    ret_code: ServerError
+
+
+@dataclass(frozen=True)
+class ClientappSetNewPasswordResult(Result):
+    """Результат попытки смены пароля аккаунта.
+
+    Attributes:
+        success: Флаг успешности операции.
+        result: Данные результата смены пароля либо ``None``
+            при транспортной ошибке.
+        text: Текстовое описание результата.
+
+    """
+
+    success: bool
+    result: ClientappSetNewPasswordResultData | None
+    text: str = ""
+
+
 class ClientApp(IStartable, IClientMsgReceiver):
     """Приложение клиента KBEngine."""
 
@@ -664,6 +693,8 @@ class ClientApp(IStartable, IClientMsgReceiver):
                 text=str(err),
             )
 
+        assert bind_email_res.result is not None
+
         if not bind_email_res.success:
             return ClientappBindAccountEmailResult(
                 success=False,
@@ -679,4 +710,68 @@ class ClientApp(IStartable, IClientMsgReceiver):
                 ret_code=bind_email_res.result.ret_code,
             ),
             text=bind_email_res.text,
+        )
+
+    async def set_new_password(
+        self,
+        entity_id: int,
+        old_password: str,
+        new_password: str,
+        wait_seconds: float,
+    ) -> ClientappSetNewPasswordResult:
+        """Сменить пароль аккаунта (Baseapp::reqAccountNewPassword).
+
+        Args:
+            entity_id: Id сущности аккаунта.
+            old_password: Старый пароль аккаунта.
+            new_password: Новый пароль аккаунта.
+            wait_seconds: Таймаут ожидания ответа в секундах.
+
+        Returns:
+            ClientappNewPasswordResult: Результат смены пароля.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+
+        if self._baseapp_client is None:
+            text = "There is no Baseapp client (login is not performed)"
+            logger.warning("[%s] %s", self, text)
+            return ClientappSetNewPasswordResult(success=False, result=None, text=text)
+
+        try:
+            new_password_res = await self._baseapp_client.reqAccountNewPassword(
+                entity_id=entity_id,
+                old_password=old_password,
+                new_password=new_password,
+                wait_seconds=int(wait_seconds),
+            )
+        except (
+            BaseappIsNotStartedError,
+            BaseappConnectionError,
+            BaseappNoConnectionError,
+            BaseappNoResponseError,
+        ) as err:
+            return ClientappSetNewPasswordResult(
+                success=False,
+                result=None,
+                text=str(err),
+            )
+
+        assert new_password_res.result is not None
+
+        if not new_password_res.success:
+            return ClientappSetNewPasswordResult(
+                success=False,
+                result=ClientappSetNewPasswordResultData(
+                    ret_code=new_password_res.result.ret_code,
+                ),
+                text=new_password_res.text,
+            )
+
+        return ClientappSetNewPasswordResult(
+            success=new_password_res.success,
+            result=ClientappSetNewPasswordResultData(
+                ret_code=new_password_res.result.ret_code,
+            ),
+            text=new_password_res.text,
         )

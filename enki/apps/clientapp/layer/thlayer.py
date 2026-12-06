@@ -14,6 +14,7 @@ from queue import Empty, Queue
 from typing import TYPE_CHECKING, Any, override
 
 from enki import settings
+from enki.apps.clientapp.clientapp import ClientApp
 from enki.apps.clientapp.gameentity import ClientGameEntity
 from enki.apps.clientapp.layer import ilayer
 from enki.apps.clientapp.layer.ilayer import IGameLayer, INetLayer, KBEComponentEnum
@@ -680,15 +681,20 @@ class ThreadedGameLayer(IGameLayer):
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
     @override
-    def on_set_new_password(self, success: bool, reason: str) -> None:
+    def on_set_new_password(self, success: bool, newpassword: str, reason: str) -> None:
         """Обработать результат установки нового пароля (в игровом трэде).
 
         Args:
             success: Успешна ли операция.
+            newpassword: Новый пароль
             reason: Текстовое описание результата.
 
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
+        if success:
+            self.get_game_state().set_account_name(
+                self.get_game_state().get_account_name(), newpassword
+            )
 
 
 class ThreadedNetLayer(INetLayer):
@@ -730,7 +736,7 @@ class ThreadedNetLayer(INetLayer):
         # тред.
         self._queue = queue
 
-        self._clientapp = client_app
+        self._clientapp: ClientApp = client_app
 
     @cached_property
     def game(self) -> ThreadedGameLayer:
@@ -1155,19 +1161,31 @@ class ThreadedNetLayer(INetLayer):
             self._loop,
         )
 
+    @override
     async def _on_call_set_new_password(
         self, entity_id: int, oldpassword: str, newpassword: str
     ) -> None:
-        # ... docstring ...
+        """Вызов в сетевом трэде.
+
+        Отправляет запрос на установку нового пароля через Baseapp.
+        Результат передаётся в игровой трэд через
+        ``game.on_set_new_password``.
+
+        Args:
+            entity_id: Идентификатор сущности аккаунта.
+            oldpassword: Текущий пароль.
+            newpassword: Новый пароль.
+
+        """
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
         res = await self._clientapp.set_new_password(
             entity_id=entity_id,
-            oldpassword=oldpassword,
-            newpassword=newpassword,
+            old_password=oldpassword,
+            new_password=newpassword,
             wait_seconds=settings.WAITING_FOR_SERVER_TIMEOUT,
         )
 
         self.call_in_game_thread(  # pyright: ignore[reportUnknownMemberType]
-            self.game.on_set_new_password, (res.success, res.text)
+            self.game.on_set_new_password, (res.success, newpassword, res.text)
         )
