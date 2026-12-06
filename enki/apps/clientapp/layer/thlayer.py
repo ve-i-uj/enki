@@ -566,6 +566,7 @@ class ThreadedGameLayer(IGameLayer):
         """
         self.call_in_game_thread(self._on_call_set_space_data, (space_id, key, value))
 
+    @override
     def _on_call_set_space_data(self, space_id: int, key: str, value: str) -> None:
         """Записать значение Space Data (в игровом трэде).
 

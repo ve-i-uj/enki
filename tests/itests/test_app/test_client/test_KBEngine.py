@@ -405,15 +405,58 @@ class TestKBEngine:
 
         assert account is game_layer.get_game_state().get_player()
 
-    @pytest.mark.skip("Not implemented yet")
-    def test_findEntity(self):
+    def test_findEntity(
+        self,
+        loginapp_fixture: LoginappMock,
+        baseapp_fixture: BaseappMock,
+    ):
         """Проверить поиск сущности."""
-        KBEngine.login("1", "1")
-        game_layer: ThreadedGameLayer = ilayer.get_game_layer()  # type: ignore
+        queue: Queue[QueueCallbackItem] = Queue()
+        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
 
-        end_time = time.time() + 5
+        client_app = ClientApp(
+            loginapp_addr=loginapp_fixture.tcp_addr,
+            client_component_type=ComponentType.CLIENT,
+            client_type=ClientType.LINUX,
+            wait_response_seconds=20,
+            server_tick_period=28,
+            force_login=True,
+            entity_desc_by_uid=description.DESC_BY_UID,
+            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml=kbenginexml.root(),
+        )
+        client_app.set_game_layer(game_layer)
+
+        # Запуск Event loop в отдельном треде под ClientApp
+        loop = asyncio.get_event_loop()
+        asyncio.set_event_loop(loop)
+        thread = Thread(target=loop.run_forever, daemon=True)
+        thread.start()
+
+        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
+        while not future.done():
+            time.sleep(1)
+        assert future.result().success
+
+        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+
+        ilayer.init(net_layer, game_layer)
+
+        assert len(KBEngine.entities) == 0
+
+        loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
+        KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
+
+        end_time = time.time() + 10
         while time.time() < end_time:
-            game_layer.sync_layers()
+            _ = game_layer.sync_layers(1 * settings.SECOND)
+            if KBEngine.player() is not None:
+                break
+
+        client_app.stop()
+
+        _ = loop.call_soon_threadsafe(loop.stop)
+        thread.join()
 
         account = KBEngine.player()
         assert account is not None
