@@ -36,7 +36,14 @@ select = ["ALL"]
 # line-contains-todo (FIX002)
 # https://docs.astral.sh/ruff/rules/line-contains-todo/
 #
-ignore = ["D105", "CPY001", "COM812", "RUF002", "RUF003", "TRY400", "S101", "TD003", "FIX002"]
+# Из-за from enki.kbetype import *
+# undefined-local-with-import-star-usage (F405)
+# https://docs.astral.sh/ruff/rules/undefined-local-with-import-star-usage
+#
+# Для отладки иногда лучше в функции увидеть, что будет в возрате
+# unnecessary-assign (RET504)
+# https://docs.astral.sh/ruff/rules/unnecessary-assign
+ignore = ["D105", "CPY001", "COM812", "RUF002", "RUF003", "TRY400", "S101", "TD003", "FIX002", "F405", "F403", "RET504"]
 
 [lint.per-file-ignores]
 "tests/*.py" = ["S101", "PLR2004", "ANN201"]
