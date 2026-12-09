@@ -26,9 +26,8 @@ from enki.apps.clientapp.layer.thlayer import (
 )
 from enki.kbeenum import ClientType, ComponentType
 from enki.kbetype.pytypes.basic_data_types import KBEString
-from enki.novalue import NoValue
 from tests.data import entities
-from tests.data.descr import description, eserializer, gameentity, kbenginexml
+from tests.data.descr import description, eserializer, kbenginexml
 from tests.itests.app_mocks.baseapp_mock import BaseappMock
 from tests.itests.app_mocks.loginapp_mock import LoginappMock
 from tests.itests.conftest import is_real_kbengine_baseapp, is_real_kbengine_loginapp
@@ -53,7 +52,7 @@ class TestKBEngine:
         Game и Net - в разных трэдах
         """
         queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer({}, queue)
+        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
 
         client_app = ClientApp(
             loginapp_addr=loginapp_fixture.tcp_addr,
@@ -61,9 +60,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -91,7 +89,7 @@ class TestKBEngine:
         game_layer._on_update_entity_properties = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
         KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
@@ -132,7 +130,7 @@ class TestKBEngine:
         Game и Net - в разных трэдах
         """
         queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer({}, queue)
+        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
 
         client_app = ClientApp(
             loginapp_addr=loginapp_fixture.tcp_addr,
@@ -140,9 +138,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -164,7 +161,7 @@ class TestKBEngine:
         game_layer.on_create_account = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         # Имя аккаунта не должно совпадать с тем, что уже есть в Loginapp,
         # и не должно быть пустым (иначе LoginappMock вернёт ошибку).
@@ -206,7 +203,7 @@ class TestKBEngine:
         Game и Net - в разных трэдах
         """
         queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer({}, queue)
+        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
 
         client_app = ClientApp(
             loginapp_addr=loginapp_fixture.tcp_addr,
@@ -214,9 +211,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -247,7 +243,7 @@ class TestKBEngine:
         game_layer._on_update_entity_properties = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         # Сначала логин: только после него появятся данные (rnd_uuid и
         # entity_id), которые нужны для релогина
@@ -297,9 +293,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -317,7 +312,7 @@ class TestKBEngine:
 
         net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
 
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         assert KBEngine.player() is None
 
@@ -357,7 +352,7 @@ class TestKBEngine:
         Game и Net - в разных трэдах
         """
         queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer({}, queue)
+        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
 
         client_app = ClientApp(
             loginapp_addr=loginapp_fixture.tcp_addr,
@@ -365,9 +360,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -389,7 +383,7 @@ class TestKBEngine:
         game_layer.on_reset_password = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         # Аккаунт не важен для мока: LoginappMock отвечает SUCCESS
         # на любой запрос сброса пароля (он только strip-ит имя).
@@ -432,9 +426,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -452,7 +445,7 @@ class TestKBEngine:
 
         net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
 
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         assert len(KBEngine.entities) == 0
 
@@ -497,9 +490,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -517,7 +509,7 @@ class TestKBEngine:
 
         net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
 
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         game_layer.on_bind_account_email = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
@@ -572,7 +564,7 @@ class TestKBEngine:
     ):
         """Без логина KBEngine.bindAccountEmail падает на assert (как в API)."""
         queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer({}, queue)
+        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
 
         client_app = ClientApp(
             loginapp_addr=loginapp_fixture.tcp_addr,
@@ -580,9 +572,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -603,7 +594,7 @@ class TestKBEngine:
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
 
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         assert KBEngine.player() is None
 
@@ -656,9 +647,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -676,7 +666,7 @@ class TestKBEngine:
 
         net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
 
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         game_layer.on_set_new_password = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
@@ -733,7 +723,7 @@ class TestKBEngine:
     ):
         """Без логина KBEngine.newPassword падает на assert (как в API)."""
         queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer({}, queue)
+        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
 
         client_app = ClientApp(
             loginapp_addr=loginapp_fixture.tcp_addr,
@@ -741,9 +731,8 @@ class TestKBEngine:
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         client_app.set_game_layer(game_layer)
@@ -764,7 +753,7 @@ class TestKBEngine:
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
 
-        ilayer.init(net_layer, game_layer)
+        layer.init(net_layer, game_layer)
 
         assert KBEngine.player() is None
 

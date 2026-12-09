@@ -36,9 +36,8 @@ class TestClientAppLoginITest:
             client_type=ClientType.LINUX,
             wait_response_seconds=5,
             server_tick_period=0.1,
-            force_login=True,
             entity_desc_by_uid=description.DESC_BY_UID,
-            entity_serializer_cls_by_name=eserializer.SERIAZER_BY_ECLS_NAME,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
             kbenginexml=kbenginexml.root(),
         )
         start_res = await client_app.start()

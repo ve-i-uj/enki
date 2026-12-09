@@ -18,6 +18,7 @@ class IKBETypeDecoder(ABC, Generic[_T]):
 
     @classmethod
     def get_kbe_type(cls) -> type[_T]:
+        """Тип сетевого взаимодействия KBEngine."""
         return cls._kbe_type
 
     @classmethod

@@ -5,87 +5,13 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from functools import cached_property
-from typing import TYPE_CHECKING, Generic, TypeVar
-
-from enki.kbetype.decoders.idecoders import IKBETypeDecoder
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from enki.kbeenum import DistributionFlag
+    from enki.kbetype import IKBETypeDecoder
 
 logger = logging.getLogger(__name__)
-
-_T_IKBETypeDecoder = TypeVar("_T_IKBETypeDecoder", bound=IKBETypeDecoder)
-
-
-@dataclass
-class DataTypeDescr(Generic[_T_IKBETypeDecoder]):
-    """Specification of type from the file 'types.xml'.
-
-    Тип может быть каким угодно, поэтому при парсинге в описании сохраняются
-    все возможные данные.
-    """
-
-    id: int
-    """Уникальный идентификатор типа."""
-
-    base_type_name: str
-    """Имя базового типа, от которого образован данный тип."""
-
-    name: str
-    """Имя типа (может совпадать с базовым, если это не алиас)."""
-
-    # decoder / encoder of kbe type_spec
-    decoder: type[_T_IKBETypeDecoder]
-    """Класс декодера/энкодера для данного типа."""
-
-    # FIXED_DICT data
-    module_name: str | None = None
-    """Имя модуля для FIXED_DICT (если применимо)."""
-
-    pairs: tuple[tuple[str, _T_IKBETypeDecoder], ...] | None = None
-    """Пары (имя, тип) для FIXED_DICT (если применимо)."""
-
-    # ARRAY data
-    of: type[_T_IKBETypeDecoder] | None = None
-    """Тип элементов для ARRAY (если применимо)."""
-
-    @property
-    def is_alias(self) -> bool:
-        """Является ли тип алиасом (имя отличается от базового типа).
-
-        :return: True, если ``name`` не совпадает с ``base_type_name``.
-        """
-        return self.name != self.base_type_name
-
-    @property
-    def is_fixed_dict(self) -> bool:
-        """Является ли тип FIXED_DICT.
-
-        :return: True, если заданы ``pairs``.
-        """
-        return self.pairs is not None
-
-    @property
-    def is_array(self) -> bool:
-        """Является ли тип ARRAY.
-
-        :return: True, если задан ``of``.
-        """
-        return self.of is not None
-
-    @property
-    def type_name(self) -> str:
-        """Вернуть имя типа, пригодное для использования в сгенерированном коде.
-
-        Если имя не задано или начинается с подчёркивания (внутренний тип),
-        возвращается имя вида ``<base_type_name>_<id>``.
-
-        :return: Имя типа.
-        """
-        if not self.name or self.name.startswith("_"):
-            # It's an inner defined type
-            return f"{self.base_type_name}_{self.id}"
-        return self.name
 
 
 @dataclass
@@ -102,7 +28,7 @@ class PropertyDesc:
     name: str  # name of the property
     """Имя свойства."""
 
-    decoder: type[IKBETypeDecoder]  # decoder / encoder
+    decoder: type[IKBETypeDecoder[Any]]  # decoder / encoder
     """Класс декодера/энкодера свойства."""
 
     distribution_flag: DistributionFlag
@@ -132,16 +58,13 @@ class MethodDesc:
     name: str
     """Имя метода."""
 
-    decoders: list[type[IKBETypeDecoder]]
+    decoders: list[type[IKBETypeDecoder[Any]]]
     """Список декодеров/энкодеров аргументов метода."""
 
 
 @dataclass
 class EntityDesc:
-    """Описание сущности, полученное при кодогенерации.
-
-    Содержит свойства и методы, разбитые по областям (client/base/cell).
-    """
+    """Описание методов и полей сущности и как их декодировать."""
 
     name: str
     """Имя сущности."""
