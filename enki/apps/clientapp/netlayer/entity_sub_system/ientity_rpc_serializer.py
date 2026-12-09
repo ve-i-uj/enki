@@ -13,13 +13,28 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+__all__ = [
+    "EntityBaseRPCSerializer",
+    "EntityCellRPCSerializer",
+    "EntityComponentBaseRPCSerializer",
+    "EntityComponentCellRPCSerializer",
+    "EntityComponentName",
+    "EntityTypeId",
+    "IEntityComponentRPCSerializer",
+    "IEntityRPCSerializer",
+    "IRPCSerializer",
+]
+
 # Этот id задаётся по порядковому номеру entities.xml
 EntityTypeId: TypeAlias = int
 EntityComponentName: TypeAlias = str
 
 
 class IRPCSerializer(ABC):  # noqa: B024
-    """Сериализатор для вызова удалённых методов сущности."""
+    """Сериализатор для вызова удалённых методов сущности.
+
+    Вызов удалённого метода сериализуется в KBEngine-сообщение.
+    """
 
 
 class _EntityCellBaseRPCSerializer(IRPCSerializer):

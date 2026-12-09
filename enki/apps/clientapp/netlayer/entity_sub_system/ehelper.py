@@ -4,11 +4,8 @@ from __future__ import annotations
 
 import collections
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
-from enki.apps.clientapp.entity_sub_system.ientity_serializer import (
-    IEntityRPCSerializer,
-)
 from enki.misc import devonly
 from enki.novalue import NoValue
 
@@ -18,11 +15,13 @@ if TYPE_CHECKING:
     from enki.kbeentity.entity_descr import EntityDesc
     from enki.msg.message import Message
 
-    from .ientity_serializer import (
-        IEntityRPCSerializer,
-    )
+    from .ientity_rpc_serializer import IEntityRPCSerializer
 
 logger = logging.getLogger(__name__)
+
+__all__ = [
+    "EntityHelper",
+]
 
 
 class _EnityIdByAliasId:
@@ -66,7 +65,7 @@ class _EnityIdByAliasId:
         :param entity_id: Идентификатор удаляемой сущности.
         """
         if entity_id not in self._initialized_entity_ids:
-            logger.warning(f'[{self}] There is no entity id "{entity_id}"')
+            logger.warning('There is no entity id "%s"', entity_id)
             return
         self._initialized_entity_ids.remove(entity_id)
 
@@ -91,22 +90,24 @@ class EntityHelper:
     def __init__(
         self,
         entity_desc_by_uid: dict[int, EntityDesc],
-        entity_serializer_by_uid: dict[int, type[IEntityRPCSerializer]],
+        entity_rpc_serializer: dict[str, type[IEntityRPCSerializer]],
         kbenginexml: default_kbenginexml.root,
     ) -> None:
         """Инициализировать помощник.
 
         :param entity_desc_by_uid: Описания сущностей по их uid.
-        :param entity_serializer_by_uid: Сериализаторы сущностей по uid.
+        :param entity_rpc_serializer: Сериализаторы rpc сущностей по uid.
         :param kbenginexml: Конфигурация KBEngine (xml), полученная при генерации.
         """
         self._entity_desc_by_uid: dict[int, EntityDesc] = entity_desc_by_uid
         self._entity_desc_by_name: dict[str, EntityDesc] = {
             d.name: d for d in entity_desc_by_uid.values()
         }
-        self._entity_serializer_by_uid: dict[int, type[IEntityRPCSerializer]] = (
-            entity_serializer_by_uid
+
+        self._entity_rpc_serializer: dict[str, type[IEntityRPCSerializer]] = (
+            entity_rpc_serializer
         )
+
         self._entity_id_by_alias_id: _EnityIdByAliasId = _EnityIdByAliasId()
 
         self._pending_msgs_by_entity_id: dict[int, list[Message]] = (
@@ -118,6 +119,14 @@ class EntityHelper:
         self._player_id: int = NoValue.NO_ENTITY_ID
 
         self._kbenginexml: root = kbenginexml
+
+    def get_rpc_serializer(self, entity_type_name: str) -> type[IEntityRPCSerializer]:
+        """Вернуть класс сериализатора RPC для типа сущности.
+
+        :param entity_type_name: Имя типа (класса) сущности.
+        :return: Класс сериализатора RPC сущности.
+        """
+        return self._entity_rpc_serializer[entity_type_name]
 
     def get_entity_descr_by_eid(self, entity_id: int) -> EntityDesc:
         """Вернуть описание сущности по её id.
@@ -198,7 +207,7 @@ class EntityHelper:
         :param entity_cls_name: Имя класса (типа) сущности.
         :param is_player: Является ли сущность игроком (прокси-сущностью).
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         if is_player:
             self.set_player_id(entity_id)
         if not self.is_player(entity_id) and self.can_use_alias_for_ent_id():
@@ -222,7 +231,7 @@ class EntityHelper:
 
         :param entity_id: Идентификатор уничтоженной сущности.
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         del self._cls_name_by_entity_id[entity_id]
 
     def get_player_id(self) -> int:
@@ -260,5 +269,6 @@ class EntityHelper:
             and len(self._entity_desc_by_uid) <= 255
         )
 
+    @override
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
