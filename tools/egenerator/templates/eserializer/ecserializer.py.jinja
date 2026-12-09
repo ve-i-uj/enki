@@ -28,7 +28,7 @@ class _{{ entity_spec.name }}Component{{ component_name }}RPCSerializer(EntityCo
     {%- for md in methods %}
 
     def {{ md.name }}({{ build_method_args(md) }}) -> Message:
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         io_obj = io.BytesIO()
         io_obj.write(ENTITY_ID.encode(entity_id))
         io_obj.write(UINT16.encode(self._ec_serializer.owner_attr_id))

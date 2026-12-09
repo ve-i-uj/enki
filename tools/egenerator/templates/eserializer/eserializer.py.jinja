@@ -4,19 +4,18 @@ from __future__ import annotations
 
 import io
 import logging
-from typing import Optional, ClassVar
+from typing import ClassVar, Optional, override
 
-
-from enki.misc import devonly
 from enki import msgspec
-from enki.kbetype import *
-from enki.msg.message import Message
-from enki.apps.clientapp.entity_sub_system.ientity_serializer import (
-    EntityBaseRPCSerializer, 
+from enki.apps.clientapp.netlayer.entity_sub_system.ientity_rpc_serializer import (
+    EntityBaseRPCSerializer,
     EntityCellRPCSerializer,
-    IEntityRPCSerializer, 
-    IEntityComponentRPCSerializer
+    IEntityComponentRPCSerializer,
+    IEntityRPCSerializer,
 )
+from enki.kbetype import *
+from enki.misc import devonly
+from enki.msg.message import Message
 from enki.novalue import NoValue
 {% if assets_ent_data.get(entity_spec.name) -%}
 {% for type_name in assets_ent_data.get(entity_spec.name).get_uniq_comp_types() %}
@@ -37,14 +36,14 @@ class _{{ entity_spec.name }}{{ component_name }}RPCSerializer(Entity{{ componen
     {%- for md in methods %}
 
     def {{ md.name }}({{ build_method_args(md) }}) -> Message:
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         io_obj = io.BytesIO()
-        io_obj.write(ENTITY_ID.encode(entity_id))
-        io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
-        io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16({{ md.uid }})))
+        _ = io_obj.write(ENTITY_ID.encode(entity_id))
+        _ = io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
+        _ = io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16({{ md.uid }})))
 {% if md.arg_types -%}
         {%- for t_id in md.arg_types %}
-        io_obj.write({{ get_type_name(t_id) }}.encode({{ get_type_name(t_id).lower() }}_{{ loop.index0 }}))
+        _ = io_obj.write({{ get_type_name(t_id) }}.encode({{ get_type_name(t_id).lower() }}_{{ loop.index0 }}))
         {%- endfor %}
 {% endif %}
         msg = Message.create(
@@ -68,8 +67,8 @@ class {{ entity_spec.name }}RPCSerializer(IEntityRPCSerializer):
 
     def __init__(self) -> None:
         super().__init__()
-        self._cell = _{{ entity_spec.name }}CellRPCSerializer()
-        self._base = _{{ entity_spec.name }}BaseRPCSerializer()
+        self._cell: _{{ entity_spec.name }}CellRPCSerializer = _{{ entity_spec.name }}CellRPCSerializer()
+        self._base: _{{ entity_spec.name }}BaseRPCSerializer = _{{ entity_spec.name }}BaseRPCSerializer()
 {% for prop in entity_spec.properties -%}
         {% if prop.name in ec_type_by_name %}
         self._{{ prop.name }} = {{ ec_type_by_name[prop.name] }}ComponentRPCSerializer(owner_attr_id=KBEUInt16({{ prop.uid }}))
@@ -82,14 +81,17 @@ class {{ entity_spec.name }}RPCSerializer(IEntityRPCSerializer):
             {%- endfor %}
         }
 
+    @override
     def get_component_by_name(self, name: str) -> IEntityComponentRPCSerializer:
         return self._components[name]
 
     @property
+    @override
     def cell(self) -> _{{ entity_spec.name }}CellRPCSerializer:
         return self._cell
 
     @property
+    @override
     def base(self) -> _{{ entity_spec.name }}BaseRPCSerializer:
         return self._base
 

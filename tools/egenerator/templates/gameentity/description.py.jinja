@@ -8,7 +8,7 @@ from . import deftype
 DESC_BY_UID = {
     {%- for entity_spec in entities %}
     {{ entity_spec.uid }}: EntityDesc(
-        name='{{ entity_spec.name }}',
+        name="{{ entity_spec.name }}",
         uid={{ entity_spec.uid }},
         property_desc_by_id={
             {%- for prop in entity_spec.properties %}
@@ -18,7 +18,7 @@ DESC_BY_UID = {
                 decoder=deftype.{{ get_type_name(prop.typesxml_id) }},
                 distribution_flag=kbeenum.{{ kbeenum.DistributionFlag(prop.ed_flag) }},
                 alias_id={{ prop.alias_id }},
-                component_type_name='{{ ec_types_by_ename.get(entity_spec.name, {}).get(prop.name, '') }}'
+                component_type_name="{{ ec_types_by_ename.get(entity_spec.name, {}).get(prop.name, "") }}"
             ),
             {%- endfor %}
         },
@@ -27,7 +27,7 @@ DESC_BY_UID = {
             {{ md.alias_id if md.alias_id != -1 else md.uid }}: MethodDesc(
                 uid={{ md.uid }},
                 alias_id={{ md.alias_id }},
-                name='{{ md.name }}',
+                name="{{ md.name }}",
                 decoders=[
                     {%- for i in md.arg_types %}
                     deftype.{{ get_type_name(i) }},
@@ -41,7 +41,7 @@ DESC_BY_UID = {
             {{ md.alias_id if md.alias_id != -1 else md.uid }}: MethodDesc(
                 uid={{ md.uid }},
                 alias_id={{ md.alias_id }},
-                name='{{ md.name }}',
+                name="{{ md.name }}",
                 decoders=[
                     {%- for i in md.arg_types %}
                     deftype.{{ get_type_name(i) }},
@@ -55,7 +55,7 @@ DESC_BY_UID = {
             {{ md.alias_id if md.alias_id != -1 else md.uid }}: MethodDesc(
                 uid={{ md.uid }},
                 alias_id={{ md.alias_id }},
-                name='{{ md.name }}',
+                name="{{ md.name }}",
                 decoders=[
                     {%- for i in md.arg_types %}
                     deftype.{{ get_type_name(i) }},
@@ -68,4 +68,4 @@ DESC_BY_UID = {
     {%- endfor %}
 }
 
-__all__ = ['DESC_BY_UID']
+__all__ = ["DESC_BY_UID"]

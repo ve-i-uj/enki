@@ -27,7 +27,7 @@ class _{{ entity_spec.name }}{{ component_name }}RemoteCall(ClientEntityComponen
     {%- for md in methods %}
 
     def {{ md.name }}({{ build_method_args(md, False) }}):
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._e_component.owner.__call_component_remote_method__(
             KBEComponentEnum.{{ component_name.upper() }},
             self._e_component.owner_attr_id,
