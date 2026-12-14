@@ -42,7 +42,6 @@ class TestKBEngine:
     def test_login_manual_init(
         self,
         loginapp_fixture: LoginappMock,
-        baseapp_fixture: BaseappMock,
     ):
         """Должен придти ответ об успешном подключении (инициализация игры ручная).
 
@@ -138,8 +137,8 @@ class TestKBEngine:
     @pytest.mark.timeout(150)
     def test_login(
         self,
-        loginapp_fixture: LoginappMock,
-        baseapp_fixture: BaseappMock,
+        started_clientapp,
+        loginapp_fixture,
     ):
         """Должен придти ответ об успешном подключении.
 
@@ -148,23 +147,6 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
         KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
 
@@ -191,6 +173,7 @@ class TestKBEngine:
     @pytest.mark.timeout(15)
     def test_createAccount(  # noqa: N802
         self,
+        started_clientapp,
         loginapp_fixture: LoginappMock,
     ):
         """При создании аккаунта должен прийти ответ в игровой трэд.
@@ -200,23 +183,6 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         game_layer = clientapp.app_manager._app_manager._th_game_layer
         assert game_layer is not None
 
@@ -251,8 +217,8 @@ class TestKBEngine:
     @pytest.mark.timeout(15)
     def test_reloginBaseapp(  # noqa: N802
         self,
+        started_clientapp,
         loginapp_fixture: LoginappMock,
-        baseapp_fixture: BaseappMock,
     ):
         """При релогине на Baseapp должен прийти ответ в игровой трэд.
 
@@ -261,23 +227,6 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         game_layer = clientapp.app_manager._app_manager._th_game_layer
         assert game_layer is not None
 
@@ -333,27 +282,10 @@ class TestKBEngine:
     @pytest.mark.timeout(15)
     def test_player(
         self,
+        started_clientapp,
         loginapp_fixture: LoginappMock,
-        baseapp_fixture: BaseappMock,
     ):
         """Проверить, что возвращается плеер."""
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         assert KBEngine.player() is None
 
         loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
@@ -377,6 +309,7 @@ class TestKBEngine:
     @pytest.mark.timeout(15)
     def test_resetPassword(  # noqa: N802
         self,
+        started_clientapp,
         loginapp_fixture: LoginappMock,
     ):
         """При запросе сброса пароля должен прийти ответ в игровой трэд.
@@ -386,23 +319,6 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         game_layer = clientapp.app_manager._app_manager._th_game_layer
         assert game_layer is not None
 
@@ -436,27 +352,10 @@ class TestKBEngine:
     @pytest.mark.timeout(15)
     def test_findEntity(
         self,
+        started_clientapp,
         loginapp_fixture: LoginappMock,
-        baseapp_fixture: BaseappMock,
     ):
         """Проверить поиск сущности."""
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         assert len(KBEngine.entities) == 0
 
         loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
@@ -478,8 +377,8 @@ class TestKBEngine:
     @pytest.mark.timeout(15)
     def test_bindAccountEmail(  # noqa: N802
         self,
+        started_clientapp,
         loginapp_fixture: LoginappMock,
-        baseapp_fixture: BaseappMock,
     ):
         """При привязке email ответ должен прийти в игровой трэд.
 
@@ -488,23 +387,6 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         game_layer = clientapp.app_manager._app_manager._th_game_layer
         assert game_layer is not None
 
@@ -553,27 +435,10 @@ class TestKBEngine:
     @pytest.mark.timeout(15)
     def test_bindAccountEmail_without_login(  # noqa: N802
         self,
+        started_clientapp,
         loginapp_fixture: LoginappMock,
-        baseapp_fixture: BaseappMock,
     ):
         """Без логина KBEngine.bindAccountEmail падает на assert."""
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         game_layer = clientapp.app_manager._app_manager._th_game_layer
         assert game_layer is not None
 
@@ -605,8 +470,8 @@ class TestKBEngine:
     @pytest.mark.timeout(15)
     def test_setNewPassword(  # noqa: N802
         self,
+        started_clientapp,
         loginapp_fixture: LoginappMock,
-        baseapp_fixture: BaseappMock,
     ):
         """При смене пароля ответ должен прийти в игровой трэд.
 
@@ -620,23 +485,6 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         game_layer = clientapp.app_manager._app_manager._th_game_layer
         assert game_layer is not None
 
@@ -687,27 +535,10 @@ class TestKBEngine:
     @pytest.mark.timeout(15)
     def test_setNewPassword_without_login(  # noqa: N802
         self,
+        started_clientapp,
         loginapp_fixture: LoginappMock,
-        baseapp_fixture: BaseappMock,
     ):
         """Без логина KBEngine.newPassword падает на assert (как в API)."""
-        clientapp.start(
-            loginapp_addr=loginapp_fixture.tcp_addr,
-            client_component_type=ComponentType.CLIENT,
-            client_type=ClientType.LINUX,
-            wait_response_seconds=20,
-            server_tick_period=28,
-            entity_descriptions=description.DESC_BY_UID,
-            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml_root=kbenginexml.root(),
-        )
-        end_time = time.time() + 10
-        while time.time() < end_time:
-            _ = clientapp.sync_layers()
-
-            if clientapp.get_is_connected():
-                break
-
         game_layer = clientapp.app_manager._app_manager._th_game_layer
         assert game_layer is not None
 

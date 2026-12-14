@@ -147,7 +147,7 @@ class ThreadedNetLayer(INetLayer):
                 entity_rpc_serializer.cell, method_name
             )
 
-        msg = method(entity_id, *args)
+        method(entity_id, *args)
         raise NotImplementedError
 
     """Сделать удалённый вызов компонентета."""
@@ -218,7 +218,7 @@ class ThreadedNetLayer(INetLayer):
             method: Callable = getattr(comp_serializer.base, method_name)
         else:
             method: Callable = getattr(comp_serializer.cell, method_name)
-        msg: Message = method(entity_id, *args)
+        method(entity_id, *args)
 
         raise NotImplementedError
 
