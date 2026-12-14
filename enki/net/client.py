@@ -267,7 +267,7 @@ class _UDPClientProtocol(DatagramProtocol):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}({self._addr})"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class UDPClient(IClientDataReceiver, IClientDataSender, IClosable):
@@ -366,11 +366,9 @@ class UDPClient(IClientDataReceiver, IClientDataSender, IClosable):
             self._transport.close()
 
     def __str__(self) -> str:
-        return (
-            f"{self.__class__.__name__}({self._addr}, broadcast={self._broadcast})"
-        )
+        return f"{self.__class__.__name__}({self._addr}, broadcast={self._broadcast})"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class ResponseAwaitableClientMixin(IResponseAwaitable, IClientDataReceiver):

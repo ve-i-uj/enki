@@ -108,4 +108,4 @@ class Message:
         cls_name = self.__class__.__name__
         return f"{cls_name}(id={self.id}, name={self.name})"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]

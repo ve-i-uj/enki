@@ -9,19 +9,12 @@ from __future__ import annotations
 import asyncio
 import logging
 from asyncio import CancelledError, Event, Future, Task
-from asyncio.locks import Event
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
 from typing import TYPE_CHECKING, Literal, TypeAlias, override
 
 from enki import msgspec, settings
-from enki.apps.clientapp.clients.msg_waiting_storage import (
-    WAIT_FOREVER,
-    WaitingRespMsgData,
-    WaitingRespMsgStorage,
-    WaitingRespTimeout,
-)
 from enki.kbeenum import ComponentType, ServerError
 from enki.kbetype import (
     KBEBlob,
@@ -51,11 +44,49 @@ from enki.msg_parser.client_msg_parser import (
 )
 from enki.settings import SECOND
 
+from .msg_waiting_storage import (
+    WAIT_FOREVER,
+    WaitingRespMsgData,
+    WaitingRespMsgStorage,
+    WaitingRespTimeout,
+)
+
 if TYPE_CHECKING:
     from enki.msg.msg_descr import MsgId
     from enki.net.addr import Addr
 
 logger = logging.getLogger(__name__)
+
+__all__ = [
+    "NO_ENTITY_ID",
+    "NO_RND_UUID",
+    "BaseappClient",
+    "BaseappConnectionError",
+    "BaseappHelloResult",
+    "BaseappImportClientEntityDefResult",
+    "BaseappImportClientEntityDefResultData",
+    "BaseappIsNotStartedError",
+    "BaseappIsStoppingError",
+    "BaseappLoginBaseappResult",
+    "BaseappLogoutResult",
+    "BaseappLogoutResultData",
+    "BaseappNoConnectionError",
+    "BaseappNoResponseError",
+    "BaseappNotLoggedInError",
+    "BaseappReloginResult",
+    "BaseappReloginResultData",
+    "BaseappReqAccountBindEmailResult",
+    "BaseappReqAccountBindEmailResultData",
+    "BaseappReqAccountNewPasswordResult",
+    "BaseappReqAccountNewPasswordResultData",
+    "BaseappResultData",
+    "BaseappResultDataEnum",
+    "BaseappSendEntityRPCMsgResult",
+    "EntityIDType",
+    "OnClientActiveTickResult",
+    "OnClientActiveTickResultData",
+    "RndUuidType",
+]
 
 
 EntityIDType: TypeAlias = int
@@ -113,7 +144,7 @@ class BaseappIsStoppingError(Exception):
 
 
 class BaseappNoConnectionError(Exception):
-    """Исключение, когда клиент не подключен к Baseapp."""
+    """Исключение, когда клиент не подключён к Baseapp."""
 
 
 class BaseappNotLoggedInError(Exception):
@@ -308,7 +339,8 @@ class BaseappImportClientEntityDefResultData:
     """Данные результата импорта entitydef клиента.
 
     Attributes:
-        entitydef_data: Сериализованные данные entitydef (UINT8_ARRAY).
+        types: Список разобранных описаний типов.
+        entities: Список разобранных описаний сущностей.
 
     """
 
@@ -332,24 +364,40 @@ class BaseappImportClientEntityDefResult(Result):
     text: str = ""
 
 
+@dataclass(frozen=True)
+class BaseappSendEntityRPCMsgResult(Result):
+    """Результат отправки RPC-сообщения сущности.
+
+    Attributes:
+        success: Флаг успешности операции.
+        result: Данные результата отправки.
+        text: Текстовое описание результата.
+
+    """
+
+    success: bool
+    result: None = None
+    text: str = ""
+
+
 class _ClientMsgReceiverStub(IClientMsgReceiver):
     """Заглушка получателя сообщений для клиентского подключения к компоненту."""
 
     @override
     def on_receive_msg(self, msg: Message) -> None:
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
     @override
     def on_end_receive_msg(self) -> None:
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
     @override
     def on_end_receive_msg_by_error(self) -> None:
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
 
 class BaseappClient(IStartable):
-    """Клиент для серверного компонента KBEngine 'Baseapp'."""
+    """Клиент для серверного компонента KBEngine "Baseapp"."""
 
     NO_ENTITY_ID: EntityIDType = NO_ENTITY_ID
     NO_RND_UUID: RndUuidType = NO_RND_UUID
@@ -371,8 +419,9 @@ class BaseappClient(IStartable):
             baseapp_addr: Адрес сервера Baseapp (IP и порт).
             client_component_type: Тип клиента (CLIENT, BOTS или TOOL).
             wait_response_seconds: Время ожидания ответа от сервера в секундах.
-            server_tick_period: Частота отправки сигнала onClientActiveTick (в секундах)
-            external_msg_receiver: Внешний получатель сообщений
+            server_tick_period: Частота отправки сигнала onClientActiveTick
+                (в секундах).
+            external_msg_receiver: Внешний получатель сообщений.
 
         """
         self._tcp_msg_client: TcpMsgClient = TcpMsgClient(
@@ -442,7 +491,7 @@ class BaseappClient(IStartable):
         start_res = await self._tcp_msg_client.start()
         if not start_res.success:
             text = f'Baseapp is not reachable. Reason: "{start_res.text}")'
-            logger.debug("[%s] %s", self, text)
+            logger.debug("%s: %s", self, text)
 
             return Result(success=False, result=None, text=text)
 
@@ -451,7 +500,7 @@ class BaseappClient(IStartable):
             self._send_periodical_tick(self._wait_response_seconds)
         )
 
-        logger.info("[%s] Connected to Baseapp (%s)", self, self._tcp_msg_client)
+        logger.info("Connected to Baseapp (%s)", self._tcp_msg_client)
 
         return Result(success=True, result=None)
 
@@ -461,7 +510,7 @@ class BaseappClient(IStartable):
         Закрывает TCP-соединение и отменяет все ожидающие запросы.
         """
         if self._stopping:
-            logger.info("[%s] The client is already stopping", self)
+            logger.info("The client is already stopping")
             return
         self._stopping = True
         # После этого завершится цикл в _start_receiving_msgs. Но нужно ещё вывести
@@ -490,28 +539,28 @@ class BaseappClient(IStartable):
         """
         if not self._tcp_msg_client.is_started:
             text = "There is no connection to Baseapp"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             raise BaseappIsNotStartedError(text)
 
     @property
     def _is_connected(self) -> bool:
-        """Флаг: подключен ли клиент в Baseapp.
+        """Флаг: подключён ли клиент к Baseapp.
 
-        Клиент считается подключенным, если запущена фоновая задача
+        Клиент считается подключённым, если запущена фоновая задача
         получения сообщений и не инициирована остановка.
         """
         return self._receiving_msgs_task is not None and not self._stopping
 
     def _check_client_is_connected(self) -> None:
-        """Проверить, что клиент авторизован в Baseapp.
+        """Проверить, что клиент подключён к Baseapp.
 
         Raises:
-            BaseappNoConnectionError: Если нет подключения
+            BaseappNoConnectionError: Если нет подключения.
 
         """
         if not self._is_connected:
-            text = "There is no login to Baseapp"
-            logger.warning("[%s] %s", self, text)
+            text = "There is no connection to Baseapp"
+            logger.warning("%s", text)
             raise BaseappNoConnectionError(text)
 
     @property
@@ -538,7 +587,7 @@ class BaseappClient(IStartable):
         """
         if not self._is_logged_in:
             text = "There is no login to Baseapp"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             raise BaseappNotLoggedInError(text)
 
     async def _send_msg(
@@ -585,10 +634,10 @@ class BaseappClient(IStartable):
                 )
 
             err_text = (
-                f"[{self}] The message is not sent (client = '{self._tcp_msg_client}', "
+                f"The message is not sent (client = '{self._tcp_msg_client}', "
                 f"msg = '{msg}')"
             )
-            logger.warning(err_text)
+            logger.warning("%s", err_text)
             raise BaseappConnectionError(err_text)
 
         if resp_wait_obj is not None:
@@ -602,10 +651,10 @@ class BaseappClient(IStartable):
                     resp_wait_obj.resp_msgs[0]
                 )
                 err_text = (
-                    f"[{self}] There is no response. Waiting stopped by timeout "
+                    f"There is no response. Waiting stopped by timeout "
                     f"(client = '{self._tcp_msg_client}', msg = '{msg}')"
                 )
-                logger.warning(err_text)
+                logger.warning("%s", err_text)
                 raise BaseappNoResponseError(err_text) from err
 
             except CancelledError as err:
@@ -626,7 +675,7 @@ class BaseappClient(IStartable):
 
         async def receive_msgs() -> None:
             if not self._tcp_msg_client.is_started:
-                logger.warning("[%s] There is not started Baseapp client", self)
+                logger.warning("There is not started Baseapp client")
                 return
 
             async for msg in self._tcp_msg_client.wait_and_iterate_resp_msgs(
@@ -634,7 +683,7 @@ class BaseappClient(IStartable):
             ):
                 self._handle_msg(msg)
 
-            logger.debug("[%s] Receiving messgaes is stopped", self)
+            logger.debug("Receiving messages is stopped")
 
         self._receiving_msgs_task = asyncio.create_task(receive_msgs())
 
@@ -645,7 +694,7 @@ class BaseappClient(IStartable):
             msg: Полученное сообщение.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         if self._waiting_resp_storage.is_waiting_for(msg.id):
             waiting_resp_obj = self._waiting_resp_storage.pop_waiting_obj(msg.id)
             assert waiting_resp_obj is not None
@@ -667,7 +716,7 @@ class BaseappClient(IStartable):
             wait_timeout: Таймаут ожидания ответа на tick (в секундах).
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         # Пока можно получать ответные сообщения
         while not self._stopping:
             try:
@@ -678,12 +727,11 @@ class BaseappClient(IStartable):
                 BaseappConnectionError,
                 BaseappNoResponseError,
             ) as err:
-                # Не получилось отправить сообщение о том, что клиент живой.
+                # Не получилось отправить сообщение о том, что клиент жив.
                 # Предупреждение в лог и ждём, когда кикнут или будет понятно,
                 # что проблемы с сетью. Сами ничего не делаем.
                 logger.warning(
-                    "[%s] Server tick is not sent. Last tick '%s' (err = %s)",
-                    self,
+                    "Server tick is not sent. Last tick '%s' (err = %s)",
                     (
                         self._server_tick_last_dt
                         if self._server_tick_last_dt is not None
@@ -707,10 +755,10 @@ class BaseappClient(IStartable):
 
         Вызывается при разрыве соединения или остановке клиента.
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         if not self._stopping:
             # Это разрыв соединения
-            logger.warning("[%s] The connection is lost", self)
+            logger.warning("The connection is lost")
             self.stop()
 
         self._external_msg_receiver.on_end_receive_msg()
@@ -729,14 +777,14 @@ class BaseappClient(IStartable):
             wait_seconds: Таймаут ожидания ответа в секундах (по умолчанию 5).
 
         Returns:
-            BaseappLoginResult: результат авторизации.
+            BaseappLoginBaseappResult: Результат авторизации.
 
         Raises:
             BaseappConnectionError: Если не удалось отправить сообщение.
             BaseappNoResponseError: Если не получен ответ в течение таймаута.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         # После удачного логина посыпятся сообщения на синхронизацию состояния
         # Client::onUpdatePropertys и Client::onCreatedProxies . При удаче
@@ -767,7 +815,7 @@ class BaseappClient(IStartable):
             assert onLoginBaseappFailed_res.result is not None
             onLoginBaseappFailed_pd = onLoginBaseappFailed_res.result  # noqa: N806
             err_text = (
-                f"Login Falied (reason = '{onLoginBaseappFailed_pd.ret_code.name}')"
+                f"Login failed (reason = '{onLoginBaseappFailed_pd.ret_code.name}')"
             )
 
             logger.info("%s", err_text)
@@ -790,10 +838,16 @@ class BaseappClient(IStartable):
         encrypted_key: bytes,
         wait_seconds: int = 5 * SECOND,
     ) -> BaseappHelloResult:
-        """Проверяет версии.
+        """Проверить версии KBEngine и ассетов (Baseapp::hello).
+
+        Args:
+            kbe_version: Версия KBEngine, ожидаемая плагином.
+            assets_version: Версия ассетов, ожидаемая плагином.
+            encrypted_key: Зашифрованный ключ для аутентификации.
+            wait_seconds: Таймаут ожидания ответа в секундах (по умолчанию 5).
 
         Returns:
-            bool: True если сервер доступен, иначе False.
+            BaseappHelloResult: Результат проверки версий.
 
         """
         msg = Message.create(
@@ -830,7 +884,7 @@ class BaseappClient(IStartable):
                 f'Plugin designed for KBEngine version "{plugin_kbe_version}". '
                 f'But actual KBEngine version is "{server_kbe_version}"'
             )
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             return BaseappHelloResult(
                 success=False,
                 result=BaseappResultData(
@@ -904,7 +958,7 @@ class BaseappClient(IStartable):
             wait_seconds: Таймаут ожидания ответа в секундах (по умолчанию 5).
 
         Returns:
-            BaseappReqAccountNewPasswordResult: результат операции:
+            BaseappReqAccountNewPasswordResult: Результат операции:
                 success=True — сервер подтвердил смену пароля (ret_code
                 в result имеет значение ServerError.SUCCESS);
                 success=False — сервер отказал, код возврата в result.ret_code.
@@ -922,7 +976,7 @@ class BaseappClient(IStartable):
                 ожидания ответа.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         self._check_client_is_connected()
         self._check_is_logged_in()
@@ -949,14 +1003,14 @@ class BaseappClient(IStartable):
 
         if pd.ret_code != ServerError.SUCCESS:
             err_text = str(pd.ret_code)
-            logger.info("[%s] Account password change failed: %s", self, err_text)
+            logger.info("Account password change failed: %s", err_text)
             return BaseappReqAccountNewPasswordResult(
                 success=False,
                 result=BaseappReqAccountNewPasswordResultData(ret_code=pd.ret_code),
                 text=err_text,
             )
 
-        logger.info("[%s] Account password change succeeded", self)
+        logger.info("Account password change succeeded")
         return BaseappReqAccountNewPasswordResult(
             success=True,
             result=BaseappReqAccountNewPasswordResultData(ret_code=pd.ret_code),
@@ -978,7 +1032,7 @@ class BaseappClient(IStartable):
             entity_id: ID сущности аккаунта.
 
         Returns:
-            BaseappLogoutResult: результат операции:
+            BaseappLogoutResult: Результат операции:
                 success=True — сообщение отправлено (result.sent == True);
                 success=False — отправка не удалась
                 (в text — причина, result.sent == False).
@@ -991,7 +1045,7 @@ class BaseappClient(IStartable):
                 отправки сообщения.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         msg = Message.create(
             msgspec.baseapp.logoutBaseapp,
@@ -1004,7 +1058,7 @@ class BaseappClient(IStartable):
         # Ответа сервера не ждём — _send_msg только отправит сообщение.
         _msg = await self._send_msg(msg)
 
-        logger.info("[%s] Logout successful", self)
+        logger.info("Logout successful")
         return BaseappLogoutResult(
             success=True,
             result=BaseappLogoutResultData(sent=True),
@@ -1038,8 +1092,8 @@ class BaseappClient(IStartable):
             wait_seconds: Таймаут ожидания ответа в секундах (по умолчанию 5).
 
         Returns:
-            BaseappReloginResult: результат операции:
-                success=True  — сервер подтвердил релогин; в result.ret_code
+            BaseappReloginResult: Результат операции:
+                success=True — сервер подтвердил релогин; в result.ret_code
                     лежит ServerError.SUCCESS, в result.rnd_uuid — новый
                     ключ сессии;
                 success=False — сервер отказал; в result.ret_code — код
@@ -1055,7 +1109,7 @@ class BaseappClient(IStartable):
                 ожидания ответа.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         self._check_client_is_connected()
 
@@ -1086,7 +1140,7 @@ class BaseappClient(IStartable):
             assert onReloginBaseappFailed_res.result is not None
             ret_code = onReloginBaseappFailed_res.result.ret_code
             err_text = f"Failed to relogin (ret_code = {ret_code})"
-            logger.warning("[%s] %s", self, err_text)
+            logger.warning("%s", err_text)
             return BaseappReloginResult(
                 success=False,
                 result=BaseappReloginResultData(ret_code=ret_code),
@@ -1097,7 +1151,7 @@ class BaseappClient(IStartable):
         res = OnReloginBaseappSuccessfullyMsgParser().parse(resp_msg)
         assert res.result is not None
 
-        logger.info("[%s] Relogin succeeded for account '%s'", self, account_name)
+        logger.info("Relogin succeeded for account '%s'", account_name)
         return BaseappReloginResult(
             success=True,
             result=BaseappReloginResultData(
@@ -1126,7 +1180,7 @@ class BaseappClient(IStartable):
             wait_seconds: Таймаут ожидания ответа в секундах (по умолчанию 5).
 
         Returns:
-            BaseappReqAccountBindEmailResult: результат операции:
+            BaseappReqAccountBindEmailResult: Результат операции:
                 success=True — сервер подтвердил привязку email (ret_code
                 в result имеет значение ServerError.SUCCESS);
                 success=False — сервер отказал, код возврата в result.ret_code.
@@ -1144,7 +1198,7 @@ class BaseappClient(IStartable):
                 ожидания ответа.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         self._check_client_is_connected()
         self._check_is_logged_in()
@@ -1171,14 +1225,14 @@ class BaseappClient(IStartable):
 
         if pd.ret_code != ServerError.SUCCESS:
             err_text = str(pd.ret_code)
-            logger.info("[%s] Account email binding failed: %s", self, err_text)
+            logger.info("Account email binding failed: %s", err_text)
             return BaseappReqAccountBindEmailResult(
                 success=False,
                 result=BaseappReqAccountBindEmailResultData(ret_code=pd.ret_code),
                 text=err_text,
             )
 
-        logger.info("[%s] Account email binding succeeded", self)
+        logger.info("Account email binding succeeded")
         return BaseappReqAccountBindEmailResult(
             success=True,
             result=BaseappReqAccountBindEmailResultData(ret_code=pd.ret_code),
@@ -1204,7 +1258,7 @@ class BaseappClient(IStartable):
             BaseappNoResponseError: Если нет ответа от сервера в течение таймаута.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         msg = Message.create(msgspec.baseapp.onClientActiveTick, ())
         msg = await self._send_msg(
             msg,
@@ -1212,7 +1266,7 @@ class BaseappClient(IStartable):
             wait_seconds=wait_seconds,
         )
 
-        logger.debug("[%s] Received Baseapp::onAppActiveTickCB response", self)
+        logger.debug("Received Baseapp::onAppActiveTickCB response")
         return OnClientActiveTickResult(
             success=True,
             result=OnClientActiveTickResultData(resp_dt=datetime.now(tz=UTC)),
@@ -1232,7 +1286,7 @@ class BaseappClient(IStartable):
             wait_seconds: Таймаут ожидания ответа в секундах (по умолчанию 5).
 
         Returns:
-            BaseappImportClientEntityDefResult: результат операции:
+            BaseappImportClientEntityDefResult: Результат операции:
                 success=True — сервер вернул данные entitydef
                 (в result.entitydef_data лежит бинарный массив UINT8_ARRAY);
                 success=False — данные не получены (в text — причина).
@@ -1245,7 +1299,7 @@ class BaseappClient(IStartable):
                 ожидания ответа.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         msg = Message.create(
             msgspec.baseapp.importClientEntityDef,
@@ -1263,7 +1317,7 @@ class BaseappClient(IStartable):
         assert res.result is not None
         pd = res.result
 
-        logger.info("[%s] Client entitydef imported successfully", self)
+        logger.info("Client entitydef imported successfully")
         return BaseappImportClientEntityDefResult(
             success=True,
             result=BaseappImportClientEntityDefResultData(
@@ -1275,4 +1329,41 @@ class BaseappClient(IStartable):
         """Строковое представление клиента Baseapp."""
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
+
+    async def send_entity_rpc_msg(
+        self,
+        msg: Message,
+    ) -> BaseappSendEntityRPCMsgResult:
+        """Отправить готовое RPC-сообщение сущности.
+
+        Args:
+            msg: Готовое сообщение Baseapp::onRemoteCallCellMethodFromClient
+                или Baseapp::onRemoteMethodCall.
+
+        Returns:
+            BaseappSendEntityRPCMsgResult: Результат отправки.
+
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        assert msg.id in (
+            msgspec.baseapp.onRemoteCallCellMethodFromClient.id,
+            msgspec.baseapp.onRemoteMethodCall.id,
+        )
+
+        try:
+            # Ответа сервера не ждём — _send_msg только отправит сообщение.
+            _ = await self._send_msg(msg)
+        except (
+            BaseappIsNotStartedError,
+            BaseappConnectionError,
+            BaseappNoResponseError,
+            BaseappIsStoppingError,
+        ) as err:
+            err_text = f"Failed to send entity RPC message (msg = '{msg}'): {err}"
+            logger.warning("%s", err_text)
+            return BaseappSendEntityRPCMsgResult(success=False, text=err_text)
+
+        logger.info("Entity RPC message sent (msg = '%s')", msg)
+        return BaseappSendEntityRPCMsgResult(success=True)

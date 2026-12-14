@@ -2,7 +2,7 @@
 
 from typing import Type
 
-from enki.apps.clientapp.gameentity import ClientGameEntity
+from enki.apps.clientapp.gamelayer.gameentity import ClientGameEntity
 
 from .Account import AccountBase
 from .Avatar import AvatarBase

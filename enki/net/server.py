@@ -95,7 +95,7 @@ class _UDPServerProtocol(DatagramProtocol):
             f"data_receiver={self._data_receiver.__class__.__name__})"
         )
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class UDPBackChannel(IBackChannel):
@@ -257,7 +257,7 @@ class UDPServer(
     def __str__(self) -> str:
         return f"{self.__class__.__name__}({self._addr})"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class TCPBackChannel(IBackChannel):

@@ -8,12 +8,12 @@ from datetime import datetime
 import pytest
 
 from enki import settings
-from enki.apps.clientapp.clients.loginapp_client import (
+from enki.apps.clientapp.netlayer.clients.loginapp_client import (
     ImportClientSDKResultData,
+    ImportServerErrorsDescrServerErrorInfo,
     LoginappClient,
     LoginappIsNotStartedError,
     LoginappNoResponseError,
-    ServerErrorInfo,
 )
 from enki.kbeenum import ClientType, ComponentType, ServerError
 from enki.settings import SECOND
@@ -171,7 +171,7 @@ class TestLoginappClientHello:
                 client = loginapp_client_fixture
             else:
                 # Для других типов создаем отдельного клиента
-                from enki.apps.clientapp.clients.loginapp_client import (
+                from enki.apps.clientapp.netlayer.clients.loginapp_client import (
                     LoginappClient,
                 )
 
@@ -333,7 +333,7 @@ class TestLoginappClientLogin:
         assert isinstance(result.result.ret_code, ServerError)
         assert result.result.baseapp_tcp_addr is None
         assert result.result.baseapp_udp_addr is None
-        assert "Login Falied" in result.text
+        assert "Login failed" in result.text
         assert result.result.ret_code.name in result.text
 
     @pytest.mark.timeout(7)
@@ -836,7 +836,7 @@ class TestLoginappClientReqAccountResetPassword:
         self, loginapp_fixture: LoginappMock
     ) -> None:
         """Тест reqAccountResetPassword с разными типами клиентов."""
-        from enki.apps.clientapp.clients.loginapp_client import LoginappClient
+        from enki.apps.clientapp.netlayer.clients.loginapp_client import LoginappClient
 
         client_types = [
             ComponentType.CLIENT,
@@ -1038,7 +1038,9 @@ class TestLoginappClientImportServerErrorsDescr:
         assert result.result is not None
 
         assert len(result.result.server_error_infos) > 0
-        assert isinstance(result.result.server_error_infos[0], ServerErrorInfo)
+        assert isinstance(
+            result.result.server_error_infos[0], ImportServerErrorsDescrServerErrorInfo
+        )
 
     @pytest.mark.timeout(7)
     async def test_with_custom_timeout(
@@ -1056,7 +1058,9 @@ class TestLoginappClientImportServerErrorsDescr:
         assert result.result is not None
 
         assert len(result.result.server_error_infos) > 0
-        assert isinstance(result.result.server_error_infos[0], ServerErrorInfo)
+        assert isinstance(
+            result.result.server_error_infos[0], ImportServerErrorsDescrServerErrorInfo
+        )
 
     @pytest.mark.timeout(7)
     async def test_client_not_started(

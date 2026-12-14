@@ -9,7 +9,7 @@ from asyncio import Future
 from typing import TYPE_CHECKING, Generic, TypeVar
 
 from enki import msgspec
-from enki.apps.clientapp.clients.baseapp_client import (
+from enki.apps.clientapp.netlayer.clients.baseapp_client import (
     NO_ENTITY_ID,
     NO_RND_UUID,
     EntityIDType,
@@ -288,7 +288,7 @@ class _BaseappHandler(abc.ABC, Generic[_T_IMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _BaseappLoginBaseappHandler(_BaseappHandler[TCPMsgBackChannel]):
@@ -376,7 +376,7 @@ class _BaseappLoginBaseappHandler(_BaseappHandler[TCPMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _BaseappImportClientEntityDefHandler(_BaseappHandler[TCPMsgBackChannel]):
@@ -417,7 +417,7 @@ class _BaseappImportClientEntityDefHandler(_BaseappHandler[TCPMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _BaseappOnClientActiveTickHandler(_BaseappHandler[TCPMsgBackChannel]):
@@ -565,7 +565,7 @@ class _BaseappReqAccountBindEmailHandler(_BaseappHandler[TCPMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _BaseappReqAccountNewPasswordHandler(_BaseappHandler[TCPMsgBackChannel]):
@@ -615,7 +615,7 @@ class _BaseappReqAccountNewPasswordHandler(_BaseappHandler[TCPMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _BaseappLogoutBaseappHandler(_BaseappHandler[TCPMsgBackChannel]):
@@ -670,7 +670,7 @@ class _BaseappLogoutBaseappHandler(_BaseappHandler[TCPMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _BaseappReloginBaseappHandler(_BaseappHandler[TCPMsgBackChannel]):
@@ -758,4 +758,4 @@ class _BaseappReloginBaseappHandler(_BaseappHandler[TCPMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]

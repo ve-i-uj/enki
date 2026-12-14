@@ -32,8 +32,7 @@ class ParsedMsgData:
         return {
             **dataclasses.asdict(self),
             **{
-                "__" + a: getattr(self, a)
-                for a in getattr(self, "__add_to_dict__", [])
+                "__" + a: getattr(self, a) for a in getattr(self, "__add_to_dict__", [])
             },
         }
 
@@ -83,4 +82,4 @@ class IMsgParser(abc.ABC):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]

@@ -2,45 +2,107 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, override
 
+from enki.apps.clientapp.iclientapp.ikbeapi import (
+    IKBEClientEntity,
+    IKBEClientEntityComponent,
+    IKBEClientKBEngineModule,
+)
 from enki.novalue import NoValue
 
 from .gameentity import ClientGameEntity, ClientGameEntityComponent
-from .kbeapi import IKBEClientKBEngineModule
-from .layer import ilayer
 
 if TYPE_CHECKING:
-    from .layer.thlayer import GameState, ThreadedGameLayer, ThreadedNetLayer
+    from enki.apps.clientapp.iclientapp.igamestate import IGameState
+    from enki.apps.clientapp.iclientapp.ilayer import IGameLayer, INetLayer
 
 
-class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityComponent]):
+__all__ = [
+    "KBEngine",
+]
+
+
+class _KBEngine(IKBEClientKBEngineModule):
     """Реализация официального API KBEngine для клиентского приложения.
 
     Предоставляет доступ к глобальному состоянию клиента (набор сущностей,
     управляемая сущность, текущее пространство) и операциям логина.
     """
 
-    Entity: type[ClientGameEntity] = ClientGameEntity
+    Entity: type[IKBEClientEntity] = ClientGameEntity
     """Тип сущности, используемый модулем."""
 
-    EntityComponent: type[ClientGameEntityComponent] = ClientGameEntityComponent
+    EntityComponent: type[IKBEClientEntityComponent[ClientGameEntity]] = (
+        ClientGameEntityComponent
+    )
     """Тип компонента сущности, используемый модулем."""
 
-    @property
-    def _game(self) -> ThreadedGameLayer:
-        """Игровой слой (threaded-реализация)."""
-        return cast("ThreadedGameLayer", ilayer.get_game_layer())
+    def __init__(self) -> None:
+        super().__init__()
+        self._game_layer: IGameLayer | None = None
+        self._net_layer: INetLayer | None = None
+
+    def set_net_layer(self, net_layer: INetLayer) -> None:
+        """Установить сетевой слой, связанный с модулем.
+
+        Parameters
+        ----------
+        net_layer : INetLayer
+            Сетевой слой.
+
+        """
+        self._net_layer = net_layer
+
+    def _get_net_layer(self) -> INetLayer:
+        """Вернуть сетевой слой.
+
+        Returns
+        -------
+        INetLayer
+            Сетевой слой.
+
+        Raises
+        ------
+        AssertionError
+            Если сетевой слой не установлен.
+
+        """
+        assert self._net_layer
+        return self._net_layer
+
+    def set_game_layer(self, game_layer: IGameLayer) -> None:
+        """Установить игровой слой, связанный с модулем.
+
+        Parameters
+        ----------
+        game_layer : IGameLayer
+            Игровой слой.
+
+        """
+        self._game_layer = game_layer
+
+    def _get_game_layer(self) -> IGameLayer:
+        """Вернуть игровой слой.
+
+        Returns
+        -------
+        IGameLayer
+            Игровой слой.
+
+        Raises
+        ------
+        AssertionError
+            Если игровой слой не установлен.
+
+        """
+        assert self._game_layer
+        return self._game_layer
 
     @property
-    def _game_state(self) -> GameState:
+    def _game_state(self) -> IGameState:
         """Текущее состояние игрового слоя."""
-        return self._game.get_game_state()
-
-    @property
-    def _net(self) -> ThreadedNetLayer:
-        """Сетевой слой (threaded-реализация)."""
-        return cast("ThreadedNetLayer", ilayer.get_net_layer())
+        return self._get_game_layer().get_game_state()
 
     @property
     @override
@@ -57,12 +119,12 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
 
     @property
     @override
-    def entities(self) -> dict[int, ClientGameEntity]:
+    def entities(self) -> dict[int, IKBEClientEntity]:
         """Получить все сущности, известные клиенту.
 
         Returns
         -------
-        dict[int, ClientGameEntity]
+        dict[int, IKBEClientEntity]
             Словарь ``id сущности -> экземпляр сущности``.
 
         """
@@ -135,7 +197,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         None
 
         """
-        self._net.call_login(username, password)
+        self._get_net_layer().call_login(username, password)
 
     @override
     def createAccount(self, username: str, password: str) -> None:
@@ -158,7 +220,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         None
 
         """
-        self._net.call_create_account(username, password)
+        self._get_net_layer().call_create_account(username, password)
 
     @override
     def reloginBaseapp(self) -> None:
@@ -177,17 +239,17 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         None
 
         """
-        self._net.call_relogin(
-            self._game_state.get_account_name(), self._game_state.get_account_name()
+        self._get_net_layer().call_relogin(
+            self._game_state.get_account_name(), self._game_state.get_password()
         )
 
     @override
-    def player(self) -> ClientGameEntity | None:
+    def player(self) -> IKBEClientEntity | None:
         """Получить сущность, управляемую текущим клиентом.
 
         Returns
         -------
-        ClientGameEntity | None
+        IKBEClientEntity | None
             Управляемая сущность или ``None``, если она отсутствует
             (например, не выполнен вход или соединение с сервером потеряно).
 
@@ -211,7 +273,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
             Имя пользователя.
 
         """
-        self._net.call_reset_password(username)
+        self._get_net_layer().call_reset_password(username)
 
     @override
     def bindAccountEmail(self, emailaddress: str) -> None:
@@ -228,7 +290,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
             Если клиент ещё не выполнил вход (``player() is None``).
 
         """
-        self._net.call_bind_account_email(
+        self._get_net_layer().call_bind_account_email(
             self.entity_id, self._game_state.get_password(), emailaddress
         )
 
@@ -249,10 +311,12 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
             Если клиент ещё не выполнил вход (``player() is None``).
 
         """
-        self._net.call_set_new_password(self.entity_id, oldpassword, newpassword)
+        self._get_net_layer().call_set_new_password(
+            self.entity_id, oldpassword, newpassword
+        )
 
     @override
-    def findEntity(self, entityID: int) -> ClientGameEntity | None:
+    def findEntity(self, entityID: int) -> IKBEClientEntity | None:
         """Найти сущность по её id.
 
         Parameters
@@ -262,7 +326,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
 
         Returns
         -------
-        ClientGameEntity | None
+        IKBEClientEntity | None
             Найденная сущность или ``None``, если сущность не найдена.
 
         """
@@ -291,7 +355,7 @@ class _KBEngine(IKBEClientKBEngineModule[ClientGameEntity, ClientGameEntityCompo
         if self.spaceID == NoValue.NO_ID:
             return None
 
-        return self._game_state.space_data.get(self.spaceID, {}).get(key)
+        return self._game_state.get_space_data(self.spaceID, key)
 
 
 KBEngine = _KBEngine()

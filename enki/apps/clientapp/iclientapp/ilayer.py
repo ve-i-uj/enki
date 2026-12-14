@@ -1,4 +1,4 @@
-"""Класс для коммуникации между разными игровыми слоями.
+"""Интерфейсы для коммуникации между разными игровыми слоями.
 
 Инкапсулирует межтредовое взаимодействие.
 """
@@ -8,7 +8,10 @@ from __future__ import annotations
 import enum
 import logging
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import TYPE_CHECKING, Any, override
+
+if TYPE_CHECKING:
+    from enki.apps.clientapp.iclientapp.igamestate import IGameState
 
 logger = logging.getLogger(__name__)
 
@@ -79,10 +82,18 @@ class IGameLayer(_ILayer, ABC):
     фактическую работу в потоке/процессе игрового слоя.
     """
 
+    @abstractmethod
+    def get_game_state(self) -> IGameState:
+        """Получить состояние игры."""
+
     # *** Обновить свойства сущности ***
 
     @abstractmethod
-    def update_entity_properties(self, entity_id: int, properties: dict[str, Any]):
+    def update_entity_properties(
+        self,
+        entity_id: int,
+        properties: dict[str, Any],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Запросить обновление свойств сущности из сетевого слоя.
 
         :param entity_id: Идентификатор сущности.
@@ -90,7 +101,11 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def _on_update_entity_properties(self, entity_id: int, properties: dict[str, Any]):
+    def _on_update_entity_properties(
+        self,
+        entity_id: int,
+        properties: dict[str, Any],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Обработать обновление свойств сущности в игровом слое.
 
         :param entity_id: Идентификатор сущности.
@@ -101,8 +116,11 @@ class IGameLayer(_ILayer, ABC):
 
     @abstractmethod
     def update_component_properties(
-        self, entity_id: int, component_name: str, properties: dict[str, Any]
-    ):
+        self,
+        entity_id: int,
+        component_name: str,
+        properties: dict[str, Any],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Запросить обновление свойств компонента-атрибута сущности.
 
         :param entity_id: Идентификатор сущности.
@@ -112,8 +130,11 @@ class IGameLayer(_ILayer, ABC):
 
     @abstractmethod
     def _on_update_component_properties(
-        self, entity_id: int, component_name: str, properties: dict[str, Any]
-    ):
+        self,
+        entity_id: int,
+        component_name: str,
+        properties: dict[str, Any],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Обработать обновление свойств компонента в игровом слое.
 
         :param entity_id: Идентификатор сущности.
@@ -125,8 +146,11 @@ class IGameLayer(_ILayer, ABC):
 
     @abstractmethod
     def call_entity_method(
-        self, entity_id: int, method_name: str, *args: tuple[Any, ...]
-    ):
+        self,
+        entity_id: int,
+        method_name: str,
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Запросить вызов метода сущности.
 
         :param entity_id: Идентификатор сущности.
@@ -136,8 +160,11 @@ class IGameLayer(_ILayer, ABC):
 
     @abstractmethod
     def _on_call_entity_method(
-        self, entity_id: int, method_name: str, *args: tuple[Any, ...]
-    ):
+        self,
+        entity_id: int,
+        method_name: str,
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Выполнить вызов метода сущности в игровом слое.
 
         :param entity_id: Идентификатор сущности.
@@ -153,8 +180,8 @@ class IGameLayer(_ILayer, ABC):
         entity_id: int,
         component_name: str,
         method_name: str,
-        *args: tuple[Any, ...],
-    ):
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Запросить вызов метода компонента-атрибута сущности.
 
         :param entity_id: Идентификатор сущности.
@@ -169,8 +196,8 @@ class IGameLayer(_ILayer, ABC):
         entity_id: int,
         component_name: str,
         method_name: str,
-        *args: tuple[Any, ...],
-    ):
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Выполнить вызов метода компонента в игровом слое.
 
         :param entity_id: Идентификатор сущности.
@@ -182,7 +209,7 @@ class IGameLayer(_ILayer, ABC):
     # *** Сущность уничтожена ***
 
     @abstractmethod
-    def call_entity_destroyed(self, entity_id: int):
+    def call_entity_destroyed(self, entity_id: int) -> None:
         """Уведомить игровой слой об уничтожении сущности.
 
         :param entity_id: Идентификатор уничтоженной сущности.
@@ -215,7 +242,7 @@ class IGameLayer(_ILayer, ABC):
     @abstractmethod
     def _on_call_entity_created(
         self, entity_id: int, entity_cls_name: str, session_key: int | None
-    ):
+    ) -> None:
         """Обработать создание сущности в игровом слое.
 
         :param entity_id: Идентификатор созданной сущности.
@@ -226,7 +253,9 @@ class IGameLayer(_ILayer, ABC):
     # *** Сообщает, что компонент привязался к сущности ***
 
     @abstractmethod
-    def call_component_onAttached(self, entity_id: int, component_name: str):
+    def call_component_onAttached(  # noqa: N802
+        self, entity_id: int, component_name: str
+    ) -> None:
         """Уведомить игровой слой о привязке компонента к сущности.
 
         :param entity_id: Идентификатор сущности.
@@ -234,7 +263,9 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def _on_call_component_onAttached(self, entity_id: int, component_name: str):
+    def _on_call_component_onAttached(  # noqa: N802
+        self, entity_id: int, component_name: str
+    ) -> None:
         """Обработать привязку компонента к сущности в игровом слое.
 
         :param entity_id: Идентификатор сущности.
@@ -244,7 +275,7 @@ class IGameLayer(_ILayer, ABC):
     """ Выставить Space Data значение """
 
     @abstractmethod
-    def call_set_space_data(self, space_id: int, key: str, value: str):
+    def call_set_space_data(self, space_id: int, key: str, value: str) -> None:
         """Запросить установку значения Space Data.
 
         :param space_id: Идентификатор пространства.
@@ -253,7 +284,7 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def _on_call_set_space_data(self, space_id: int, key: str, value: str):
+    def _on_call_set_space_data(self, space_id: int, key: str, value: str) -> None:
         """Обработать установку значения Space Data в игровом слое.
 
         :param space_id: Идентификатор пространства.
@@ -264,7 +295,7 @@ class IGameLayer(_ILayer, ABC):
     """ Удалить Space Data значение """
 
     @abstractmethod
-    def call_delete_space_data(self, space_id: int, key: str):
+    def call_delete_space_data(self, space_id: int, key: str) -> None:
         """Запросить удаление значения Space Data.
 
         :param space_id: Идентификатор пространства.
@@ -272,7 +303,7 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def _on_call_delete_space_data(self, space_id: int, key: str):
+    def _on_call_delete_space_data(self, space_id: int, key: str) -> None:
         """Обработать удаление значения Space Data в игровом слое.
 
         :param space_id: Идентификатор пространства.
@@ -286,7 +317,7 @@ class IGameLayer(_ILayer, ABC):
         self,
         account_name: str,
         password: str,
-        success: bool,
+        success: bool,  # noqa: FBT001
         reason: str,
     ) -> None:
         """Ответ на попытку подключения.
@@ -298,7 +329,12 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def on_create_account(self, success: bool, data: bytes, reason: str):
+    def on_create_account(
+        self,
+        success: bool,  # noqa: FBT001
+        data: bytes,
+        reason: str,
+    ) -> None:
         """Ответ на создание аккаунта.
 
         :param success: Признак успешности операции.
@@ -307,7 +343,11 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def on_relogin(self, success: bool, reason: str) -> None:
+    def on_relogin(
+        self,
+        success: bool,  # noqa: FBT001
+        reason: str,
+    ) -> None:
         """Ответ на повторный логин на Baseapp.
 
         :param success: Признак успешности операции.
@@ -315,7 +355,11 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def on_reset_password(self, success: bool, reason: str) -> None:
+    def on_reset_password(
+        self,
+        success: bool,  # noqa: FBT001
+        reason: str,
+    ) -> None:
         """Ответ на сброс пароля.
 
         :param success: Признак успешности операции.
@@ -323,7 +367,11 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def on_bind_account_email(self, success: bool, reason: str) -> None:
+    def on_bind_account_email(
+        self,
+        success: bool,  # noqa: FBT001
+        reason: str,
+    ) -> None:
         """Ответ на привязку email к аккаунту.
 
         :param success: Признак успешности операции.
@@ -331,7 +379,12 @@ class IGameLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    def on_set_new_password(self, success: bool, newpassword: str, reason: str) -> None:
+    def on_set_new_password(
+        self,
+        success: bool,  # noqa: FBT001
+        newpassword: str,
+        reason: str,
+    ) -> None:
         """Ответ на выставление нового пароля.
 
         :param success: Признак успешности операции.
@@ -342,6 +395,7 @@ class IGameLayer(_ILayer, ABC):
 
     """ **** """
 
+    @override
     def __str__(self) -> str:
         """Строковое представление слоя."""
         return f"{self.__class__.__name__}()"
@@ -349,6 +403,9 @@ class IGameLayer(_ILayer, ABC):
 
 class INetLayer(_ILayer, ABC):
     """Интерфейс сетевого слоя.
+
+    Слой должен уметь 1) совершать взаимодействие с сервером KBEngine,
+    2) уведомлять игровой слой о событиях (через интерфейс IGameLayer).
 
     Публичные методы (без префикса ``_on_``) вызываются игровым слоем.
     Парные им корутины ``_on_*`` реализуются в сетевом слое и выполняют
@@ -364,8 +421,8 @@ class INetLayer(_ILayer, ABC):
         entity_id: int,
         kbe_component: KBEComponentEnum,
         method_name: str,
-        args: tuple,  # pyright: ignore[reportMissingTypeArgument]
-    ):
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Запросить вызов серверного удалённого метода у сущности.
 
         :param entity_cls_name: Имя класса сущности.
@@ -382,8 +439,8 @@ class INetLayer(_ILayer, ABC):
         entity_id: int,
         kbe_component: KBEComponentEnum,
         method_name: str,
-        args: tuple,  # pyright: ignore[reportMissingTypeArgument]
-    ):
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Выполнить вызов удалённого метода сущности в сетевом слое.
 
         :param entity_cls_name: Имя класса сущности.
@@ -416,15 +473,15 @@ class INetLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    async def _on_call_component_remote_method(
+    async def _on_call_component_remote_method(  # noqa: PLR0913
         self,
         entity_cls_name: str,
         entity_id: int,
         kbe_component: KBEComponentEnum,
         owner_attr_name: str,
         method_name: str,
-        args: tuple,  # pyright: ignore[reportMissingTypeArgument]
-    ):
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny]
+    ) -> None:
         """Выполнить вызов удалённого метода компонента в сетевом слое.
 
         :param entity_cls_name: Имя класса сущности.
@@ -438,7 +495,7 @@ class INetLayer(_ILayer, ABC):
     """Залогиниться на игровом сервере."""
 
     @abstractmethod
-    def call_login(self, username: str, password: str):
+    def call_login(self, username: str, password: str) -> None:
         """Запросить логин на игровом сервере.
 
         Ответ будет в :meth:`IGameLayer.on_login`.
@@ -448,7 +505,7 @@ class INetLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    async def _on_call_login(self, username: str, password: str):
+    async def _on_call_login(self, username: str, password: str) -> None:
         """Выполнить логин в сетевом слое.
 
         :param username: Имя пользователя.
@@ -474,7 +531,7 @@ class INetLayer(_ILayer, ABC):
     """Создать аккаунт."""
 
     @abstractmethod
-    def call_create_account(self, username: str, password: str):
+    def call_create_account(self, username: str, password: str) -> None:
         """Запросить создание аккаунта.
 
         Ответ будет в :meth:`IGameLayer.on_create_account`.
@@ -484,7 +541,7 @@ class INetLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    async def _on_call_create_account(self, username: str, password: str):
+    async def _on_call_create_account(self, username: str, password: str) -> None:
         """Выполнить создание аккаунта в сетевом слое.
 
         :param username: Имя пользователя.
@@ -494,7 +551,7 @@ class INetLayer(_ILayer, ABC):
     """Скинуть пароль."""
 
     @abstractmethod
-    def call_reset_password(self, username: str):
+    def call_reset_password(self, username: str) -> None:
         """Запросить сброс пароля.
 
         Ответ будет в :meth:`IGameLayer.on_reset_password`.
@@ -503,7 +560,7 @@ class INetLayer(_ILayer, ABC):
         """
 
     @abstractmethod
-    async def _on_call_reset_password(self, username: str):
+    async def _on_call_reset_password(self, username: str) -> None:
         """Выполнить сброс пароля в сетевом слое.
 
         :param username: Имя пользователя.
@@ -512,7 +569,9 @@ class INetLayer(_ILayer, ABC):
     """Привязать попробовать email к аккаунту."""
 
     @abstractmethod
-    def call_bind_account_email(self, entity_id: int, password: str, email: str):
+    def call_bind_account_email(
+        self, entity_id: int, password: str, email: str
+    ) -> None:
         """Запросить привязку email к аккаунту.
 
         Ответ будет в :meth:`IGameLayer.on_bind_account_email`.
@@ -525,7 +584,7 @@ class INetLayer(_ILayer, ABC):
     @abstractmethod
     async def _on_call_bind_account_email(
         self, entity_id: int, password: str, email: str
-    ):
+    ) -> None:
         """Выполнить привязку email в сетевом слое.
 
         :param entity_id: Идентификатор сущности аккаунта.
@@ -536,7 +595,9 @@ class INetLayer(_ILayer, ABC):
     """Задать новый пароль."""
 
     @abstractmethod
-    def call_set_new_password(self, entity_id: int, oldpassword: str, newpassword: str):
+    def call_set_new_password(
+        self, entity_id: int, oldpassword: str, newpassword: str
+    ) -> None:
         """Запросить установку нового пароля.
 
         Ответ будет в :meth:`IGameLayer.on_set_new_password`.
@@ -549,7 +610,7 @@ class INetLayer(_ILayer, ABC):
     @abstractmethod
     async def _on_call_set_new_password(
         self, entity_id: int, oldpassword: str, newpassword: str
-    ):
+    ) -> None:
         """Выполнить установку нового пароля в сетевом слое.
 
         :param entity_id: Идентификатор сущности аккаунта.
@@ -559,40 +620,7 @@ class INetLayer(_ILayer, ABC):
 
     """ **** """
 
+    @override
     def __str__(self) -> str:
         """Строковое представление слоя."""
         return f"{self.__class__.__name__}()"
-
-
-_net_layer: INetLayer
-_game_layer: IGameLayer
-
-
-def init(net_layer: INetLayer, game_layer: IGameLayer) -> None:
-    """Соединить два слоя (означает, что игра готова к приёму сообщений).
-
-    Нужно до запуска приложения запустить этот метод, т.к. слои нужны только
-    в рантайме, иначе в связях объектов будут циклы.
-
-    :param net_layer: Экземпляр сетевого слоя.
-    :param game_layer: Экземпляр игрового слоя.
-    """
-    global _net_layer, _game_layer
-    _net_layer = net_layer
-    _game_layer = game_layer
-
-
-def get_net_layer() -> INetLayer:
-    """Вернуть инициализированный сетевой слой.
-
-    :return: Экземпляр сетевого слоя, переданный в :func:`init`.
-    """
-    return _net_layer
-
-
-def get_game_layer() -> IGameLayer:
-    """Вернуть инициализированный игровой слой.
-
-    :return: Экземпляр игрового слоя, переданный в :func:`init`.
-    """
-    return _game_layer

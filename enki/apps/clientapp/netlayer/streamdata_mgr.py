@@ -1,17 +1,16 @@
 """Менеджер по работе со стримом данных приходящим чанками."""
 
+# TODO(burov_alexey@mail.ru): [2026-12-09 13:15]:
+# Это или BaseappClient история и колбэки выше или это должно в ClientApp уже
+# обрабатываться и отдавать слою, например.
+
 import logging
 from dataclasses import dataclass
 from typing import TypeAlias
 
 from enki.kbetype.decoders.custom_decoders import KBEStreamId
-from enki.kbetype.pytypes.basic_data_types import (
-    KBEString,
-    KBEUInt32,
-)
-from enki.msg_parser.client_msg_parser import (
-    StreamTypeEnum,
-)
+from enki.kbetype.pytypes.basic_data_types import KBEString, KBEUInt32
+from enki.msg_parser.client_msg_parser import StreamTypeEnum
 
 logger = logging.getLogger(__name__)
 
@@ -104,9 +103,7 @@ class StreamDataMgr:
             stream_id, descr, datasize, stream_type
         )
 
-    def on_data_received(
-        self, stream_id: StreamId, stream_chunk: StreamChunk
-    ) -> None:
+    def on_data_received(self, stream_id: StreamId, stream_chunk: StreamChunk) -> None:
         """Обработать получение части данных потока.
 
         Args:

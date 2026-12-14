@@ -8,14 +8,14 @@ from datetime import datetime
 import pytest
 
 from enki import settings
-from enki.apps.clientapp.clients.baseapp_client import (
+from enki.apps.clientapp.netlayer.clients.baseapp_client import (
     BaseappClient,
     BaseappIsNotStartedError,
     BaseappNoConnectionError,
     BaseappNoResponseError,
     BaseappNotLoggedInError,
 )
-from enki.apps.clientapp.clients.loginapp_client import LoginappClient
+from enki.apps.clientapp.netlayer.clients.loginapp_client import LoginappClient
 from enki.kbeenum import ComponentType, ServerError
 from enki.settings import SECOND
 from tests.itests.app_mocks.baseapp_mock import BaseappMock

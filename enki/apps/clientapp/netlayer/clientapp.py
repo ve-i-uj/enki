@@ -1,14 +1,31 @@
-"""Приложение клиента KBEngine."""
+"""Приложение клиента KBEngine.
+
+Приложение запущено в сетевом слое.
+"""
 
 from __future__ import annotations
 
 import collections
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal, override
+from typing import TYPE_CHECKING, Any, Callable, Literal, cast, override
 
 from enki import default_kbenginexml, msgspec
-from enki.apps.clientapp.clients.baseapp_client import (
+from enki.apps.clientapp.iclientapp.ilayer import KBEComponentEnum
+from enki.apps.clientapp.netlayer.msg_handlers import (
+    Handler,
+    OnCreatedProxiesClientAppHandler,
+    OnEntityEnterWorldClientAppHandler,
+    OnUpdatePropertysClientAppHandler,
+)
+from enki.kbeenum import ComponentType, ServerError
+from enki.misc import devonly
+from enki.misc.result import Result
+from enki.misc.startable import IStartable
+from enki.msg.imsg import IClientMsgReceiver
+from enki.msg.message import Message
+
+from .clients.baseapp_client import (
     NO_RND_UUID,
     BaseappClient,
     BaseappConnectionError,
@@ -17,37 +34,28 @@ from enki.apps.clientapp.clients.baseapp_client import (
     BaseappNoResponseError,
     RndUuidType,
 )
-from enki.apps.clientapp.clients.loginapp_client import (
+from .clients.loginapp_client import (
     LoginappClient,
     LoginappConnectionError,
     LoginappIsNotStartedError,
     LoginappNoResponseError,
 )
-from enki.apps.clientapp.entity_sub_system.ehelper import EntityHelper
-from enki.kbeenum import ComponentType, ServerError
-from enki.misc import devonly
-from enki.misc.result import Result
-from enki.misc.startable import IStartable
-from enki.msg.imsg import IClientMsgReceiver
-
-from .msg_handlers import (
-    OnCreatedProxiesClientAppHandler,
-    OnEntityEnterWorldClientAppHandler,
-    OnUpdatePropertysClientAppHandler,
-)
+from .entity_sub_system.ehelper import EntityHelper
 
 if TYPE_CHECKING:
-    from enki.apps.clientapp.entity_sub_system.entity_msg_parsers import (
-        EntityId,
-    )
-    from enki.apps.clientapp.entity_sub_system.ientity_serializer import (
-        IEntityRPCSerializer,
-    )
-    from enki.apps.clientapp.layer.thlayer import ThreadedGameLayer
+    from enki.apps.clientapp.iclientapp.ilayer import IGameLayer
     from enki.kbeentity.entity_descr import EntityDesc
     from enki.kbeenum import ClientType
     from enki.msg.message import Message
+    from enki.msg.msg_descr import MsgId
     from enki.net.addr import Addr
+
+    from .entity_sub_system.entity_msg_parsers import (
+        EntityId,
+    )
+    from .entity_sub_system.ientity_rpc_serializer import (
+        IEntityRPCSerializer,
+    )
 
 
 if TYPE_CHECKING:
@@ -225,7 +233,7 @@ class ClientappSetNewPasswordResult(Result):
 class ClientApp(IStartable, IClientMsgReceiver):
     """Приложение клиента KBEngine."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         *,
         loginapp_addr: Addr,
@@ -235,28 +243,29 @@ class ClientApp(IStartable, IClientMsgReceiver):
         client_type: ClientType,
         wait_response_seconds: int,
         server_tick_period: float,
-        force_login: bool,
         entity_desc_by_uid: dict[int, EntityDesc],
-        entity_serializer_cls_by_name: dict[str, type[IEntityRPCSerializer]],
+        entity_rpc_serializer: dict[str, type[IEntityRPCSerializer]],
         kbenginexml: default_kbenginexml.root,
     ) -> None:
         """Конструктор.
 
         Args:
             loginapp_addr: Адрес сервера Loginapp (IP и порт).
-            client_component_type: Тип клиента (CLIENT, BOTS или TOOL).
-            client_type: Тип клиента (значение из ClientType).
+            client_component_type: Тип компонента клиента (CLIENT, BOTS или
+                TOOL — это типы сервисов/компонентов в рамках архитектуры
+                KBEngine).
+            client_type: Тип клиента.
             wait_response_seconds: Время ожидания ответа от сервера в секундах.
             server_tick_period: Частота отправки сигнала onClientActiveTick
-                (в секундах)
-            force_login: принудительно делать логин (???)
-            entity_desc_by_uid - это описание типа (какие есть свойства, методы
-                и т.д.),
-            entity_serializer_cls_by_name - это нагенеренные игровые сущности (классы),
-            kbenginexml: Конфигурация KBEngine (xml), полученная при генерации.
+                (в секундах).
+            entity_desc_by_uid: Описание методов и полей сущности и как их
+                декодировать.
+            entity_rpc_serializer: Сгенерированные сериализаторы
+                RPC игровых сущностей (сериализаторы вызова удалённого
+                *серверного* метода в KBEngine-сообщение).
+            kbenginexml: Данные kbengine.xml в виде python-класса.
 
         """
-        self._force_login: bool = force_login
         self._server_tick_period: float = server_tick_period
 
         self._client_component_type: Literal[
@@ -277,50 +286,98 @@ class ClientApp(IStartable, IClientMsgReceiver):
             collections.defaultdict(list)
         )
 
-        self._game_layer: ThreadedGameLayer | None = None
-
-        entity_serializer_by_uid = {
-            cls.ENTITY_CLS_ID: cls for cls in entity_serializer_cls_by_name.values()
-        }
+        self._game_layer: IGameLayer | None = None
 
         self._entity_helper: EntityHelper = EntityHelper(
-            entity_desc_by_uid, entity_serializer_by_uid, kbenginexml
+            entity_desc_by_uid, entity_rpc_serializer, kbenginexml
         )
 
-        # OnUpdatePropertysClientAppHandler()
+        self._handlers: dict[MsgId, Handler] = {
+            msgspec.client.onUpdatePropertys.id: OnUpdatePropertysClientAppHandler(
+                self._entity_helper, app=self
+            ),
+            msgspec.client.onCreatedProxies.id: OnCreatedProxiesClientAppHandler(
+                self._entity_helper, app=self
+            ),
+            msgspec.client.onEntityEnterWorld.id: OnEntityEnterWorldClientAppHandler(
+                self._entity_helper, app=self
+            ),
+        }
 
     @property
     def entity_uuid(self) -> RndUuidType:
+        """Ключ сессии аккаунта (rnd_uuid) на Baseapp.
+
+        Returns:
+            RndUuidType: Ключ сессии или NO_RND_UUID, если Baseapp-клиент
+                ещё не создан.
+
+        """
         if self._baseapp_client is None:
             return NO_RND_UUID
 
         return self._baseapp_client.rnd_uuid
 
-    @property
-    def game(self) -> ThreadedGameLayer:
+    def get_game_layer(self) -> IGameLayer:
+        """Вернуть игровой слой.
+
+        Returns:
+            IGameLayer: Игровой слой.
+
+        Raises:
+            AssertionError: Если игровой слой ещё не установлен.
+
+        """
         assert self._game_layer is not None
         return self._game_layer
 
-    def set_game_layer(self, game_layer: ThreadedGameLayer) -> None:
+    def set_game_layer(self, game_layer: IGameLayer) -> None:
+        """Установить игровой слой.
+
+        Args:
+            game_layer: Игровой слой.
+
+        """
         self._game_layer = game_layer
 
     def add_pending_msg(self, entity_id: int, msg: Message) -> None:
+        """Добавить сообщение в очередь отложенных для сущности.
+
+        Отложенные сообщения будут отправлены повторно при вызове
+        :meth:`resend_pending_msgs`, когда сущность будет готова
+        к обработке сообщений.
+
+        Args:
+            entity_id: Идентификатор сущности.
+            msg: Сообщение, которое нужно отложить.
+
+        """
         self._pending_msgs_by_entity_id[entity_id].append(msg)
 
     def resend_pending_msgs(self, entity_id: int) -> None:
+        """Повторно отправить отложенные сообщения для сущности.
+
+        Все накопленные для сущности сообщения передаются в
+        :meth:`on_receive_msg`, после чего очередь для этой сущности
+        очищается.
+
+        Args:
+            entity_id: Идентификатор сущности.
+
+        """
         if entity_id in self._pending_msgs_by_entity_id:
             logger.debug("There are pending messages. Resend them ...")
             for msg in self._pending_msgs_by_entity_id[entity_id]:
                 self.on_receive_msg(msg)
-            self._pending_msgs_by_entity_id.pop(entity_id)
+            _ = self._pending_msgs_by_entity_id.pop(entity_id)
 
     @property
     @override
     def is_started(self) -> bool:
-        """Флаг запущен ли экземпляр класса.
+        """Флаг: запущен ли экземпляр класса.
 
         Returns:
-            bool: флаг запущен ли экземпляр класса
+            bool: флаг, запущен ли экземпляр класса.
 
         """
         if self._baseapp_client is not None:
@@ -330,6 +387,14 @@ class ClientApp(IStartable, IClientMsgReceiver):
 
     @override
     async def start(self) -> Result:
+        """Запустить приложение.
+
+        Устанавливает TCP-соединение с Loginapp.
+
+        Returns:
+            Result: Результат запуска.
+
+        """
         return await self._loginapp_client.start()
 
     @override
@@ -343,6 +408,7 @@ class ClientApp(IStartable, IClientMsgReceiver):
             self._loginapp_client.stop()
 
     async def wait_until_stop(self) -> None:
+        """Ожидание, когда приложение завершит работу."""
         if self._baseapp_client is not None:
             await self._baseapp_client.wait_until_stop()
 
@@ -350,22 +416,24 @@ class ClientApp(IStartable, IClientMsgReceiver):
 
     @override
     def on_receive_msg(self, msg: Message) -> None:
-        """Колбэк на получение сообщения."""
-        logger.debug("[%s] %s", self, devonly.func_args_values())
-        if msg.id == msgspec.client.onUpdatePropertys.id:
-            handler = OnUpdatePropertysClientAppHandler(self._entity_helper, self)
-            handler.handle(msg)
-        if msg.id == msgspec.client.onCreatedProxies.id:
-            handler = OnCreatedProxiesClientAppHandler(self._entity_helper, self)
-            handler.handle(msg)
-        if msg.id == msgspec.client.onEntityEnterWorld.id:
-            handler = OnEntityEnterWorldClientAppHandler(self._entity_helper, self)
-            handler.handle(msg)
+        """Колбэк на получение сообщения.
+
+        Args:
+            msg: Полученное сообщение.
+
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+        handler = self._handlers.get(msg.id)
+        if handler is None:
+            logger.warning("[%s] There is no message handler for '%s'", self, msg)
+            return
+
+        handler.handle(msg)
 
     @override
     def on_end_receive_msg(self) -> None:
         """Колбэк, что сообщения больше приходить не будут."""
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
     # [2026-02-21 16:27 burov_alexey@mail.ru]:
     # Если приложение не остановлено и закончилось получение сообщений - это и
@@ -373,8 +441,13 @@ class ClientApp(IStartable, IClientMsgReceiver):
     # библиотеки не нужен.
     @override
     def on_end_receive_msg_by_error(self, err: Any = None) -> None:
-        """Колбэк, что сообщения больше приходить не будут из-за ошибки."""
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        """Колбэк, что сообщения больше приходить не будут из-за ошибки.
+
+        Args:
+            err: Ошибка, приведшая к завершению получения сообщений.
+
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
     async def login(  # noqa: PLR0913
         self,
@@ -392,11 +465,12 @@ class ClientApp(IStartable, IClientMsgReceiver):
             password: Пароль.
             client_data: Дополнительные данные клиента.
             entitydefs_hash: Хеш описаний сущностей.
-            force_login: Принудительная авторизация (завершает другие сессии).
+            force_login: Принудительно делать логин (создавать аккаунт, если
+                он не существует).
             wait_seconds: Таймаут ожидания ответа в секундах (по умолчанию 5).
 
         Returns:
-            LoginappLoginResult: Результат авторизации.
+            ClientappLoginResult: Результат авторизации.
 
         Raises:
             LoginappIsNotStartedError: Если клиент не запущен.
@@ -404,7 +478,7 @@ class ClientApp(IStartable, IClientMsgReceiver):
             LoginappNoResponseError: Если не получен ответ в течение таймаута.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         try:
             loginapp_login_res = await self._loginapp_client.login(
@@ -466,15 +540,20 @@ class ClientApp(IStartable, IClientMsgReceiver):
     ) -> ClientappReloginResult:
         """Перелогиниться на Baseapp без повторного логина через Loginapp.
 
+        Args:
+            username: Имя учётной записи.
+            password: Пароль.
+            wait_seconds: Таймаут ожидания ответа в секундах.
+
         Returns:
             ClientappReloginResult: Результат релогина.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         if self._baseapp_client is None:
             text = "There is no Baseapp client (login is not performed)"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             return ClientappReloginResult(success=False, result=None, text=text)
 
         # Подключаемся другим клиентом
@@ -488,7 +567,7 @@ class ClientApp(IStartable, IClientMsgReceiver):
         start_result = await baseapp_client_2.start()
         if not start_result.success:
             text = f"Cannot connect to Baseapp again ({start_result.text})"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             return ClientappReloginResult(success=False, result=None, text=text)
 
         try:
@@ -557,7 +636,7 @@ class ClientApp(IStartable, IClientMsgReceiver):
             ClientappCreateAccountResult: Результат создания аккаунта.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         try:
             create_account_res = await self._loginapp_client.reqCreateAccount(
@@ -611,7 +690,7 @@ class ClientApp(IStartable, IClientMsgReceiver):
             ClientappResetPasswordResult: Результат сброса пароля.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         try:
             reset_password_res = await self._loginapp_client.reqAccountResetPassword(
@@ -665,11 +744,11 @@ class ClientApp(IStartable, IClientMsgReceiver):
             ClientappBindAccountEmailResult: Результат привязки email.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         if self._baseapp_client is None:
             text = "There is no Baseapp client (login is not performed)"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             return ClientappBindAccountEmailResult(
                 success=False, result=None, text=text
             )
@@ -728,14 +807,14 @@ class ClientApp(IStartable, IClientMsgReceiver):
             wait_seconds: Таймаут ожидания ответа в секундах.
 
         Returns:
-            ClientappNewPasswordResult: Результат смены пароля.
+            ClientappSetNewPasswordResult: Результат смены пароля.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         if self._baseapp_client is None:
             text = "There is no Baseapp client (login is not performed)"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             return ClientappSetNewPasswordResult(success=False, result=None, text=text)
 
         try:
@@ -775,3 +854,45 @@ class ClientApp(IStartable, IClientMsgReceiver):
             ),
             text=new_password_res.text,
         )
+
+    async def call_entity_remote_method(
+        self,
+        entity_cls_name: str,
+        entity_id: int,
+        kbe_component: KBEComponentEnum,
+        method_name: str,
+        args: tuple[Any, ...],  # pyright: ignore[reportExplicitAny],
+    ) -> None:
+        """Сериализует вызов в сообщение и отправляет его на Baseapp.
+
+        Args:
+            entity_cls_name: Имя класса сущности.
+            entity_id: Идентификатор сущности.
+            kbe_component: Компонент, которому принадлежит метод
+                (BASE или CELL).
+            method_name: Имя вызываемого удалённого метода.
+            args: Аргументы метода.
+
+        """
+        rpc_serializer = self._entity_helper.get_rpc_serializer(entity_cls_name)
+        if kbe_component == KBEComponentEnum.BASE:
+            method = cast(
+                "Callable[..., Message]", getattr(rpc_serializer.base, method_name)
+            )
+        else:
+            method = cast(
+                "Callable[..., Message]", getattr(rpc_serializer.cell, method_name)
+            )
+
+        msg: Message = method(entity_id, *args)
+
+        if self._baseapp_client is None:
+            text = f"There is no Baseapp client, the message cannot be sent ({msg})"
+            logger.warning("%s", text)
+            return
+
+        res = await self._baseapp_client.send_entity_rpc_msg(msg)
+        if not res.success:
+            logger.warning(
+                "The message is not sent (msg = %s, err = %s)", msg, res.text
+            )

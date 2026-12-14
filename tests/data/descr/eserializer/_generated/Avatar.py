@@ -4,19 +4,18 @@ from __future__ import annotations
 
 import io
 import logging
-from typing import Optional, ClassVar
+from typing import ClassVar, Optional, override
 
-
-from enki.misc import devonly
 from enki import msgspec
-from enki.kbetype import *
-from enki.msg.message import Message
-from enki.apps.clientapp.entity_sub_system.ientity_serializer import (
-    EntityBaseRPCSerializer, 
+from enki.apps.clientapp.netlayer.entity_sub_system.ientity_rpc_serializer import (
+    EntityBaseRPCSerializer,
     EntityCellRPCSerializer,
-    IEntityRPCSerializer, 
-    IEntityComponentRPCSerializer
+    IEntityComponentRPCSerializer,
+    IEntityRPCSerializer,
 )
+from enki.kbetype import *
+from enki.misc import devonly
+from enki.msg.message import Message
 from enki.novalue import NoValue
 
 from .components.Test import TestComponentRPCSerializer
@@ -38,14 +37,14 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
                entity_id: KBEEntityId,
                int32_0: KBEInt32,
                uint32_1: KBEUInt32) -> Message:
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         io_obj = io.BytesIO()
-        io_obj.write(ENTITY_ID.encode(entity_id))
-        io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
-        io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(11003)))
+        _ = io_obj.write(ENTITY_ID.encode(entity_id))
+        _ = io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
+        _ = io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(11003)))
 
-        io_obj.write(INT32.encode(int32_0))
-        io_obj.write(UINT32.encode(uint32_1))
+        _ = io_obj.write(INT32.encode(int32_0))
+        _ = io_obj.write(UINT32.encode(uint32_1))
 
         msg = Message.create(
             msgspec.baseapp.onRemoteCallCellMethodFromClient,
@@ -55,11 +54,11 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
 
     def jump(self,
              entity_id: KBEEntityId) -> Message:
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         io_obj = io.BytesIO()
-        io_obj.write(ENTITY_ID.encode(entity_id))
-        io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
-        io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(5)))
+        _ = io_obj.write(ENTITY_ID.encode(entity_id))
+        _ = io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
+        _ = io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(5)))
 
         msg = Message.create(
             msgspec.baseapp.onRemoteCallCellMethodFromClient,
@@ -70,13 +69,13 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
     def relive(self,
                entity_id: KBEEntityId,
                uint8_0: KBEUInt8) -> Message:
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         io_obj = io.BytesIO()
-        io_obj.write(ENTITY_ID.encode(entity_id))
-        io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
-        io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(4)))
+        _ = io_obj.write(ENTITY_ID.encode(entity_id))
+        _ = io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
+        _ = io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(4)))
 
-        io_obj.write(UINT8.encode(uint8_0))
+        _ = io_obj.write(UINT8.encode(uint8_0))
 
         msg = Message.create(
             msgspec.baseapp.onRemoteCallCellMethodFromClient,
@@ -86,11 +85,11 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
 
     def requestPull(self,
                     entity_id: KBEEntityId) -> Message:
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         io_obj = io.BytesIO()
-        io_obj.write(ENTITY_ID.encode(entity_id))
-        io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
-        io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(11)))
+        _ = io_obj.write(ENTITY_ID.encode(entity_id))
+        _ = io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
+        _ = io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(11)))
 
         msg = Message.create(
             msgspec.baseapp.onRemoteCallCellMethodFromClient,
@@ -102,14 +101,14 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
                        entity_id: KBEEntityId,
                        int32_0: KBEInt32,
                        int32_1: KBEInt32) -> Message:
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         io_obj = io.BytesIO()
-        io_obj.write(ENTITY_ID.encode(entity_id))
-        io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
-        io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(11001)))
+        _ = io_obj.write(ENTITY_ID.encode(entity_id))
+        _ = io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
+        _ = io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(11001)))
 
-        io_obj.write(INT32.encode(int32_0))
-        io_obj.write(INT32.encode(int32_1))
+        _ = io_obj.write(INT32.encode(int32_0))
+        _ = io_obj.write(INT32.encode(int32_1))
 
         msg = Message.create(
             msgspec.baseapp.onRemoteCallCellMethodFromClient,
@@ -125,8 +124,8 @@ class AvatarRPCSerializer(IEntityRPCSerializer):
 
     def __init__(self) -> None:
         super().__init__()
-        self._cell = _AvatarCellRPCSerializer()
-        self._base = _AvatarBaseRPCSerializer()
+        self._cell: _AvatarCellRPCSerializer = _AvatarCellRPCSerializer()
+        self._base: _AvatarBaseRPCSerializer = _AvatarBaseRPCSerializer()
 
         self._component1 = TestComponentRPCSerializer(owner_attr_id=KBEUInt16(16))
         self._component2 = TestComponentRPCSerializer(owner_attr_id=KBEUInt16(21))
@@ -138,14 +137,17 @@ class AvatarRPCSerializer(IEntityRPCSerializer):
             'component3': self._component3,
         }
 
+    @override
     def get_component_by_name(self, name: str) -> IEntityComponentRPCSerializer:
         return self._components[name]
 
     @property
+    @override
     def cell(self) -> _AvatarCellRPCSerializer:
         return self._cell
 
     @property
+    @override
     def base(self) -> _AvatarBaseRPCSerializer:
         return self._base
 

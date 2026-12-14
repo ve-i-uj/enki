@@ -1,0 +1,173 @@
+"""Обработчики сообщений от сервера KBEngine."""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, override
+
+from enki.misc import devonly
+
+from .entity_sub_system.entity_msg_parsers import (
+    OnCreatedProxiesEntityMsgParser,
+    OnEntityEnterWorldEntityMsgParser,
+    OnUpdatePropertysEntityMsgParser,
+)
+
+if TYPE_CHECKING:
+    from enki.apps.clientapp.netlayer.entity_sub_system import EntityHelper
+    from enki.msg.message import Message
+
+    from .clientapp import ClientApp
+
+
+logger = logging.getLogger(__name__)
+
+__all__ = [
+    "Handler",
+    "OnCreatedProxiesClientAppHandler",
+    "OnEntityEnterWorldClientAppHandler",
+    "OnUpdatePropertysClientAppHandler",
+]
+
+
+class Handler:
+    """Базовый обработчик сообщения от сервера KBEngine."""
+
+    def handle(self, msg: Message) -> None:  # pyright: ignore[reportUnusedParameter]
+        """Обработать сообщение.
+
+        :param msg: Сообщение от сервера KBEngine.
+        """
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}()"
+
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
+
+
+class _ClientAppHandler(Handler):
+    """Базовый обработчик сообщения, привязанный к клиентскому приложению."""
+
+    def __init__(self, entity_helper: EntityHelper, app: ClientApp) -> None:
+        """Инициализировать обработчик.
+
+        :param entity_helper: Помощник для работы с описаниями сущностей.
+        :param app: Клиентское приложение.
+        """
+        super().__init__()
+
+        self._clientapp: ClientApp = app
+        # В этом атрибуте хранится изменяющееся кол-во сущностей для оптимизации
+        # при парсинге entity-сообщений (это нужно, чтобы поддержать протокол
+        # KBEngine v2.x)
+        self._entity_helper: EntityHelper = entity_helper
+
+
+class OnUpdatePropertysClientAppHandler(_ClientAppHandler):
+    """Обработчик сообщения об обновлении свойств сущности."""
+
+    @override
+    def handle(self, msg: Message) -> None:
+        """Обработать сообщение об обновлении свойств.
+
+        Обновляет свойства компонентов и самой сущности в игровом мире.
+
+        :param msg: Сообщение onUpdatePropertys.
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        res = OnUpdatePropertysEntityMsgParser(self._entity_helper).parse(msg)
+        assert res.result is not None
+
+        pd = res.result
+        entity_id = pd.entity_id
+
+        for prop_name, ec_property_data in pd.ec_properties.items():
+            for properties in ec_property_data.values():  # pyright: ignore[reportAny]
+                self._clientapp.get_game_layer().update_component_properties(
+                    entity_id, prop_name, properties  # pyright: ignore[reportAny]
+                )
+
+        self._clientapp.get_game_layer().update_entity_properties(
+            entity_id, pd.e_properties
+        )
+
+
+class OnCreatedProxiesClientAppHandler(_ClientAppHandler):
+    """Обработчик сообщения о создании прокси-сущности (игрока)."""
+
+    @override
+    def handle(self, msg: Message) -> None:
+        """Обработать сообщение о создании прокси-сущности.
+
+        Регистрирует player-сущность, создаёт её в игровом мире и
+        присоединяет к ней все компоненты.
+
+        :param msg: Сообщение onCreatedProxies.
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        res = OnCreatedProxiesEntityMsgParser(self._entity_helper).parse(msg)
+        assert res.success
+        assert res.result is not None
+
+        pd = res.result
+
+        self._entity_helper.on_entity_created(pd.entity_id, pd.cls_name, is_player=True)
+
+        desc = self._entity_helper.get_entity_descr_by_cls_name(pd.cls_name)
+        self._clientapp.get_game_layer().call_entity_created(
+            pd.entity_id, entity_cls_name=pd.cls_name, session_key=pd.rnd_uuid
+        )
+        for comp_name in desc.component_names:
+            self._clientapp.get_game_layer().call_component_onAttached(
+                pd.entity_id, comp_name
+            )
+
+
+class OnEntityEnterWorldClientAppHandler(_ClientAppHandler):
+    """Обработчик сообщения о входе сущности в мир."""
+
+    @override
+    def handle(self, msg: Message) -> None:
+        """Обработать сообщение о входе сущности в мир.
+
+        Создаёт сущность в игровом мире (если это не игрок), присоединяет
+        её компоненты, вызывает методы ``onEnterWorld`` и обновляет
+        свойство ``onGround``.
+
+        :param msg: Сообщение onEntityEnterWorld.
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+        res = OnEntityEnterWorldEntityMsgParser(self._entity_helper).parse(msg)
+        assert res.success
+        assert res.result is not None
+
+        pd = res.result
+        entity_id = pd.entity_id
+
+        desc = self._entity_helper.get_entity_descr_by_uid(pd.entity_type_id)
+        if not self._entity_helper.is_player(entity_id):
+            # The proxy entity (aka player) is initialized in the onCreatedProxies.
+            # The other entities are initialized here.
+            self._clientapp.get_game_layer().call_entity_created(entity_id, desc.name)
+            for comp_name in desc.component_names:
+                self._clientapp.get_game_layer().call_component_onAttached(
+                    entity_id, comp_name
+                )
+
+            self._entity_helper.on_entity_created(
+                pd.entity_id, desc.name, is_player=False
+            )
+
+        self._clientapp.get_game_layer().call_entity_method(entity_id, "onEnterWorld")
+
+        for comp_name in desc.component_names:
+            self._clientapp.get_game_layer().call_component_method(
+                entity_id, comp_name, "onEnterWorld"
+            )
+
+        self._clientapp.get_game_layer().update_entity_properties(
+            entity_id, {"onGround": pd.is_on_ground}
+        )

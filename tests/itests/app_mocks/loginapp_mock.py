@@ -152,6 +152,7 @@ class LoginappMock(IStartable, IServerMsgReceiver):
     def password(self, value: str) -> None:
         """Установить пароль."""
         self._password = KBEString(value)
+
     @property
     def baseapp_tcp_add(self) -> Addr:
         """Получить версию ассетов."""
@@ -285,7 +286,7 @@ class _LoginappHandler(abc.ABC, Generic[_T_IMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _LoginappHelloHandler(_LoginappHandler[TCPMsgBackChannel]):
@@ -577,7 +578,7 @@ class _LoginappReqCreateAccountHandler(_LoginappHandler[TCPMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _LoginappReqCreateMailAccountHandler(_LoginappHandler[TCPMsgBackChannel]):
@@ -688,7 +689,7 @@ class _LoginappReqCreateMailAccountHandler(_LoginappHandler[TCPMsgBackChannel]):
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _LoginappReqAccountResetPasswordHandler(_LoginappHandler[TCPMsgBackChannel]):

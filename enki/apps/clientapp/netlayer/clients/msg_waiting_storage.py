@@ -16,6 +16,12 @@ if TYPE_CHECKING:
     from enki.msg.message import Message
     from enki.msg.msg_descr import MsgId
 
+__all__ = [
+    "WAIT_FOREVER",
+    "WaitingRespMsgData",
+    "WaitingRespMsgStorage",
+    "WaitingRespTimeout",
+]
 
 WaitingRespTimeout: TypeAlias = float
 WAIT_FOREVER = WaitingRespTimeout(sys.maxsize)
@@ -47,7 +53,15 @@ class WaitingRespMsgStorage:
         return len(self._waiting_resp_msgs) == 0
 
     def is_waiting_for(self, msg_id: MsgId) -> bool:
-        """Есть ожидающий объект для этого сообщения."""
+        """Проверить, есть ли ожидающий объект для этого сообщения.
+
+        Args:
+            msg_id (MsgId): id сообщения, для которого проверяется ожидание
+
+        Returns:
+            bool: True, если есть ожидающий объект
+
+        """
         return any(msg_id in obj.resp_msgs for obj in self._waiting_resp_msgs)
 
     def get_all(self) -> list[WaitingRespMsgData]:
@@ -73,7 +87,7 @@ class WaitingRespMsgStorage:
         """Найти и удалить ожидающее сообщение по id ответа.
 
         Args:
-            resp_msg_id (int): id ответного сообщения
+            resp_msg_id (MsgId): id ответного сообщения
 
         Returns:
             WaitingRespMsgData | None: найденный объект или None

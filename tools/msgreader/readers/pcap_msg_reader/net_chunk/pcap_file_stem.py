@@ -126,4 +126,4 @@ class PcapFileStem:
         """String representation in the original format."""
         return f"{self.__class__.__name__}('{self._filename_stem}')"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]

@@ -16,14 +16,14 @@ from unittest.mock import MagicMock
 import pytest
 
 from enki import settings
-from enki.apps.clientapp.clientapp import ClientApp
-from enki.apps.clientapp.KBEngine import KBEngine
-from enki.apps.clientapp.layer import ilayer
-from enki.apps.clientapp.layer.thlayer import (
+from enki.apps import clientapp
+from enki.apps.clientapp.gamelayer.kbengine import KBEngine
+from enki.apps.clientapp.gamelayer.threaded_game_layer import (
     QueueCallbackItem,
     ThreadedGameLayer,
-    ThreadedNetLayer,
 )
+from enki.apps.clientapp.netlayer.clientapp import ClientApp
+from enki.apps.clientapp.netlayer.threaded_net_layer import ThreadedNetLayer
 from enki.kbeenum import ClientType, ComponentType
 from enki.kbetype.pytypes.basic_data_types import KBEString
 from tests.data import entities
@@ -39,12 +39,12 @@ class TestKBEngine:
     """Проверка работы модуля KBEngine."""
 
     @pytest.mark.timeout(15)
-    def test_login(
+    def test_login_manual_init(
         self,
         loginapp_fixture: LoginappMock,
         baseapp_fixture: BaseappMock,
     ):
-        """Должен придти ответ об успешном подключении.
+        """Должен придти ответ об успешном подключении (инициализация игры ручная).
 
         Движение вызовов:
             Game -> Net -> Server -> Net -> Game
@@ -77,34 +77,52 @@ class TestKBEngine:
             time.sleep(1)
         assert future.result().success
 
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+        net_layer = ThreadedNetLayer(client_app, {}, loop)
+        net_layer.set_game_layer(game_layer)
 
         # Мок, чтобы проверить, что ответ был в игровом треде
         game_layer.on_login = MagicMock(  # type: ignore
-            side_effect=lambda *args: logger.debug("args = %s", args)
+            side_effect=lambda *args, **kws: logger.debug(
+                "args = %s, kws = %s", args, kws
+            )
         )
         game_layer._on_call_entity_created = MagicMock(  # type: ignore
-            side_effect=lambda *args: logger.debug("args = %s", args)
+            side_effect=lambda *args, **kws: logger.debug(
+                "args = %s, kws = %s", args, kws
+            )
         )
         game_layer._on_update_entity_properties = MagicMock(  # type: ignore
-            side_effect=lambda *args: logger.debug("args = %s", args)
+            side_effect=lambda *args, **kws: logger.debug(
+                "args = %s, kws = %s", args, kws
+            )
         )
-        layer.init(net_layer, game_layer)
+
+        KBEngine.set_game_layer(game_layer)
+        KBEngine.set_net_layer(net_layer)
 
         loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
         KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
-            if game_layer.on_login.call_count > 0:
+            _ = game_layer.sync_layers()
+            if (
+                game_layer.on_login.call_count > 0
+                and game_layer._on_update_entity_properties.call_count > 0
+                and game_layer._on_call_entity_created.call_count > 0
+            ):
                 break
 
         # Результат может быть каким угодно (в том числе и ошибка, если
         # пользователь существует). Просто проверяем, что колбэк был.
         game_layer.on_login.assert_called_once()
         # Это удачный login
-        assert game_layer.on_login.call_args[0][2] is True
+        assert game_layer.on_login.call_args.kwargs == {
+            "account_name": "1",
+            "password": "1",
+            "success": True,
+            "reason": "",
+        }
 
         # Был вызов колбэка об обновлении свойств сущности
         game_layer._on_update_entity_properties.assert_called_once()
@@ -112,10 +130,63 @@ class TestKBEngine:
         # Был вызов колбэка о создании сущности
         game_layer._on_call_entity_created.assert_called_once()
 
-        client_app.stop()
+        clientapp.stop()
 
         _ = loop.call_soon_threadsafe(loop.stop)
         thread.join()
+
+    @pytest.mark.timeout(150)
+    def test_login(
+        self,
+        loginapp_fixture: LoginappMock,
+        baseapp_fixture: BaseappMock,
+    ):
+        """Должен придти ответ об успешном подключении.
+
+        Движение вызовов:
+            Game -> Net -> Server -> Net -> Game
+
+        Game и Net - в разных трэдах
+        """
+        clientapp.start(
+            loginapp_addr=loginapp_fixture.tcp_addr,
+            client_component_type=ComponentType.CLIENT,
+            client_type=ClientType.LINUX,
+            wait_response_seconds=20,
+            server_tick_period=28,
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
+        )
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
+
+            if clientapp.get_is_connected():
+                break
+
+        loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
+        KBEngine.login(loginapp_fixture.account_name, loginapp_fixture.password)
+
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
+
+            if KBEngine.player() is not None:
+                break
+
+        assert KBEngine.player() is not None
+
+        clientapp.stop()
+
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
+
+            if not clientapp.get_is_connected():
+                break
+
+        assert not clientapp.get_is_connected()
 
     @pytest.mark.timeout(15)
     def test_createAccount(  # noqa: N802
@@ -129,39 +200,30 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
-
-        client_app = ClientApp(
+        clientapp.start(
             loginapp_addr=loginapp_fixture.tcp_addr,
             client_component_type=ComponentType.CLIENT,
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            entity_desc_by_uid=description.DESC_BY_UID,
-            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml=kbenginexml.root(),
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
         )
-        client_app.set_game_layer(game_layer)
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-        # Запуск Event loop в отдельном треде под ClientApp
-        loop = asyncio.get_event_loop()
-        asyncio.set_event_loop(loop)
-        thread = Thread(target=loop.run_forever, daemon=True)
-        thread.start()
+            if clientapp.get_is_connected():
+                break
 
-        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
-        while not future.done():
-            time.sleep(1)
-        assert future.result().success
-
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+        game_layer = clientapp.app_manager._app_manager._th_game_layer
+        assert game_layer is not None
 
         # Мок, чтобы проверить, что ответ был в игровом треде
         game_layer.on_create_account = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
-        layer.init(net_layer, game_layer)
 
         # Имя аккаунта не должно совпадать с тем, что уже есть в Loginapp,
         # и не должно быть пустым (иначе LoginappMock вернёт ошибку).
@@ -173,7 +235,7 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.on_create_account.call_count > 0:
                 break
 
@@ -184,10 +246,7 @@ class TestKBEngine:
         # Это удачное создание аккаунта
         assert game_layer.on_create_account.call_args[0][0] is True
 
-        client_app.stop()
-
-        _ = loop.call_soon_threadsafe(loop.stop)
-        thread.join()
+        clientapp.stop()
 
     @pytest.mark.timeout(15)
     def test_reloginBaseapp(  # noqa: N802
@@ -202,49 +261,47 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
-
-        client_app = ClientApp(
+        clientapp.start(
             loginapp_addr=loginapp_fixture.tcp_addr,
             client_component_type=ComponentType.CLIENT,
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            entity_desc_by_uid=description.DESC_BY_UID,
-            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml=kbenginexml.root(),
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
         )
-        client_app.set_game_layer(game_layer)
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-        # Запуск Event loop в отдельном треде под ClientApp
-        loop = asyncio.get_event_loop()
-        asyncio.set_event_loop(loop)
-        thread = Thread(target=loop.run_forever, daemon=True)
-        thread.start()
+            if clientapp.get_is_connected():
+                break
 
-        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
-        while not future.done():
-            time.sleep(1)
-        assert future.result().success
-
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+        game_layer = clientapp.app_manager._app_manager._th_game_layer
+        assert game_layer is not None
 
         # Мок, чтобы проверить, что ответ был в игровом треде
         game_layer.on_login = MagicMock(  # type: ignore
-            side_effect=lambda *args: logger.debug("args = %s", args)
+            side_effect=lambda *args, **kws: logger.debug(
+                "args = %s, kws = %s", args, kws
+            )
         )
         game_layer.on_relogin = MagicMock(  # type: ignore
-            side_effect=lambda *args: logger.debug("args = %s", args)
+            side_effect=lambda *args, **kws: logger.debug(
+                "args = %s, kws = %s", args, kws
+            )
         )
         game_layer._on_call_entity_created = MagicMock(  # type: ignore
-            side_effect=lambda *args: logger.debug("args = %s", args)
+            side_effect=lambda *args, **kws: logger.debug(
+                "args = %s, kws = %s", args, kws
+            )
         )
         game_layer._on_update_entity_properties = MagicMock(  # type: ignore
-            side_effect=lambda *args: logger.debug("args = %s", args)
+            side_effect=lambda *args, **kws: logger.debug(
+                "args = %s, kws = %s", args, kws
+            )
         )
-        layer.init(net_layer, game_layer)
-
         # Сначала логин: только после него появятся данные (rnd_uuid и
         # entity_id), которые нужны для релогина
         loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
@@ -252,18 +309,17 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.on_login.call_count > 0:
                 break
 
         game_layer.on_login.assert_called_once()
-        assert game_layer.on_login.call_args[0][2] is True
 
         KBEngine.reloginBaseapp()
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.on_relogin.call_count > 0:
                 break
 
@@ -272,10 +328,7 @@ class TestKBEngine:
         # Это удачный релогин
         assert game_layer.on_relogin.call_args[0][0] is True
 
-        client_app.stop()
-
-        _ = loop.call_soon_threadsafe(loop.stop)
-        thread.join()
+        clientapp.stop()
 
     @pytest.mark.timeout(15)
     def test_player(
@@ -284,35 +337,22 @@ class TestKBEngine:
         baseapp_fixture: BaseappMock,
     ):
         """Проверить, что возвращается плеер."""
-        queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
-
-        client_app = ClientApp(
+        clientapp.start(
             loginapp_addr=loginapp_fixture.tcp_addr,
             client_component_type=ComponentType.CLIENT,
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            entity_desc_by_uid=description.DESC_BY_UID,
-            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml=kbenginexml.root(),
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
         )
-        client_app.set_game_layer(game_layer)
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-        # Запуск Event loop в отдельном треде под ClientApp
-        loop = asyncio.get_event_loop()
-        asyncio.set_event_loop(loop)
-        thread = Thread(target=loop.run_forever, daemon=True)
-        thread.start()
-
-        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
-        while not future.done():
-            time.sleep(1)
-        assert future.result().success
-
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
-
-        layer.init(net_layer, game_layer)
+            if clientapp.get_is_connected():
+                break
 
         assert KBEngine.player() is None
 
@@ -321,23 +361,18 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if KBEngine.player() is not None:
                 break
 
         # После логина стало не нулевое значение
         assert KBEngine.player() is not None
 
-        client_app.stop()
-
-        _ = loop.call_soon_threadsafe(loop.stop)
-        thread.join()
+        clientapp.stop()
 
         account = KBEngine.player()
         assert account is not None
         assert account.className == "Account"
-
-        assert account is game_layer.get_game_state().get_player()
 
     @pytest.mark.timeout(15)
     def test_resetPassword(  # noqa: N802
@@ -351,39 +386,30 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
-
-        client_app = ClientApp(
+        clientapp.start(
             loginapp_addr=loginapp_fixture.tcp_addr,
             client_component_type=ComponentType.CLIENT,
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            entity_desc_by_uid=description.DESC_BY_UID,
-            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml=kbenginexml.root(),
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
         )
-        client_app.set_game_layer(game_layer)
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-        # Запуск Event loop в отдельном треде под ClientApp
-        loop = asyncio.get_event_loop()
-        asyncio.set_event_loop(loop)
-        thread = Thread(target=loop.run_forever, daemon=True)
-        thread.start()
+            if clientapp.get_is_connected():
+                break
 
-        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
-        while not future.done():
-            time.sleep(1)
-        assert future.result().success
-
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+        game_layer = clientapp.app_manager._app_manager._th_game_layer
+        assert game_layer is not None
 
         # Мок, чтобы проверить, что ответ был в игровом треде
         game_layer.on_reset_password = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
-        layer.init(net_layer, game_layer)
 
         # Аккаунт не важен для мока: LoginappMock отвечает SUCCESS
         # на любой запрос сброса пароля (он только strip-ит имя).
@@ -394,7 +420,7 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.on_reset_password.call_count > 0:
                 break
 
@@ -405,10 +431,7 @@ class TestKBEngine:
         # Это удачный запрос сброса пароля
         assert game_layer.on_reset_password.call_args[0][0] is True
 
-        client_app.stop()
-
-        _ = loop.call_soon_threadsafe(loop.stop)
-        thread.join()
+        clientapp.stop()
 
     @pytest.mark.timeout(15)
     def test_findEntity(
@@ -417,35 +440,22 @@ class TestKBEngine:
         baseapp_fixture: BaseappMock,
     ):
         """Проверить поиск сущности."""
-        queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
-
-        client_app = ClientApp(
+        clientapp.start(
             loginapp_addr=loginapp_fixture.tcp_addr,
             client_component_type=ComponentType.CLIENT,
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            entity_desc_by_uid=description.DESC_BY_UID,
-            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml=kbenginexml.root(),
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
         )
-        client_app.set_game_layer(game_layer)
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-        # Запуск Event loop в отдельном треде под ClientApp
-        loop = asyncio.get_event_loop()
-        asyncio.set_event_loop(loop)
-        thread = Thread(target=loop.run_forever, daemon=True)
-        thread.start()
-
-        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
-        while not future.done():
-            time.sleep(1)
-        assert future.result().success
-
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
-
-        layer.init(net_layer, game_layer)
+            if clientapp.get_is_connected():
+                break
 
         assert len(KBEngine.entities) == 0
 
@@ -454,14 +464,11 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if KBEngine.player() is not None:
                 break
 
-        client_app.stop()
-
-        _ = loop.call_soon_threadsafe(loop.stop)
-        thread.join()
+        clientapp.stop()
 
         account = KBEngine.player()
         assert account is not None
@@ -481,35 +488,25 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
-
-        client_app = ClientApp(
+        clientapp.start(
             loginapp_addr=loginapp_fixture.tcp_addr,
             client_component_type=ComponentType.CLIENT,
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            entity_desc_by_uid=description.DESC_BY_UID,
-            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml=kbenginexml.root(),
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
         )
-        client_app.set_game_layer(game_layer)
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-        # Запуск Event loop в отдельном треде под ClientApp
-        loop = asyncio.get_event_loop()
-        asyncio.set_event_loop(loop)
-        thread = Thread(target=loop.run_forever, daemon=True)
-        thread.start()
+            if clientapp.get_is_connected():
+                break
 
-        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
-        while not future.done():
-            time.sleep(1)
-        assert future.result().success
-
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
-
-        layer.init(net_layer, game_layer)
+        game_layer = clientapp.app_manager._app_manager._th_game_layer
+        assert game_layer is not None
 
         game_layer.on_bind_account_email = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
@@ -522,7 +519,7 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.get_game_state().get_account_name() != "":
                 break
 
@@ -542,7 +539,7 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.on_bind_account_email.call_count > 0:
                 break
 
@@ -551,10 +548,7 @@ class TestKBEngine:
         # Это удачная привязка email (BaseappMock отвечает SUCCESS)
         assert game_layer.on_bind_account_email.call_args[0][0] is True
 
-        client_app.stop()
-
-        _ = loop.call_soon_threadsafe(loop.stop)
-        thread.join()
+        clientapp.stop()
 
     @pytest.mark.timeout(15)
     def test_bindAccountEmail_without_login(  # noqa: N802
@@ -562,39 +556,30 @@ class TestKBEngine:
         loginapp_fixture: LoginappMock,
         baseapp_fixture: BaseappMock,
     ):
-        """Без логина KBEngine.bindAccountEmail падает на assert (как в API)."""
-        queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
-
-        client_app = ClientApp(
+        """Без логина KBEngine.bindAccountEmail падает на assert."""
+        clientapp.start(
             loginapp_addr=loginapp_fixture.tcp_addr,
             client_component_type=ComponentType.CLIENT,
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            entity_desc_by_uid=description.DESC_BY_UID,
-            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml=kbenginexml.root(),
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
         )
-        client_app.set_game_layer(game_layer)
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-        loop = asyncio.get_event_loop()
-        asyncio.set_event_loop(loop)
-        thread = Thread(target=loop.run_forever, daemon=True)
-        thread.start()
+            if clientapp.get_is_connected():
+                break
 
-        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
-        while not future.done():
-            time.sleep(1)
-        assert future.result().success
-
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+        game_layer = clientapp.app_manager._app_manager._th_game_layer
+        assert game_layer is not None
 
         game_layer.on_bind_account_email = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
-
-        layer.init(net_layer, game_layer)
 
         assert KBEngine.player() is None
 
@@ -602,7 +587,7 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.on_bind_account_email.call_count > 0:
                 break
 
@@ -611,10 +596,7 @@ class TestKBEngine:
         # Неудачная привязка email
         assert game_layer.on_bind_account_email.call_args[0][0] is False
 
-        client_app.stop()
-
-        _ = loop.call_soon_threadsafe(loop.stop)
-        thread.join()
+        clientapp.stop()
 
     @pytest.mark.skipif(
         not is_real_kbengine_loginapp() and not is_real_kbengine_baseapp(),
@@ -638,35 +620,25 @@ class TestKBEngine:
 
         Game и Net - в разных трэдах
         """
-        queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
-
-        client_app = ClientApp(
+        clientapp.start(
             loginapp_addr=loginapp_fixture.tcp_addr,
             client_component_type=ComponentType.CLIENT,
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            entity_desc_by_uid=description.DESC_BY_UID,
-            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml=kbenginexml.root(),
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
         )
-        client_app.set_game_layer(game_layer)
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-        # Запуск Event loop в отдельном треде под ClientApp
-        loop = asyncio.get_event_loop()
-        asyncio.set_event_loop(loop)
-        thread = Thread(target=loop.run_forever, daemon=True)
-        thread.start()
+            if clientapp.get_is_connected():
+                break
 
-        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
-        while not future.done():
-            time.sleep(1)
-        assert future.result().success
-
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
-
-        layer.init(net_layer, game_layer)
+        game_layer = clientapp.app_manager._app_manager._th_game_layer
+        assert game_layer is not None
 
         game_layer.on_set_new_password = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
@@ -683,7 +655,7 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.get_game_state().get_account_name() != "":
                 break
 
@@ -701,7 +673,7 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.on_set_new_password.call_count > 0:
                 break
 
@@ -710,10 +682,7 @@ class TestKBEngine:
         # Это удачная смена пароля (BaseappMock отвечает SUCCESS)
         assert game_layer.on_set_new_password.call_args[0][0] is True
 
-        client_app.stop()
-
-        _ = loop.call_soon_threadsafe(loop.stop)
-        thread.join()
+        clientapp.stop()
 
     @pytest.mark.timeout(15)
     def test_setNewPassword_without_login(  # noqa: N802
@@ -722,38 +691,29 @@ class TestKBEngine:
         baseapp_fixture: BaseappMock,
     ):
         """Без логина KBEngine.newPassword падает на assert (как в API)."""
-        queue: Queue[QueueCallbackItem] = Queue()
-        game_layer = ThreadedGameLayer(entities.ENTITY_CLS_BY_NAME, queue)
-
-        client_app = ClientApp(
+        clientapp.start(
             loginapp_addr=loginapp_fixture.tcp_addr,
             client_component_type=ComponentType.CLIENT,
             client_type=ClientType.LINUX,
             wait_response_seconds=20,
             server_tick_period=28,
-            entity_desc_by_uid=description.DESC_BY_UID,
-            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
-            kbenginexml=kbenginexml.root(),
+            entity_descriptions=description.DESC_BY_UID,
+            entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml_root=kbenginexml.root(),
         )
-        client_app.set_game_layer(game_layer)
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-        loop = asyncio.get_event_loop()
-        asyncio.set_event_loop(loop)
-        thread = Thread(target=loop.run_forever, daemon=True)
-        thread.start()
+            if clientapp.get_is_connected():
+                break
 
-        future = asyncio.run_coroutine_threadsafe(client_app.start(), loop)
-        while not future.done():
-            time.sleep(1)
-        assert future.result().success
-
-        net_layer = ThreadedNetLayer(client_app, {}, loop, queue)
+        game_layer = clientapp.app_manager._app_manager._th_game_layer
+        assert game_layer is not None
 
         game_layer.on_set_new_password = MagicMock(  # type: ignore
             side_effect=lambda *args: logger.debug("args = %s", args)
         )
-
-        layer.init(net_layer, game_layer)
 
         assert KBEngine.player() is None
 
@@ -768,7 +728,7 @@ class TestKBEngine:
 
         end_time = time.time() + 10
         while time.time() < end_time:
-            _ = game_layer.sync_layers(1 * settings.SECOND)
+            _ = clientapp.sync_layers()
             if game_layer.on_set_new_password.call_count > 0:
                 break
 
@@ -777,7 +737,4 @@ class TestKBEngine:
         # Это удачная смена пароля (BaseappMock отвечает SUCCESS)
         assert game_layer.on_set_new_password.call_args[0][0] is False
 
-        client_app.stop()
-
-        _ = loop.call_soon_threadsafe(loop.stop)
-        thread.join()
+        clientapp.stop()

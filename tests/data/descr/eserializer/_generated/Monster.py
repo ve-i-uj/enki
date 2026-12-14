@@ -4,19 +4,18 @@ from __future__ import annotations
 
 import io
 import logging
-from typing import Optional, ClassVar
+from typing import ClassVar, Optional, override
 
-
-from enki.misc import devonly
 from enki import msgspec
-from enki.kbetype import *
-from enki.msg.message import Message
-from enki.apps.clientapp.entity_sub_system.ientity_serializer import (
-    EntityBaseRPCSerializer, 
+from enki.apps.clientapp.netlayer.entity_sub_system.ientity_rpc_serializer import (
+    EntityBaseRPCSerializer,
     EntityCellRPCSerializer,
-    IEntityRPCSerializer, 
-    IEntityComponentRPCSerializer
+    IEntityComponentRPCSerializer,
+    IEntityRPCSerializer,
 )
+from enki.kbetype import *
+from enki.misc import devonly
+from enki.msg.message import Message
 from enki.novalue import NoValue
 
 
@@ -40,20 +39,23 @@ class MonsterRPCSerializer(IEntityRPCSerializer):
 
     def __init__(self) -> None:
         super().__init__()
-        self._cell = _MonsterCellRPCSerializer()
-        self._base = _MonsterBaseRPCSerializer()
+        self._cell: _MonsterCellRPCSerializer = _MonsterCellRPCSerializer()
+        self._base: _MonsterBaseRPCSerializer = _MonsterBaseRPCSerializer()
 
 
         self._components: dict[str, IEntityComponentRPCSerializer] = {
         }
 
+    @override
     def get_component_by_name(self, name: str) -> IEntityComponentRPCSerializer:
         return self._components[name]
 
     @property
+    @override
     def cell(self) -> _MonsterCellRPCSerializer:
         return self._cell
 
     @property
+    @override
     def base(self) -> _MonsterBaseRPCSerializer:
         return self._base

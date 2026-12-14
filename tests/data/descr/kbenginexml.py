@@ -1,4 +1,4 @@
-"""This generated module contains some settings from the "kbengine.xml" file."""
+"""Generated module contains some settings from the "kbengine.xml" file."""
 
 from typing import ClassVar
 

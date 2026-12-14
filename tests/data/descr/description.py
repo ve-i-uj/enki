@@ -1,4 +1,4 @@
-"""This generated module contains entity descriptions."""
+"""Generated module contains entity descriptions."""
 
 from enki import kbeenum
 from enki.kbeentity.entity_descr import EntityDesc, MethodDesc, PropertyDesc
@@ -7,7 +7,7 @@ from . import deftype
 
 DESC_BY_UID = {
     1: EntityDesc(
-        name='Account',
+        name="Account",
         uid=1,
         property_desc_by_id={
             1: PropertyDesc(
@@ -16,7 +16,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=1,
-                component_type_name=''
+                component_type_name=""
             ),
             2: PropertyDesc(
                 uid=40001,
@@ -24,7 +24,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=2,
-                component_type_name=''
+                component_type_name=""
             ),
             3: PropertyDesc(
                 uid=40002,
@@ -32,7 +32,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PRIVATE,
                 alias_id=3,
-                component_type_name=''
+                component_type_name=""
             ),
             4: PropertyDesc(
                 uid=2,
@@ -40,14 +40,14 @@ DESC_BY_UID = {
                 decoder=deftype.UINT64,
                 distribution_flag=kbeenum.DistributionFlag.BASE_AND_CLIENT,
                 alias_id=4,
-                component_type_name=''
+                component_type_name=""
             ),
         },
         client_methods={
             1: MethodDesc(
                 uid=10005,
                 alias_id=1,
-                name='onCreateAvatarResult',
+                name="onCreateAvatarResult",
                 decoders=[
                     deftype.UINT8,
                     deftype.AVATAR_INFOS,
@@ -56,7 +56,7 @@ DESC_BY_UID = {
             2: MethodDesc(
                 uid=3,
                 alias_id=2,
-                name='onRemoveAvatar',
+                name="onRemoveAvatar",
                 decoders=[
                     deftype.UINT64,
                 ]
@@ -64,7 +64,7 @@ DESC_BY_UID = {
             3: MethodDesc(
                 uid=10003,
                 alias_id=3,
-                name='onReqAvatarList',
+                name="onReqAvatarList",
                 decoders=[
                     deftype.AVATAR_INFOS_LIST,
                 ]
@@ -74,14 +74,14 @@ DESC_BY_UID = {
             10001: MethodDesc(
                 uid=10001,
                 alias_id=-1,
-                name='reqAvatarList',
+                name="reqAvatarList",
                 decoders=[
                 ]
             ),
             10002: MethodDesc(
                 uid=10002,
                 alias_id=-1,
-                name='reqCreateAvatar',
+                name="reqCreateAvatar",
                 decoders=[
                     deftype.UINT8,
                     deftype.UNICODE,
@@ -90,7 +90,7 @@ DESC_BY_UID = {
             1: MethodDesc(
                 uid=1,
                 alias_id=-1,
-                name='reqRemoveAvatar',
+                name="reqRemoveAvatar",
                 decoders=[
                     deftype.UNICODE,
                 ]
@@ -98,7 +98,7 @@ DESC_BY_UID = {
             2: MethodDesc(
                 uid=2,
                 alias_id=-1,
-                name='reqRemoveAvatarDBID',
+                name="reqRemoveAvatarDBID",
                 decoders=[
                     deftype.UINT64,
                 ]
@@ -106,7 +106,7 @@ DESC_BY_UID = {
             10004: MethodDesc(
                 uid=10004,
                 alias_id=-1,
-                name='selectAvatarGame',
+                name="selectAvatarGame",
                 decoders=[
                     deftype.UINT64,
                 ]
@@ -116,7 +116,7 @@ DESC_BY_UID = {
         },
     ),
     2: EntityDesc(
-        name='Avatar',
+        name="Avatar",
         uid=2,
         property_desc_by_id={
             1: PropertyDesc(
@@ -125,7 +125,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=1,
-                component_type_name=''
+                component_type_name=""
             ),
             2: PropertyDesc(
                 uid=40001,
@@ -133,7 +133,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=2,
-                component_type_name=''
+                component_type_name=""
             ),
             3: PropertyDesc(
                 uid=40002,
@@ -141,7 +141,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PRIVATE,
                 alias_id=3,
-                component_type_name=''
+                component_type_name=""
             ),
             4: PropertyDesc(
                 uid=47001,
@@ -149,7 +149,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=4,
-                component_type_name=''
+                component_type_name=""
             ),
             5: PropertyDesc(
                 uid=47002,
@@ -157,7 +157,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=5,
-                component_type_name=''
+                component_type_name=""
             ),
             6: PropertyDesc(
                 uid=47003,
@@ -165,7 +165,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=6,
-                component_type_name=''
+                component_type_name=""
             ),
             7: PropertyDesc(
                 uid=47004,
@@ -173,7 +173,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=7,
-                component_type_name=''
+                component_type_name=""
             ),
             8: PropertyDesc(
                 uid=16,
@@ -181,7 +181,7 @@ DESC_BY_UID = {
                 decoder=deftype.ENTITY_COMPONENT,
                 distribution_flag=kbeenum.DistributionFlag.COMPONENT_1,
                 alias_id=8,
-                component_type_name='Test'
+                component_type_name="Test"
             ),
             9: PropertyDesc(
                 uid=21,
@@ -189,7 +189,7 @@ DESC_BY_UID = {
                 decoder=deftype.ENTITY_COMPONENT,
                 distribution_flag=kbeenum.DistributionFlag.COMPONENT_2,
                 alias_id=9,
-                component_type_name='Test'
+                component_type_name="Test"
             ),
             10: PropertyDesc(
                 uid=22,
@@ -197,7 +197,7 @@ DESC_BY_UID = {
                 decoder=deftype.ENTITY_COMPONENT,
                 distribution_flag=kbeenum.DistributionFlag.COMPONENT_3,
                 alias_id=10,
-                component_type_name='TestNoBase'
+                component_type_name="TestNoBase"
             ),
             11: PropertyDesc(
                 uid=47005,
@@ -205,7 +205,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=11,
-                component_type_name=''
+                component_type_name=""
             ),
             12: PropertyDesc(
                 uid=41002,
@@ -213,7 +213,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT16,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PUBLIC_AND_OWN,
                 alias_id=12,
-                component_type_name=''
+                component_type_name=""
             ),
             13: PropertyDesc(
                 uid=41006,
@@ -221,7 +221,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=13,
-                component_type_name=''
+                component_type_name=""
             ),
             14: PropertyDesc(
                 uid=41007,
@@ -229,7 +229,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=14,
-                component_type_name=''
+                component_type_name=""
             ),
             15: PropertyDesc(
                 uid=11,
@@ -237,7 +237,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=15,
-                component_type_name=''
+                component_type_name=""
             ),
             16: PropertyDesc(
                 uid=41003,
@@ -245,7 +245,7 @@ DESC_BY_UID = {
                 decoder=deftype.UNICODE,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=16,
-                component_type_name=''
+                component_type_name=""
             ),
             17: PropertyDesc(
                 uid=6,
@@ -253,7 +253,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT16,
                 distribution_flag=kbeenum.DistributionFlag.OWN_CLIENT,
                 alias_id=17,
-                component_type_name=''
+                component_type_name=""
             ),
             18: PropertyDesc(
                 uid=41001,
@@ -261,7 +261,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PUBLIC_AND_OWN,
                 alias_id=18,
-                component_type_name=''
+                component_type_name=""
             ),
             19: PropertyDesc(
                 uid=47006,
@@ -269,7 +269,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=19,
-                component_type_name=''
+                component_type_name=""
             ),
             20: PropertyDesc(
                 uid=47007,
@@ -277,7 +277,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=20,
-                component_type_name=''
+                component_type_name=""
             ),
             21: PropertyDesc(
                 uid=41004,
@@ -285,7 +285,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=21,
-                component_type_name=''
+                component_type_name=""
             ),
             22: PropertyDesc(
                 uid=41005,
@@ -293,14 +293,14 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=22,
-                component_type_name=''
+                component_type_name=""
             ),
         },
         client_methods={
             1: MethodDesc(
                 uid=10101,
                 alias_id=1,
-                name='dialog_addOption',
+                name="dialog_addOption",
                 decoders=[
                     deftype.UINT8,
                     deftype.UINT32,
@@ -311,14 +311,14 @@ DESC_BY_UID = {
             2: MethodDesc(
                 uid=10104,
                 alias_id=2,
-                name='dialog_close',
+                name="dialog_close",
                 decoders=[
                 ]
             ),
             3: MethodDesc(
                 uid=10102,
                 alias_id=3,
-                name='dialog_setText',
+                name="dialog_setText",
                 decoders=[
                     deftype.UNICODE,
                     deftype.UINT8,
@@ -329,7 +329,7 @@ DESC_BY_UID = {
             4: MethodDesc(
                 uid=12,
                 alias_id=4,
-                name='onAddSkill',
+                name="onAddSkill",
                 decoders=[
                     deftype.INT32,
                 ]
@@ -337,14 +337,14 @@ DESC_BY_UID = {
             5: MethodDesc(
                 uid=7,
                 alias_id=5,
-                name='onJump',
+                name="onJump",
                 decoders=[
                 ]
             ),
             6: MethodDesc(
                 uid=13,
                 alias_id=6,
-                name='onRemoveSkill',
+                name="onRemoveSkill",
                 decoders=[
                     deftype.INT32,
                 ]
@@ -352,7 +352,7 @@ DESC_BY_UID = {
             7: MethodDesc(
                 uid=16,
                 alias_id=7,
-                name='recvDamage',
+                name="recvDamage",
                 decoders=[
                     deftype.INT32,
                     deftype.INT32,
@@ -367,7 +367,7 @@ DESC_BY_UID = {
             11003: MethodDesc(
                 uid=11003,
                 alias_id=-1,
-                name='dialog',
+                name="dialog",
                 decoders=[
                     deftype.INT32,
                     deftype.UINT32,
@@ -376,14 +376,14 @@ DESC_BY_UID = {
             5: MethodDesc(
                 uid=5,
                 alias_id=-1,
-                name='jump',
+                name="jump",
                 decoders=[
                 ]
             ),
             4: MethodDesc(
                 uid=4,
                 alias_id=-1,
-                name='relive',
+                name="relive",
                 decoders=[
                     deftype.UINT8,
                 ]
@@ -391,14 +391,14 @@ DESC_BY_UID = {
             11: MethodDesc(
                 uid=11,
                 alias_id=-1,
-                name='requestPull',
+                name="requestPull",
                 decoders=[
                 ]
             ),
             11001: MethodDesc(
                 uid=11001,
                 alias_id=-1,
-                name='useTargetSkill',
+                name="useTargetSkill",
                 decoders=[
                     deftype.INT32,
                     deftype.INT32,
@@ -407,7 +407,7 @@ DESC_BY_UID = {
         },
     ),
     3: EntityDesc(
-        name='Test',
+        name="Test",
         uid=3,
         property_desc_by_id={
             1: PropertyDesc(
@@ -416,7 +416,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=1,
-                component_type_name=''
+                component_type_name=""
             ),
             2: PropertyDesc(
                 uid=40001,
@@ -424,7 +424,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=2,
-                component_type_name=''
+                component_type_name=""
             ),
             3: PropertyDesc(
                 uid=40002,
@@ -432,7 +432,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PRIVATE,
                 alias_id=3,
-                component_type_name=''
+                component_type_name=""
             ),
             4: PropertyDesc(
                 uid=18,
@@ -440,7 +440,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PUBLIC_AND_OWN,
                 alias_id=4,
-                component_type_name=''
+                component_type_name=""
             ),
             5: PropertyDesc(
                 uid=17,
@@ -448,14 +448,14 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=5,
-                component_type_name=''
+                component_type_name=""
             ),
         },
         client_methods={
             1: MethodDesc(
                 uid=28,
                 alias_id=1,
-                name='helloCB',
+                name="helloCB",
                 decoders=[
                     deftype.INT32,
                 ]
@@ -465,7 +465,7 @@ DESC_BY_UID = {
             27: MethodDesc(
                 uid=27,
                 alias_id=-1,
-                name='say',
+                name="say",
                 decoders=[
                     deftype.INT32,
                 ]
@@ -475,7 +475,7 @@ DESC_BY_UID = {
             26: MethodDesc(
                 uid=26,
                 alias_id=-1,
-                name='hello',
+                name="hello",
                 decoders=[
                     deftype.INT32,
                 ]
@@ -483,7 +483,7 @@ DESC_BY_UID = {
         },
     ),
     4: EntityDesc(
-        name='TestNoBase',
+        name="TestNoBase",
         uid=4,
         property_desc_by_id={
             1: PropertyDesc(
@@ -492,7 +492,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=1,
-                component_type_name=''
+                component_type_name=""
             ),
             2: PropertyDesc(
                 uid=40001,
@@ -500,7 +500,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=2,
-                component_type_name=''
+                component_type_name=""
             ),
             3: PropertyDesc(
                 uid=40002,
@@ -508,7 +508,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PRIVATE,
                 alias_id=3,
-                component_type_name=''
+                component_type_name=""
             ),
             4: PropertyDesc(
                 uid=24,
@@ -516,7 +516,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PUBLIC_AND_OWN,
                 alias_id=4,
-                component_type_name=''
+                component_type_name=""
             ),
             5: PropertyDesc(
                 uid=23,
@@ -524,14 +524,14 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=5,
-                component_type_name=''
+                component_type_name=""
             ),
         },
         client_methods={
             1: MethodDesc(
                 uid=30,
                 alias_id=1,
-                name='helloCB',
+                name="helloCB",
                 decoders=[
                     deftype.INT32,
                 ]
@@ -543,7 +543,7 @@ DESC_BY_UID = {
             29: MethodDesc(
                 uid=29,
                 alias_id=-1,
-                name='hello',
+                name="hello",
                 decoders=[
                     deftype.INT32,
                 ]
@@ -551,7 +551,7 @@ DESC_BY_UID = {
         },
     ),
     5: EntityDesc(
-        name='Monster',
+        name="Monster",
         uid=5,
         property_desc_by_id={
             1: PropertyDesc(
@@ -560,7 +560,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=1,
-                component_type_name=''
+                component_type_name=""
             ),
             2: PropertyDesc(
                 uid=40001,
@@ -568,7 +568,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=2,
-                component_type_name=''
+                component_type_name=""
             ),
             3: PropertyDesc(
                 uid=40002,
@@ -576,7 +576,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PRIVATE,
                 alias_id=3,
-                component_type_name=''
+                component_type_name=""
             ),
             4: PropertyDesc(
                 uid=47001,
@@ -584,7 +584,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=4,
-                component_type_name=''
+                component_type_name=""
             ),
             5: PropertyDesc(
                 uid=47002,
@@ -592,7 +592,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=5,
-                component_type_name=''
+                component_type_name=""
             ),
             6: PropertyDesc(
                 uid=47003,
@@ -600,7 +600,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=6,
-                component_type_name=''
+                component_type_name=""
             ),
             7: PropertyDesc(
                 uid=47004,
@@ -608,7 +608,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=7,
-                component_type_name=''
+                component_type_name=""
             ),
             8: PropertyDesc(
                 uid=51007,
@@ -616,7 +616,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=8,
-                component_type_name=''
+                component_type_name=""
             ),
             9: PropertyDesc(
                 uid=47005,
@@ -624,7 +624,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=9,
-                component_type_name=''
+                component_type_name=""
             ),
             10: PropertyDesc(
                 uid=41006,
@@ -632,7 +632,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=10,
-                component_type_name=''
+                component_type_name=""
             ),
             11: PropertyDesc(
                 uid=41007,
@@ -640,7 +640,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=11,
-                component_type_name=''
+                component_type_name=""
             ),
             12: PropertyDesc(
                 uid=32,
@@ -648,7 +648,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=12,
-                component_type_name=''
+                component_type_name=""
             ),
             13: PropertyDesc(
                 uid=41003,
@@ -656,7 +656,7 @@ DESC_BY_UID = {
                 decoder=deftype.UNICODE,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=13,
-                component_type_name=''
+                component_type_name=""
             ),
             14: PropertyDesc(
                 uid=47006,
@@ -664,7 +664,7 @@ DESC_BY_UID = {
                 decoder=deftype.INT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=14,
-                component_type_name=''
+                component_type_name=""
             ),
             15: PropertyDesc(
                 uid=47007,
@@ -672,7 +672,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=15,
-                component_type_name=''
+                component_type_name=""
             ),
             16: PropertyDesc(
                 uid=41004,
@@ -680,7 +680,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=16,
-                component_type_name=''
+                component_type_name=""
             ),
             17: PropertyDesc(
                 uid=41005,
@@ -688,14 +688,14 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=17,
-                component_type_name=''
+                component_type_name=""
             ),
         },
         client_methods={
             1: MethodDesc(
                 uid=34,
                 alias_id=1,
-                name='recvDamage',
+                name="recvDamage",
                 decoders=[
                     deftype.INT32,
                     deftype.INT32,
@@ -710,7 +710,7 @@ DESC_BY_UID = {
         },
     ),
     6: EntityDesc(
-        name='NPC',
+        name="NPC",
         uid=6,
         property_desc_by_id={
             1: PropertyDesc(
@@ -719,7 +719,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=1,
-                component_type_name=''
+                component_type_name=""
             ),
             2: PropertyDesc(
                 uid=40001,
@@ -727,7 +727,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=2,
-                component_type_name=''
+                component_type_name=""
             ),
             3: PropertyDesc(
                 uid=40002,
@@ -735,7 +735,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PRIVATE,
                 alias_id=3,
-                component_type_name=''
+                component_type_name=""
             ),
             4: PropertyDesc(
                 uid=51007,
@@ -743,7 +743,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=4,
-                component_type_name=''
+                component_type_name=""
             ),
             5: PropertyDesc(
                 uid=41006,
@@ -751,7 +751,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=5,
-                component_type_name=''
+                component_type_name=""
             ),
             6: PropertyDesc(
                 uid=41007,
@@ -759,7 +759,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=6,
-                component_type_name=''
+                component_type_name=""
             ),
             7: PropertyDesc(
                 uid=43,
@@ -767,7 +767,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=7,
-                component_type_name=''
+                component_type_name=""
             ),
             8: PropertyDesc(
                 uid=41003,
@@ -775,7 +775,7 @@ DESC_BY_UID = {
                 decoder=deftype.UNICODE,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=8,
-                component_type_name=''
+                component_type_name=""
             ),
             9: PropertyDesc(
                 uid=41004,
@@ -783,7 +783,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=9,
-                component_type_name=''
+                component_type_name=""
             ),
             10: PropertyDesc(
                 uid=41005,
@@ -791,7 +791,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=10,
-                component_type_name=''
+                component_type_name=""
             ),
         },
         client_methods={
@@ -802,7 +802,7 @@ DESC_BY_UID = {
         },
     ),
     7: EntityDesc(
-        name='Gate',
+        name="Gate",
         uid=7,
         property_desc_by_id={
             1: PropertyDesc(
@@ -811,7 +811,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=1,
-                component_type_name=''
+                component_type_name=""
             ),
             2: PropertyDesc(
                 uid=40001,
@@ -819,7 +819,7 @@ DESC_BY_UID = {
                 decoder=deftype.VECTOR3,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=2,
-                component_type_name=''
+                component_type_name=""
             ),
             3: PropertyDesc(
                 uid=40002,
@@ -827,7 +827,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.CELL_PRIVATE,
                 alias_id=3,
-                component_type_name=''
+                component_type_name=""
             ),
             4: PropertyDesc(
                 uid=51007,
@@ -835,7 +835,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=4,
-                component_type_name=''
+                component_type_name=""
             ),
             5: PropertyDesc(
                 uid=41006,
@@ -843,7 +843,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=5,
-                component_type_name=''
+                component_type_name=""
             ),
             6: PropertyDesc(
                 uid=41007,
@@ -851,7 +851,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT8,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=6,
-                component_type_name=''
+                component_type_name=""
             ),
             7: PropertyDesc(
                 uid=41003,
@@ -859,7 +859,7 @@ DESC_BY_UID = {
                 decoder=deftype.UNICODE,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=7,
-                component_type_name=''
+                component_type_name=""
             ),
             8: PropertyDesc(
                 uid=41004,
@@ -867,7 +867,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=8,
-                component_type_name=''
+                component_type_name=""
             ),
             9: PropertyDesc(
                 uid=41005,
@@ -875,7 +875,7 @@ DESC_BY_UID = {
                 decoder=deftype.UINT32,
                 distribution_flag=kbeenum.DistributionFlag.ALL_CLIENTS,
                 alias_id=9,
-                component_type_name=''
+                component_type_name=""
             ),
         },
         client_methods={
@@ -887,4 +887,4 @@ DESC_BY_UID = {
     ),
 }
 
-__all__ = ['DESC_BY_UID']
+__all__ = ["DESC_BY_UID"]

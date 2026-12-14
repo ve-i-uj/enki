@@ -379,7 +379,7 @@ class RawRespTcpMsgClient(
             f"resp_msg={self._resp_msg_descr.name})"
         )
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class RawRespUdpMsgClient(UdpMsgClient, IClientMsgSender, IMsgResponseAwaitable):
@@ -441,4 +441,4 @@ class RawRespUdpMsgClient(UdpMsgClient, IClientMsgSender, IMsgResponseAwaitable)
             f"resp_msg={self._resp_msg_descr.name})"
         )
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]

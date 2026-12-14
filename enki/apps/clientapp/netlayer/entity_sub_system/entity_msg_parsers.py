@@ -37,9 +37,6 @@ from enki.kbetype.pytypes.basic_data_types import (
 from enki.misc import devonly
 from enki.msg.message import Message
 from enki.msg_parser import kbemath
-from enki.msg_parser.client_msg_parser import (
-    OnUpdateBasePosMsgParser,
-)
 from enki.msg_parser.imsg_parser import (
     IMsgParser,
     MsgParserResult,
@@ -283,7 +280,9 @@ class _OnUpdateData_XYZ_YPR_BaseMsgParserResult(_EntityMsgParserResult):
     msg_id: int = NoValue.NO_ID
 
 
-class _OnUpdateData_XYZ_YPR_BaseParser(_EntityMsgParser, _OptimizedParserMixin):
+class _OnUpdateData_XYZ_YPR_BaseEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     _parsed_data_cls: ClassVar[type[_OnUpdateData_XYZ_YPR_BaseParsedMsgData]]
     _handler_result_cls: ClassVar[type[_OnUpdateData_XYZ_YPR_BaseMsgParserResult]]
 
@@ -304,7 +303,7 @@ class _OnUpdateData_XYZ_YPR_BaseParser(_EntityMsgParser, _OptimizedParserMixin):
 class OnUpdatePropertysParsedEntityMsgData(_EntityMsgParsedData):
     entity_id: KBEEntityId
     e_properties: dict[str, Any]
-    ec_properties: dict[str, Any] = dataclasses.field(default_factory=dict)
+    ec_properties: dict[str, dict[str, Any]] = dataclasses.field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -405,7 +404,7 @@ class OnUpdatePropertysOptimizedMsgParserResult(OnUpdatePropertysEntityMsgParser
     msg_id: int = msgspec.client.onUpdatePropertysOptimized.id
 
 
-class OnUpdatePropertysOptimizedParser(
+class OnUpdatePropertysOptimizedEntityMsgParser(
     OnUpdatePropertysEntityMsgParser, _OptimizedParserMixin
 ):
     def parse(self, msg: Message) -> OnUpdatePropertysEntityMsgParserResult:
@@ -431,7 +430,7 @@ class OnCreatedProxiesMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onCreatedProxies.id
 
 
-class OnCreatedProxiesParser(_EntityMsgParser):
+class OnCreatedProxiesEntityMsgParser(_EntityMsgParser):
 
     def parse(self, msg: Message) -> OnCreatedProxiesMsgParserResult:
         values: tuple[Any, ...] = msg.get_values()
@@ -440,10 +439,10 @@ class OnCreatedProxiesParser(_EntityMsgParser):
             entity_id=values[1],
             cls_name=values[2],
         )
-        self._entity_helper.on_entity_created(pd.entity_id, pd.cls_name, is_player=True)
+        self._entity_helper.on_entity_created(
+            pd.entity_id, entity_cls_name=pd.cls_name, is_player=True
+        )
 
-        # [2026-02-21 16:57 burov_alexey@mail.ru]:
-        # Здесь побочные эффекты. См. on_entity_created
         return OnCreatedProxiesMsgParserResult(success=True, result=pd)
 
 
@@ -463,7 +462,7 @@ class OnRemoteMethodCallMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onRemoteMethodCall.id
 
 
-class OnRemoteMethodCallParser(_EntityMsgParser):
+class OnRemoteMethodCallEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnRemoteMethodCallMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         values: tuple[Any, ...] = msg.get_values()
@@ -546,8 +545,8 @@ class OnRemoteMethodCallOptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onRemoteMethodCallOptimized.id
 
 
-class OnRemoteMethodCallOptimizedParser(
-    OnRemoteMethodCallParser, _OptimizedParserMixin
+class OnRemoteMethodCallOptimizedEntityMsgParser(
+    OnRemoteMethodCallEntityMsgParser, _OptimizedParserMixin
 ):
     def parse(self, msg: Message) -> OnRemoteMethodCallMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
@@ -566,7 +565,7 @@ class OnEntityDestroyedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onEntityDestroyed.id
 
 
-class OnEntityDestroyedParser(_EntityMsgParser):
+class OnEntityDestroyedEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnEntityDestroyedMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         entity_id = msg.get_values()[0]
@@ -601,7 +600,7 @@ class OnEntityEnterWorldMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onEntityEnterWorld.id
 
 
-class OnEntityEnterWorldParser(_EntityMsgParser):
+class OnEntityEnterWorldEntityMsgParser(_EntityMsgParser):
 
     def parse(self, msg: Message) -> OnEntityEnterWorldMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
@@ -672,7 +671,7 @@ class OnEntityLeaveWorldMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onEntityLeaveWorld.id
 
 
-class OnEntityLeaveWorldParser(_EntityMsgParser):
+class OnEntityLeaveWorldEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnEntityLeaveWorldMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         bytes_data = msg.get_values()[0]
@@ -680,6 +679,7 @@ class OnEntityLeaveWorldParser(_EntityMsgParser):
         data = memoryview(bytes_data)
 
         entity_id, data = self._get_entity_id(data)
+        assert not data
 
         self._entity_helper.on_entity_leave_world(entity_id)
 
@@ -709,8 +709,8 @@ class OnEntityLeaveWorldOptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onEntityLeaveWorldOptimized.id
 
 
-class OnEntityLeaveWorldOptimizedParser(
-    OnEntityLeaveWorldParser, _OptimizedParserMixin
+class OnEntityLeaveWorldOptimizedEntityMsgParser(
+    OnEntityLeaveWorldEntityMsgParser, _OptimizedParserMixin
 ):
 
     def parse(self, msg: Message) -> OnEntityLeaveWorldMsgParserResult:
@@ -735,7 +735,7 @@ class OnSetEntityPosAndDirMsgParserResult(_EntityMsgParserResult):
     text: str = ""
 
 
-class OnSetEntityPosAndDirParser(_EntityMsgParser):
+class OnSetEntityPosAndDirEntityMsgParser(_EntityMsgParser):
 
     def parse(self, msg: Message) -> OnSetEntityPosAndDirMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
@@ -775,7 +775,7 @@ class OnEntityEnterSpaceMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onEntityEnterSpace.id
 
 
-class OnEntityEnterSpaceParser(_EntityMsgParser):
+class OnEntityEnterSpaceEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnEntityEnterSpaceMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         values: tuple[Any, ...] = msg.get_values()
@@ -826,7 +826,7 @@ class OnEntityLeaveSpaceMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onEntityLeaveSpace.id
 
 
-class OnEntityLeaveSpaceParser(_EntityMsgParser):
+class OnEntityLeaveSpaceEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnEntityLeaveSpaceMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         values: tuple[Any, ...] = msg.get_values()
@@ -861,7 +861,7 @@ class OnUpdateBasePosMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateBasePos.id
 
 
-class OnUpdateBasePosParser(_EntityMsgParser):
+class OnUpdateBasePosEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnUpdateBasePosMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
@@ -871,7 +871,7 @@ class OnUpdateBasePosParser(_EntityMsgParser):
         # pose_data = _PosAndDirData(*msg.get_values())
         # self.set_pose(entity_id, pose_data)
 
-        res = OnUpdateBasePosMsgParser().parse(msg)
+        res = OnUpdateBasePosMsgEntityMsgParser().parse(msg)
         assert res.success
         assert res.result is not None
 
@@ -893,11 +893,11 @@ class OnUpdateBaseDirMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateBaseDir.id
 
 
-class OnUpdateBaseDirParser(_EntityMsgParser):
+class OnUpdateBaseDirEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnUpdateBaseDirMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
 
-        res = OnUpdateBasePosMsgParser().parse(msg)
+        res = OnUpdateBasePosMsgEntityMsgParser().parse(msg)
         assert res.success
         assert res.result is not None
         pd: OnUpdateBaseDirParsedMsgData = OnUpdateBaseDirParsedMsgData(
@@ -927,7 +927,7 @@ class OnUpdateBasePosXZMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateBasePosXZ.id
 
 
-class OnUpdateBasePosXZParser(_EntityMsgParser):
+class OnUpdateBasePosXZEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnUpdateBasePosXZMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         values: tuple[Any, ...] = msg.get_values()
@@ -954,7 +954,7 @@ class OnUpdateDataMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData.id
 
 
-class OnUpdateDataParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateDataEntityMsgParser(_EntityMsgParser, _OptimizedParserMixin):
     def parse(self, msg: Message) -> OnUpdateDataMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         res = super().parse(msg)
@@ -976,7 +976,7 @@ class OnUpdateData_XZ_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResult)
     msg_id: int = msgspec.client.onUpdateData_xz.id
 
 
-class OnUpdateData_XZ_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XZ_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XZ_ParsedMsgData
     _handler_result_cls = OnUpdateData_XZ_MsgParserResult
 
@@ -995,7 +995,7 @@ class OnUpdateData_YPR_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResult
     msg_id: int = msgspec.client.onUpdateData_ypr.id
 
 
-class OnUpdateData_YPR_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_YPR_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_YPR_ParsedMsgData
     _handler_result_cls = OnUpdateData_YPR_MsgParserResult
 
@@ -1013,7 +1013,7 @@ class OnUpdateData_YP_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResult)
     msg_id: int = msgspec.client.onUpdateData_yp.id
 
 
-class OnUpdateData_YP_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_YP_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_YP_ParsedMsgData
     _handler_result_cls = OnUpdateData_YP_MsgParserResult
 
@@ -1031,7 +1031,7 @@ class OnUpdateData_YR_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResult)
     msg_id: int = msgspec.client.onUpdateData_yr.id
 
 
-class OnUpdateData_YR_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_YR_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_YR_ParsedMsgData
     _handler_result_cls = OnUpdateData_YR_MsgParserResult
 
@@ -1049,7 +1049,7 @@ class OnUpdateData_PR_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResult)
     msg_id: int = msgspec.client.onUpdateData_pr.id
 
 
-class OnUpdateData_PR_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_PR_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_PR_ParsedMsgData
     _handler_result_cls = OnUpdateData_PR_MsgParserResult
 
@@ -1066,7 +1066,7 @@ class OnUpdateData_Y_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_y.id
 
 
-class OnUpdateData_Y_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_Y_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_Y_ParsedMsgData
     _handler_result_cls = OnUpdateData_Y_MsgParserResult
 
@@ -1083,7 +1083,7 @@ class OnUpdateData_P_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_p.id
 
 
-class OnUpdateData_P_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_P_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_P_ParsedMsgData
     _handler_result_cls = OnUpdateData_P_MsgParserResult
 
@@ -1100,7 +1100,7 @@ class OnUpdateData_R_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_r.id
 
 
-class OnUpdateData_R_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_R_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_R_ParsedMsgData
     _handler_result_cls = OnUpdateData_R_MsgParserResult
 
@@ -1121,7 +1121,7 @@ class OnUpdateData_XZ_YPR_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserRes
     msg_id: int = msgspec.client.onUpdateData_xz_ypr.id
 
 
-class OnUpdateData_XZ_YPR_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XZ_YPR_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XZ_YPR_ParsedMsgData
     _handler_result_cls = OnUpdateData_XZ_YPR_MsgParserResult
 
@@ -1141,7 +1141,7 @@ class OnUpdateData_XZ_YP_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResu
     msg_id: int = msgspec.client.onUpdateData_xz_yp.id
 
 
-class OnUpdateData_XZ_YP_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XZ_YP_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XZ_YP_ParsedMsgData
     _handler_result_cls = OnUpdateData_XZ_YP_MsgParserResult
 
@@ -1161,7 +1161,7 @@ class OnUpdateData_XZ_YR_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResu
     msg_id: int = msgspec.client.onUpdateData_xz_yr.id
 
 
-class OnUpdateData_XZ_YR_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XZ_YR_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XZ_YR_ParsedMsgData
     _handler_result_cls = OnUpdateData_XZ_YR_MsgParserResult
 
@@ -1182,7 +1182,7 @@ class OnUpdateData_XZ_PR_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResu
     msg_id: int = msgspec.client.onUpdateData_xz_pr.id
 
 
-class OnUpdateData_XZ_PR_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XZ_PR_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XZ_PR_ParsedMsgData
     _handler_result_cls = OnUpdateData_XZ_PR_MsgParserResult
 
@@ -1201,7 +1201,7 @@ class OnUpdateData_XZ_Y_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResul
     msg_id: int = msgspec.client.onUpdateData_xz_y.id
 
 
-class OnUpdateData_XZ_Y_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XZ_Y_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XZ_Y_ParsedMsgData
     _handler_result_cls = OnUpdateData_XZ_Y_MsgParserResult
 
@@ -1220,7 +1220,7 @@ class OnUpdateData_XZ_P_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResul
     msg_id: int = msgspec.client.onUpdateData_xz_p.id
 
 
-class OnUpdateData_XZ_P_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XZ_P_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XZ_P_ParsedMsgData
     _handler_result_cls = OnUpdateData_XZ_P_MsgParserResult
 
@@ -1239,7 +1239,7 @@ class OnUpdateData_XZ_R_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResul
     msg_id: int = msgspec.client.onUpdateData_xz_r.id
 
 
-class OnUpdateData_XZ_R_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XZ_R_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XZ_R_ParsedMsgData
     _handler_result_cls = OnUpdateData_XZ_R_MsgParserResult
 
@@ -1258,7 +1258,7 @@ class OnUpdateData_XYZ_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResult
     msg_id: int = msgspec.client.onUpdateData_xyz.id
 
 
-class OnUpdateData_XYZ_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XYZ_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XYZ_ParsedMsgData
     _handler_result_cls = OnUpdateData_XYZ_MsgParserResult
 
@@ -1280,7 +1280,7 @@ class OnUpdateData_XYZ_YPR_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserRe
     msg_id: int = msgspec.client.onUpdateData_xyz_ypr.id
 
 
-class OnUpdateData_XYZ_YPR_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XYZ_YPR_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XYZ_YPR_ParsedMsgData
     _handler_result_cls = OnUpdateData_XYZ_YPR_MsgParserResult
 
@@ -1301,7 +1301,7 @@ class OnUpdateData_XYZ_YP_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserRes
     msg_id: int = msgspec.client.onUpdateData_xyz_yp.id
 
 
-class OnUpdateData_XYZ_YP_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XYZ_YP_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XYZ_YP_ParsedMsgData
     _handler_result_cls = OnUpdateData_XYZ_YP_MsgParserResult
 
@@ -1322,7 +1322,7 @@ class OnUpdateData_XYZ_YR_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserRes
     msg_id: int = msgspec.client.onUpdateData_xyz_yr.id
 
 
-class OnUpdateData_XYZ_YR_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XYZ_YR_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XYZ_YR_ParsedMsgData
     _handler_result_cls = OnUpdateData_XYZ_YR_MsgParserResult
 
@@ -1343,7 +1343,7 @@ class OnUpdateData_XYZ_PR_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserRes
     msg_id: int = msgspec.client.onUpdateData_xyz_pr.id
 
 
-class OnUpdateData_XYZ_PR_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XYZ_PR_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XYZ_PR_ParsedMsgData
     _handler_result_cls = OnUpdateData_XYZ_PR_MsgParserResult
 
@@ -1363,7 +1363,7 @@ class OnUpdateData_XYZ_Y_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResu
     msg_id: int = msgspec.client.onUpdateData_xyz_y.id
 
 
-class OnUpdateData_XYZ_Y_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XYZ_Y_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XYZ_Y_ParsedMsgData
     _handler_result_cls = OnUpdateData_XYZ_Y_MsgParserResult
 
@@ -1383,7 +1383,7 @@ class OnUpdateData_XYZ_P_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResu
     msg_id: int = msgspec.client.onUpdateData_xyz_p.id
 
 
-class OnUpdateData_XYZ_P_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XYZ_P_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XYZ_P_ParsedMsgData
     _handler_result_cls = OnUpdateData_XYZ_P_MsgParserResult
 
@@ -1403,7 +1403,7 @@ class OnUpdateData_XYZ_R_MsgParserResult(_OnUpdateData_XYZ_YPR_BaseMsgParserResu
     msg_id: int = msgspec.client.onUpdateData_xyz_r.id
 
 
-class OnUpdateData_XYZ_R_Parser(_OnUpdateData_XYZ_YPR_BaseParser):
+class OnUpdateData_XYZ_R_EntityMsgParser(_OnUpdateData_XYZ_YPR_BaseEntityMsgParser):
     _parsed_data_cls = OnUpdateData_XYZ_R_ParsedMsgData
     _handler_result_cls = OnUpdateData_XYZ_R_MsgParserResult
 
@@ -1420,7 +1420,7 @@ class OnUpdateData_Y_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_y_optimized.id
 
 
-class OnUpdateData_Y_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_Y_OptimizedEntityMsgParser(_EntityMsgParser, _OptimizedParserMixin):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_Y_OptimizedParsedMsgData, memoryview]:
@@ -1454,7 +1454,7 @@ class OnUpdateData_R_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_r_optimized.id
 
 
-class OnUpdateData_R_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_R_OptimizedEntityMsgParser(_EntityMsgParser, _OptimizedParserMixin):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_R_OptimizedParsedMsgData, memoryview]:
@@ -1487,7 +1487,7 @@ class OnUpdateData_P_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_p_optimized.id
 
 
-class OnUpdateData_P_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_P_OptimizedEntityMsgParser(_EntityMsgParser, _OptimizedParserMixin):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_P_OptimizedParsedMsgData, memoryview]:
@@ -1521,7 +1521,7 @@ class OnUpdateData_YP_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_yp_optimized.id
 
 
-class OnUpdateData_YP_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_YP_OptimizedEntityMsgParser(_EntityMsgParser, _OptimizedParserMixin):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_YP_OptimizedParsedMsgData, memoryview]:
@@ -1558,7 +1558,7 @@ class OnUpdateData_YR_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_yr_optimized.id
 
 
-class OnUpdateData_YR_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_YR_OptimizedEntityMsgParser(_EntityMsgParser, _OptimizedParserMixin):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_YR_OptimizedParsedMsgData, memoryview]:
@@ -1595,7 +1595,7 @@ class OnUpdateData_PR_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_pr_optimized.id
 
 
-class OnUpdateData_PR_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_PR_OptimizedEntityMsgParser(_EntityMsgParser, _OptimizedParserMixin):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_PR_OptimizedParsedMsgData, memoryview]:
@@ -1635,7 +1635,9 @@ class OnUpdateData_YPR_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_ypr_optimized.id
 
 
-class OnUpdateData_YPR_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_YPR_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_YPR_OptimizedParsedMsgData, memoryview]:
@@ -1680,7 +1682,7 @@ class OnUpdateData_XZ_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xz_optimized.id
 
 
-class OnUpdateData_XZ_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XZ_OptimizedEntityMsgParser(_EntityMsgParser, _OptimizedParserMixin):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XZ_OptimizedParsedMsgData, memoryview]:
@@ -1714,7 +1716,9 @@ class OnUpdateData_XZ_YPR_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xz_ypr_optimized.id
 
 
-class OnUpdateData_XZ_YPR_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XZ_YPR_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XZ_YPR_OptimizedParsedMsgData, memoryview]:
@@ -1764,7 +1768,9 @@ class OnUpdateData_XZ_YP_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xz_yp_optimized.id
 
 
-class OnUpdateData_XZ_YP_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XZ_YP_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XZ_YP_OptimizedParsedMsgData, memoryview]:
@@ -1810,7 +1816,9 @@ class OnUpdateData_XZ_YR_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xz_yr_optimized.id
 
 
-class OnUpdateData_XZ_YR_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XZ_YR_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XZ_YR_OptimizedParsedMsgData, memoryview]:
@@ -1856,7 +1864,9 @@ class OnUpdateData_XZ_PR_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xz_pr_optimized.id
 
 
-class OnUpdateData_XZ_PR_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XZ_PR_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XZ_PR_OptimizedParsedMsgData, memoryview]:
@@ -1901,7 +1911,9 @@ class OnUpdateData_XZ_Y_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xz_y_optimized.id
 
 
-class OnUpdateData_XZ_Y_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XZ_Y_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XZ_Y_OptimizedParsedMsgData, memoryview]:
@@ -1942,7 +1954,9 @@ class OnUpdateData_XZ_P_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xz_p_optimized.id
 
 
-class OnUpdateData_XZ_P_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XZ_P_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XZ_P_OptimizedParsedMsgData, memoryview]:
@@ -1983,7 +1997,9 @@ class OnUpdateData_XZ_R_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xz_r_optimized.id
 
 
-class OnUpdateData_XZ_R_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XZ_R_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XZ_R_OptimizedParsedMsgData, memoryview]:
@@ -2026,7 +2042,9 @@ class OnUpdateData_XYZ_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xyz_optimized.id
 
 
-class OnUpdateData_XYZ_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XYZ_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XYZ_OptimizedParsedMsgData, memoryview]:
@@ -2064,7 +2082,9 @@ class OnUpdateData_XYZ_YPR_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xyz_ypr_optimized.id
 
 
-class OnUpdateData_XYZ_YPR_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XYZ_YPR_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XYZ_YPR_OptimizedParsedMsgData, memoryview]:
@@ -2118,7 +2138,9 @@ class OnUpdateData_XYZ_YP_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xyz_yp_optimized.id
 
 
-class OnUpdateData_XYZ_YP_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XYZ_YP_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XYZ_YP_OptimizedParsedMsgData, memoryview]:
@@ -2166,7 +2188,9 @@ class OnUpdateData_XYZ_YR_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xyz_yr_optimized.id
 
 
-class OnUpdateData_XYZ_YR_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XYZ_YR_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XYZ_YR_OptimizedParsedMsgData, memoryview]:
@@ -2214,7 +2238,9 @@ class OnUpdateData_XYZ_PR_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xyz_pr_optimized.id
 
 
-class OnUpdateData_XYZ_PR_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XYZ_PR_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XYZ_PR_OptimizedParsedMsgData, memoryview]:
@@ -2261,7 +2287,9 @@ class OnUpdateData_XYZ_Y_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xyz_y_optimized.id
 
 
-class OnUpdateData_XYZ_Y_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XYZ_Y_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XYZ_Y_OptimizedParsedMsgData, memoryview]:
@@ -2304,7 +2332,9 @@ class OnUpdateData_XYZ_P_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xyz_p_optimized.id
 
 
-class OnUpdateData_XYZ_P_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XYZ_P_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XYZ_P_OptimizedParsedMsgData, memoryview]:
@@ -2347,7 +2377,9 @@ class OnUpdateData_XYZ_R_OptimizedMsgParserResult(_EntityMsgParserResult):
     msg_id: int = msgspec.client.onUpdateData_xyz_r_optimized.id
 
 
-class OnUpdateData_XYZ_R_OptimizedParser(_EntityMsgParser, _OptimizedParserMixin):
+class OnUpdateData_XYZ_R_OptimizedEntityMsgParser(
+    _EntityMsgParser, _OptimizedParserMixin
+):
     def _parse_data(
         self, data: memoryview, entity_id: KBEEntityId
     ) -> tuple[OnUpdateData_XYZ_R_OptimizedParsedMsgData, memoryview]:
@@ -2388,7 +2420,7 @@ class OnControlEntityMsgParserResult(_EntityMsgParserResult):
     text: str = ""
 
 
-class OnControlEntityParser(_EntityMsgParser):
+class OnControlEntityEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnControlEntityMsgParserResult:
         values: tuple[Any, ...] = msg.get_values()
         data = memoryview(values[0])

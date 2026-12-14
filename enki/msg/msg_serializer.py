@@ -219,4 +219,4 @@ class MessageSerializer:
     def __str__(self) -> str:
         return f"MessageSerializer(for_component={self._component.name})"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]

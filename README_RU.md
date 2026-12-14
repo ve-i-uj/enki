@@ -402,12 +402,12 @@ GAME_ASSETS_DIR=/tmp/kbengine_demos_assets \
 Теперь есть код API движка, в папке `server_common` должен появиться пакет `assetsapi`. Чтобы корректно работал анализатор кода Pylance, а так же корректно запускался код движком, необходимо библиотеки движка импортировать из сгенерированного пакета `assetsapi`. Во время импорта код в `assetsapi` сам определяет, от куда импортировать модули движка: из самого движка или нужно только подключить API. Далее, чтобы сгенерировать методы и свойства для каждой конкретной сущности нужно поменять в модулях конвертеров (`scripts/user_type`) `import KBEngine` (если такой импорт имеется, как в случае с demo) на импорт такого вида:
 
 ```python
-from assetsapi.kbeapi.baseapp import KBEngine
+from assetsapi.ikbeapi.baseapp import KBEngine
 ```
 
 Это нужно, т.к генератор кода во время генерации кода читает модули, содержащие конвертеры (папка `scripts/user_type`) и генерерует методы сущности сразу с параметрами типов, которые возвращают конвертеры (если конвертеры аннотированы типами).
 
-В случае `kbengine_demos_assets` достаточно просто удалить `import KBEngine` в модуле `AVATAR_INFOS.py` и модуле `AVATAR_DATA.py` (т.к. он не используется). B модуле `KBEDebug.py` нужно заменить `import KBEngine` на `from assetsapi.kbeapi.baseapp import KBEngine`.
+В случае `kbengine_demos_assets` достаточно просто удалить `import KBEngine` в модуле `AVATAR_INFOS.py` и модуле `AVATAR_DATA.py` (т.к. он не используется). B модуле `KBEDebug.py` нужно заменить `import KBEngine` на `from assetsapi.ikbeapi.baseapp import KBEngine`.
 
 После этого нужно запустить
 
@@ -424,9 +424,9 @@ API для сущностей должен быть сгенерирован. Т
 
 ```python
 # For `base` entity component
-from assetsapi.kbeapi.baseapp import KBEngine
+from assetsapi.ikbeapi.baseapp import KBEngine
 # For `cell` entity component
-from assetsapi.kbeapi.cellapp import KBEngine
+from assetsapi.ikbeapi.cellapp import KBEngine
 ```
 
 но для таких папок как `scripts/user_type`, `common/user_type` или `server_common/user_type` можно использовать любой из этих импортов. Т.к. часть API модуля `KBEngine` общая для обоих компонентов, а в рантейме под капотом пакета `assetsapi` модуль `KBEngine` будет импортирован из движка через `import KBEngine` (т.е. сразу для нужного компонента).
@@ -450,8 +450,8 @@ from assetsapi.kbeapi.cellapp import KBEngine
 
 ```python
 
-from assetsapi.kbeapi.baseapp import KBEngine
-from assetsapi.kbeapi.Math import Vector3
+from assetsapi.ikbeapi.baseapp import KBEngine
+from assetsapi.ikbeapi.Math import Vector3
 
 ```
 
@@ -759,7 +759,7 @@ cp -R /tmp/enki/examples/console-kbe-demo-client/main.py /tmp/thegame/main.py
 
 from enki.core.kbetype import FixedDict
 
-from enki.apps.clientapp.layer.ilayer import INetLayer
+from enki.apps.clientapp.layer import INetLayer
 
 import descr
 

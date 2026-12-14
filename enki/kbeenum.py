@@ -191,8 +191,10 @@ class ClientType(Enum):
     WIN = 2  # Windows
     """Клиент под Windows."""
 
-    LINUX = 3  # Linux    MAC = 4         # Mac
+    LINUX = 3  # Linux
     """Клиент под Linux."""
+
+    MAC = 4  # Mac
 
     BROWSER = 5  # Web, HTML5, Flash
     """Браузерный клиент (Web, HTML5, Flash)."""

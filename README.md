@@ -458,14 +458,14 @@ GAME_ASSETS_DIR=/tmp/kbengine_demos_assets \
 The `server_common/assetsapi` package now has the KBEngine API code. You need to import the engine libraries from the generated `assetsapi` package to specify which API component (base/cell) it uses.
 
 ```python
-from assetsapi.kbeapi.baseapp import KBEngine
+from assetsapi.ikbeapi.baseapp import KBEngine
 ```
 
 When KBEngine will use "scripts" code then the `KBEngine` module will be the engine module in the statement above. When the "scripts" code is read by IDE then the `KBEngine` module will be the api from `assetsapi`.
 
-If there is an `import KBEngine` statement in the `scripts/user_type` modules, it must be replaced with `from assetsapi.kbeapi.baseapp import KBEngine`. This is necessary because the code generator during code generation reads the modules containing the converters (the `scripts/user_type` folder) and generates entity methods with type parameters that the converters return (if the converters are annotated with types). Then `scripts/user_type` reading `import KBEngine` imports are not recognized.
+If there is an `import KBEngine` statement in the `scripts/user_type` modules, it must be replaced with `from assetsapi.ikbeapi.baseapp import KBEngine`. This is necessary because the code generator during code generation reads the modules containing the converters (the `scripts/user_type` folder) and generates entity methods with type parameters that the converters return (if the converters are annotated with types). Then `scripts/user_type` reading `import KBEngine` imports are not recognized.
 
-In the case of `kbengine_demos_assets` simply remove `import KBEngine` in the `AVATAR_INFOS.py` module and `AVATAR_DATA.py` module (because it is not used). In the `KBEDebug.py` module, replace `import KBEngine` with `from assetsapi.kbeapi.baseapp import KBEngine`.
+In the case of `kbengine_demos_assets` simply remove `import KBEngine` in the `AVATAR_INFOS.py` module and `AVATAR_DATA.py` module (because it is not used). In the `KBEDebug.py` module, replace `import KBEngine` with `from assetsapi.ikbeapi.baseapp import KBEngine`.
 
 After that you need to run the command to generate entities api.
 
@@ -481,9 +481,9 @@ Imports for baseapp and cellapp differ in the name of the last module
 
 ```python
 # For `base` entity component
-from assetsapi.kbeapi.baseapp import KBEngine
+from assetsapi.ikbeapi.baseapp import KBEngine
 # For `cell` entity component
-from assetsapi.kbeapi.cellapp import KBEngine
+from assetsapi.ikbeapi.cellapp import KBEngine
 ```
 
 but for folders like `scripts/user_type`, `common/user_type` or `server_common/user_type` any of these imports can be used. Because part of the API of the `KBEngine` module is common for both components, and in the runtime under the hood of the `assetsapi` package, the `KBEngine` module will be imported from the engine via `import KBEngine` (i.e. immediately for the required component).
@@ -497,8 +497,8 @@ Engine modules need to be imported from the package `scripts/server_common/asset
 
 ```python
 
-from assetsapi.kbeapi.baseapp import KBEngine
-from assetsapi.kbeapi.Math import Vector3
+from assetsapi.ikbeapi.baseapp import KBEngine
+from assetsapi.ikbeapi.Math import Vector3
 
 ```
 
@@ -834,7 +834,7 @@ cp -R /tmp/enki/examples/console-kbe-demo-client/main.py /tmp/thegame/main.py
 
 from enki.core.kbetype import FixedDict
 
-from enki.apps.clientapp.layer.ilayer import INetLayer
+from enki.apps.clientapp.layer import INetLayer
 
 import descr
 

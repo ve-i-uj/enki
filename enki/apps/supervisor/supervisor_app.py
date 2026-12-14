@@ -66,9 +66,7 @@ class _RegisteredComponentsStorage:
     """
 
     def __init__(self) -> None:
-        self._single_comp_info_by_type: dict[
-            ComponentType, ComponentInfo | None
-        ] = {
+        self._single_comp_info_by_type: dict[ComponentType, ComponentInfo | None] = {
             ComponentType.MACHINE: None,
             ComponentType.LOGGER: None,
             ComponentType.INTERFACES: None,
@@ -104,10 +102,7 @@ class _RegisteredComponentsStorage:
             # регистрации (пока не известно с какой целью). Поэтому, чтобы не
             # фонить в логах вводиться ещё доп. проверка на id компонента
             # (изменился ли он).
-            if (
-                old_pd is not None
-                and old_pd.componentID != comp_info.componentID
-            ):
+            if old_pd is not None and old_pd.componentID != comp_info.componentID:
                 logger.info(
                     '[%s] The component "%s" is already registered. '
                     'Delete its info (old componentID = "%s")',
@@ -137,9 +132,7 @@ class _RegisteredComponentsStorage:
             comp_id,
         )
 
-    def get_component_info(
-        self, comp_type: ComponentType
-    ) -> list[ComponentInfo]:
+    def get_component_info(self, comp_type: ComponentType) -> list[ComponentInfo]:
         """Получить информацию о компонентах указанного типа.
 
         Для компонентов, которые могут существовать в единственном экземпляре,
@@ -282,12 +275,8 @@ class Supervisor(IStartable, IServerMsgReceiver):
 
         self._server_is_running: Future[None] | None = None
 
-        udp_addr = Addr(
-            server.get_real_host_ip(udp_addr.ip_addr), udp_addr.port
-        )
-        tcp_addr = Addr(
-            server.get_real_host_ip(tcp_addr.ip_addr), tcp_addr.port
-        )
+        udp_addr = Addr(server.get_real_host_ip(udp_addr.ip_addr), udp_addr.port)
+        tcp_addr = Addr(server.get_real_host_ip(tcp_addr.ip_addr), tcp_addr.port)
 
         self._udp_addr = udp_addr
         self._tcp_addr = tcp_addr
@@ -314,9 +303,7 @@ class Supervisor(IStartable, IServerMsgReceiver):
         spec_by_id: MsgSpecById = {}
         spec_by_id.update(MachineMsgSpecByID.msg_spec_by_id.copy())
         spec_by_id.update(SupervisorMsgSpecByID.msg_spec_by_id.copy())
-        machine_msg_spec_by_id = ComponentMsgSpecById(
-            ComponentType.MACHINE, spec_by_id
-        )
+        machine_msg_spec_by_id = ComponentMsgSpecById(ComponentType.MACHINE, spec_by_id)
 
         # Сервера для обслуживания соединений.
         self._udp_server = UDPMsgServer(
@@ -334,9 +321,7 @@ class Supervisor(IStartable, IServerMsgReceiver):
         # TODO: [burov_alexey@mail.ru 13.07.2025 16:53]
         # Пока не понял зачем он нужен. Возможно, для внутренней коммуникации
         # компонентов
-        self._internal_tcp_addr = Addr(
-            tcp_addr.ip_addr, Port(server.get_free_port())
-        )
+        self._internal_tcp_addr = Addr(tcp_addr.ip_addr, Port(server.get_free_port()))
         self._internal_tcp_server = TCPMsgServer(
             self._internal_tcp_addr,
             machine_msg_spec_by_id,
@@ -352,16 +337,12 @@ class Supervisor(IStartable, IServerMsgReceiver):
 
         # Обработчики сообщений
         self._handlers: dict[int, _SupervisorHandler] = {
-            msgspec.machine.onBroadcastInterface.id: _OnBroadcastInterfaceHandler(
-                self
-            ),
+            msgspec.machine.onBroadcastInterface.id: _OnBroadcastInterfaceHandler(self),
             msgspec.machine.onQueryAllInterfaceInfos.id: _OnQueryAllInterfaceInfosHandler(
                 self
             ),
             msgspec.machine.queryComponentID.id: _QueryComponentIDHandler(self),
-            msgspec.machine.onFindInterfaceAddr.id: _OnFindInterfaceAddrHandler(
-                self
-            ),
+            msgspec.machine.onFindInterfaceAddr.id: _OnFindInterfaceAddrHandler(self),
             msgspec.machine.lookApp.id: _LookAppHandler(self),
             # Загрузка компонента не нужна, т.к. это делает инфрастуктура
             # Docker. В KBEngine не реализована обработка этого сообщения
@@ -393,9 +374,7 @@ class Supervisor(IStartable, IServerMsgReceiver):
             # Это сообщение, скорей всего, только для отладки
             msgspec.machine.setflags.id: _NotImplementedMessageHandler(
                 self,
-                (
-                    'Handler for the "Machine::setflags" message is not implemented yet'
-                ),
+                ('Handler for the "Machine::setflags" message is not implemented yet'),
             ),
             msgspec.machine.reqKillServer.id: _NotImplementedMessageHandler(
                 self,
@@ -407,9 +386,7 @@ class Supervisor(IStartable, IServerMsgReceiver):
             # Это сообщение для Супервизора, что компонент начал останавливаться.
             # Сообщение отправляется из пускового скрипта в docker-контейнере.
             # На случай, если компонент сам не сообщит, что отключается.
-            msgspec.supervisor.onStopComponent.id: _OnStopComponentHandler(
-                self
-            ),
+            msgspec.supervisor.onStopComponent.id: _OnStopComponentHandler(self),
         }
 
         logger.info("[%s] Initialized", self)
@@ -508,13 +485,10 @@ class Supervisor(IStartable, IServerMsgReceiver):
 
         """
         return (
-            self._server_is_running is not None
-            and not self._server_is_running.done()
+            self._server_is_running is not None and not self._server_is_running.done()
         )
 
-    def on_receive_msg(
-        self, msg: Message, back_channel: IMsgBackChannel
-    ) -> None:
+    def on_receive_msg(self, msg: Message, back_channel: IMsgBackChannel) -> None:
         """Колбэк на полученное сообщение.
 
         Args:
@@ -526,9 +500,7 @@ class Supervisor(IStartable, IServerMsgReceiver):
 
         handler = self._handlers.get(msg.id)
         if handler is None:
-            logger.warning(
-                "[%s] There is no handler for the message %s", self, msg.id
-            )
+            logger.warning("[%s] There is no handler for the message %s", self, msg.id)
             return
 
         asyncio.create_task(handler.handle(msg, back_channel))  # noqa: RUF006
@@ -547,15 +519,13 @@ class _SupervisorHandler(abc.ABC, Generic[_T_IMsgBackChannel]):
         self._app = app
 
     @abc.abstractmethod
-    async def handle(
-        self, msg: Message, back_channel: _T_IMsgBackChannel
-    ) -> None:
+    async def handle(self, msg: Message, back_channel: _T_IMsgBackChannel) -> None:
         """Обработать сообщение."""
 
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class _OnBroadcastInterfaceHandler(_SupervisorHandler[UDPMsgBackChannel]):
@@ -595,9 +565,7 @@ class _OnQueryAllInterfaceInfosHandler(_SupervisorHandler[UDPMsgBackChannel]):
     тоже udp соединение.
     """
 
-    async def handle(
-        self, msg: Message, back_channel: UDPMsgBackChannel
-    ) -> None:
+    async def handle(self, msg: Message, back_channel: UDPMsgBackChannel) -> None:
         """Обработать сообщение Machine::onQueryAllInterfaceInfos.
 
         Args:
@@ -631,9 +599,7 @@ class _OnQueryAllInterfaceInfosHandler(_SupervisorHandler[UDPMsgBackChannel]):
 
         # Задан порт ответа. Ответ будут ждут на этом порту, а не на
         # клиентском сокете
-        cb_addr = Addr(
-            back_channel.conn_info.client_addr.ip_addr, pd.callback_port
-        )
+        cb_addr = Addr(back_channel.conn_info.client_addr.ip_addr, pd.callback_port)
         client = UdpMsgClient(cb_addr, ComponentType.MACHINE)
         for resp_msg in resp_msgs:
             await client.send_msg_content(resp_msg)
@@ -649,9 +615,7 @@ class _QueryComponentIDHandler(_SupervisorHandler[UDPMsgBackChannel]):
     Адрес для ответа - это источник запроса.
     """
 
-    async def handle(
-        self, msg: Message, back_channel: UDPMsgBackChannel
-    ) -> None:
+    async def handle(self, msg: Message, back_channel: UDPMsgBackChannel) -> None:
         """Обработать сообщение Machine::queryComponentID.
 
         Args:
@@ -714,9 +678,7 @@ class _OnFindInterfaceAddrHandler(_SupervisorHandler[UDPMsgBackChannel]):
     в ответе среди компонентов одного типа.
     """
 
-    async def handle(
-        self, msg: Message, back_channel: UDPMsgBackChannel
-    ) -> None:
+    async def handle(self, msg: Message, back_channel: UDPMsgBackChannel) -> None:
         """Обработать сообщение Machine::onFindInterfaceAddr.
 
         Args:
@@ -752,11 +714,9 @@ class _OnFindInterfaceAddrHandler(_SupervisorHandler[UDPMsgBackChannel]):
         for info in infos:
             # Так в KBEngine сделано
             info.componentIDEx = req_pd.componentID
-            onBroadcastInterface_msg = (
-                Message.create(  # pylint: disable=invalid-name
-                    msgspec.machine.onBroadcastInterface,
-                    info.get_values(),
-                )
+            onBroadcastInterface_msg = Message.create(  # pylint: disable=invalid-name
+                msgspec.machine.onBroadcastInterface,
+                info.get_values(),
             )
 
             if req_pd.callback_address.port.is_no_port():
@@ -794,9 +754,7 @@ class _LookAppHandler(_SupervisorHandler[TCPMsgBackChannel]):
     Используется для проверки живой компонент или нет.
     """
 
-    async def handle(
-        self, msg: Message, back_channel: TCPMsgBackChannel
-    ) -> None:
+    async def handle(self, msg: Message, back_channel: TCPMsgBackChannel) -> None:
         """Обработать сообщение Machine::lookApp.
 
         Args:
@@ -834,9 +792,7 @@ class _OnStopComponentHandler(_SupervisorHandler[UDPMsgBackChannel]):
     завершение. Компонент завершает исполнение и уведомляет об этом Супервизор.
     """
 
-    async def handle(
-        self, msg: Message, back_channel: UDPMsgBackChannel
-    ) -> None:
+    async def handle(self, msg: Message, back_channel: UDPMsgBackChannel) -> None:
         """Обработать сообщение Supervisor::onStopComponent.
 
         Args:
@@ -849,9 +805,7 @@ class _OnStopComponentHandler(_SupervisorHandler[UDPMsgBackChannel]):
         res = OnStopComponentMsgParser().parse(msg)
         component_id = res.result.componentID
 
-        comp_info = self._app.comp_storage.get_comp_info_by_comp_id(
-            component_id
-        )
+        comp_info = self._app.comp_storage.get_comp_info_by_comp_id(component_id)
         if comp_info is None:
             logger.warning(
                 '[%s] There is no component with id "%s" (back_channel=%s)',
@@ -863,9 +817,7 @@ class _OnStopComponentHandler(_SupervisorHandler[UDPMsgBackChannel]):
 
         if comp_info.component_type == ComponentType.MACHINE:
             # Т.е. Супервизору пришло уведомление, что пора завершаться
-            self._app.comp_storage.deregister_single_component(
-                ComponentType.MACHINE
-            )
+            self._app.comp_storage.deregister_single_component(ComponentType.MACHINE)
             logger.info("[%s] Supervisor is stopping. Start finalization", self)
             self._app.stop()
             return
@@ -879,9 +831,7 @@ class _OnStopComponentHandler(_SupervisorHandler[UDPMsgBackChannel]):
         if comp_info.component_type.is_multiple_type():
             self._app.comp_storage.deregister_multiple_component(component_id)
         else:
-            self._app.comp_storage.deregister_single_component(
-                comp_info.component_type
-            )
+            self._app.comp_storage.deregister_single_component(comp_info.component_type)
 
 
 class _NotImplementedMessageHandler(_SupervisorHandler[TCPMsgBackChannel]):
@@ -891,9 +841,7 @@ class _NotImplementedMessageHandler(_SupervisorHandler[TCPMsgBackChannel]):
         super().__init__(app)
         self._err_text = err_text
 
-    async def handle(
-        self, msg: Message, back_channel: TCPMsgBackChannel
-    ) -> None:
+    async def handle(self, msg: Message, back_channel: TCPMsgBackChannel) -> None:
         logger.warning(
             "[%s] The message handler is not implemented! %s",
             self,

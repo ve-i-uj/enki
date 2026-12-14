@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING, Any
 import jinja2
 
 from enki import kbeenum, kbetype
-from enki.apps.clientapp.clients.baseapp_client import BaseappClient
-from enki.apps.clientapp.clients.loginapp_client import LoginappClient
+from enki.apps.clientapp.netlayer.clients.baseapp_client import BaseappClient
+from enki.apps.clientapp.netlayer.clients.loginapp_client import LoginappClient
 from enki.kbeenum import ClientType, ComponentType, ServerError
 from enki.misc import devonly
 from enki.msg.msg_descr import MsgArgsType, MsgDescr

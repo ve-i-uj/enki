@@ -34,4 +34,4 @@ class EntityCall:
     def __str__(self) -> str:
         return f"{self.__class__.__name__}(*{self._args})"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]

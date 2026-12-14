@@ -9,7 +9,7 @@ from enki.misc import devonly
 from enki import msgspec
 from enki.kbetype import *
 from enki.msg.message import Message
-from enki.apps.clientapp.entity_sub_system.ientity_serializer import (
+from enki.apps.clientapp.netlayer.entity_sub_system.ientity_rpc_serializer import (
     IEntityComponentRPCSerializer,
     EntityComponentBaseRPCSerializer,
     EntityComponentCellRPCSerializer,
@@ -26,7 +26,7 @@ class _TestComponentBaseRPCSerializer(EntityComponentBaseRPCSerializer):
     def say(self,
             entity_id: KBEEntityId,
             int32_0: KBEInt32) -> Message:
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         io_obj = io.BytesIO()
         io_obj.write(ENTITY_ID.encode(entity_id))
         io_obj.write(UINT16.encode(self._ec_serializer.owner_attr_id))
@@ -47,7 +47,7 @@ class _TestComponentCellRPCSerializer(EntityComponentCellRPCSerializer):
     def hello(self,
               entity_id: KBEEntityId,
               int32_0: KBEInt32) -> Message:
-        logger.debug('[%s] %s', self, devonly.func_args_values())
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         io_obj = io.BytesIO()
         io_obj.write(ENTITY_ID.encode(entity_id))
         io_obj.write(UINT16.encode(self._ec_serializer.owner_attr_id))

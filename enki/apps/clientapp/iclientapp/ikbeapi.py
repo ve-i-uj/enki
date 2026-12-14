@@ -16,14 +16,11 @@ if TYPE_CHECKING:
     from enki.vectors import Direction, Position
 
 
-_E = TypeVar("_E", bound="IKBEClientEntity[Any]")
+_E = TypeVar("_E", bound="IKBEClientEntity")
 """Тип сущности KBEngine (клиентской)."""
 
-_CO = TypeVar("_CO", bound="IKBEClientEntityComponent[Any]")
-"""Тип компонента клиентской сущности KBEngine."""
 
-
-class IKBEClientEntity(ABC, Generic[_CO]):
+class IKBEClientEntity(ABC):
     """Interface for a KBEngine entity.
 
     Based on the official KBEngine documentation:
@@ -253,7 +250,7 @@ class IKBEClientEntity(ABC, Generic[_CO]):
         self,
         componentName: str,  # noqa: N803
         all: bool,  # noqa: A002, FBT001
-    ) -> list[_CO]:
+    ) -> list[Any]:  # pyright: ignore[reportExplicitAny]
         """Get component instances of the specified type attached to the entity.
 
         Note:
@@ -270,7 +267,7 @@ class IKBEClientEntity(ABC, Generic[_CO]):
 
         Returns
         -------
-        list[IKBEClientEntityComponent]
+        list[Any]
             List of component instances (empty if not found).
 
         """
@@ -341,7 +338,7 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
 
         Returns
         -------
-        IKBEClientEntity
+        _E
             The entity that owns this component.
 
         """
@@ -388,7 +385,7 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
 
         Parameters
         ----------
-        owner : IKBEClientEntity
+        owner : _E
             The entity that this component is being attached to.
 
         """
@@ -399,7 +396,7 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
 
         Parameters
         ----------
-        owner : IKBEClientEntity
+        owner : _E
             The entity that this component is being detached from.
 
         """
@@ -433,17 +430,19 @@ class IKBEClientEntityComponent(ABC, Generic[_E]):
         """
 
 
-class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
+class IKBEClientKBEngineModule(ABC):
     """The interface of the KBEngine module.
 
     The module provides access to the global client state: the set of entities,
     the controlled entity, the current space, and login-related operations.
     """
 
-    Entity: type[_E]
+    Entity: type[IKBEClientEntity]
     """Type of entity used by the module (concrete implementation)."""
 
-    EntityComponent: type[_CO]
+    EntityComponent: type[
+        IKBEClientEntityComponent[Any],  # pyright: ignore[reportExplicitAny]
+    ]
     """Type of entity component used by the module (concrete implementation)."""
 
     @property
@@ -460,12 +459,12 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
 
     @property
     @abstractmethod
-    def entities(self) -> dict[int, _E]:
+    def entities(self) -> dict[int, IKBEClientEntity]:
         """Get all entities in the client.
 
         Returns
         -------
-        dict[int, IKBEClientEntity]
+        dict[int, Any]
             Dictionary mapping entity IDs to entity instances.
 
         """
@@ -566,7 +565,7 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         """
 
     @abstractmethod
-    def player(self) -> _E | None:
+    def player(self) -> IKBEClientEntity | None:
         """Get the entity controlled by the current client.
 
         Returns
@@ -628,7 +627,7 @@ class IKBEClientKBEngineModule(ABC, Generic[_E, _CO]):
         """
 
     @abstractmethod
-    def findEntity(self, entityID: int) -> _E | None:  # noqa: N802, N803
+    def findEntity(self, entityID: int) -> IKBEClientEntity | None:  # noqa: N802, N803
         """Find an entity by its ID.
 
         Parameters

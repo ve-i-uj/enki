@@ -1,6 +1,6 @@
 """The game logic of the "Gate" entity."""
 
-from enki.apps.clientapp.layer.ilayer import INetLayer
+from enki.apps.clientapp.iclientapp.ilayer import INetLayer
 from tests.data import descr
 
 

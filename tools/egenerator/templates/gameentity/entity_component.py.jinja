@@ -1,24 +1,25 @@
-"""Generated module represents the entity "{{ entity_spec.name }}" of the file entities.xml"""
+"""Generated module represents the entity "{{ entity_spec.name }}" of the file entities.xml."""
 
 from __future__ import annotations
 
 import logging
+from typing import ClassVar, override
 
-from enki.misc import devonly
-from enki.kbetype import *
-from enki.apps.clientapp.layer.ilayer import KBEComponentEnum
-from enki.apps.clientapp.gameentity import (
+from enki.apps.clientapp.gamelayer.gameentity import (
     ClientEntityComponentBaseRemoteCall,
     ClientEntityComponentCellRemoteCall,
-    ClientGameEntityComponent,
     ClientGameEntity,
+    ClientGameEntityComponent,
 )
+from enki.apps.clientapp.iclientapp.ilayer import KBEComponentEnum
+from enki.kbetype import *
+from enki.misc import devonly
 
 from ....deftype import *
 
 logger = logging.getLogger(__name__)
-{%- for component_name, methods in (('Base', entity_spec.base_methods),
-                                   ('Cell', entity_spec.cell_methods)) %}
+{%- for component_name, methods in (("Base", entity_spec.base_methods),
+                                   ("Cell", entity_spec.cell_methods)) %}
 
 
 class _{{ entity_spec.name }}{{ component_name }}RemoteCall(ClientEntityComponent{{ component_name }}RemoteCall):
@@ -26,34 +27,35 @@ class _{{ entity_spec.name }}{{ component_name }}RemoteCall(ClientEntityComponen
 
     {%- for md in methods %}
 
-    def {{ md.name }}({{ build_method_args(md, False) }}):
+    def {{ md.name }}({{ build_method_args(md, False) }}) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
-        self._e_component.owner.__call_component_remote_method__(
-            KBEComponentEnum.{{ component_name.upper() }},
-            self._e_component.owner_attr_id,
-            '{{ md.name }}',
-            {{ build_args(md) }}
+        self._e_component.get_updatable_entity().__call_component_remote_method__(
+            kbe_component=KBEComponentEnum.{{ component_name.upper() }},
+            owner_attr_id=self._e_component.get_owner_attr_id(),
+            method_name="{{ md.name }}",
+            args={{ build_args(md) }},
         )
+
     {%- endfor %}
 
 {%- endfor %}
 
 
 class {{ entity_spec.name }}Base(ClientGameEntityComponent):
-    CLS_ID = {{ entity_spec.uid }}
+    CLS_ID: ClassVar[int] = {{ entity_spec.uid }}
 
-    def __init__(self, entity: ClientGameEntity, owner_attr_id: int):
+    def __init__(self, entity: ClientGameEntity, owner_attr_id: int) -> None:
         super().__init__(entity, owner_attr_id)
 
-        self._cell = _{{ entity_spec.name }}CellRemoteCall(self)
-        self._base = _{{ entity_spec.name }}BaseRemoteCall(self)
+        self._cell: _{{ entity_spec.name }}CellRemoteCall = _{{ entity_spec.name }}CellRemoteCall(self)
+        self._base: _{{ entity_spec.name }}BaseRemoteCall = _{{ entity_spec.name }}BaseRemoteCall(self)
 
         {%- for prop in entity_spec.properties -%}
         {% if prop.name in ec_type_by_name %}
         self._{{ prop.name }}: {{ ec_type_by_name[prop.name] }}Base = {{ ec_type_by_name[prop.name] }}Base(self, owner_attr_id={{ prop.uid }})
-        {%- elif prop.name == 'position' %}
+        {%- elif prop.name == "position" %}
         self._{{ prop.name }}: Position = Position()
-        {%- elif prop.name == 'direction' %}
+        {%- elif prop.name == "direction" %}
         self._{{ prop.name }}: Direction = Direction()
         {%- else %}
         self._{{ prop.name }}: {{ get_python_type(prop.typesxml_id) }} = {{ get_python_type(prop.typesxml_id) }}({{ get_default_value(prop.typesxml_id) }})
@@ -61,33 +63,36 @@ class {{ entity_spec.name }}Base(ClientGameEntityComponent):
         {%- endfor %}
 
     @property
+    @override
     def cell(self) -> _{{ entity_spec.name }}CellRemoteCall:
         return self._cell
 
     @property
+    @override
     def base(self) -> _{{ entity_spec.name }}BaseRemoteCall:
         return self._base
 
     @property
+    @override
     def className(self) -> str:
-        return '{{ entity_spec.name }}'
+        return "{{ entity_spec.name }}"
 
     {%- for prop in entity_spec.properties %}
-        {%- set type = '' -%}
+        {%- set type = "" -%}
     {% if prop.name in ec_type_by_name %}
-    {%- set type = ec_type_by_name[prop.name] + 'Base' %}
+    {%- set type = ec_type_by_name[prop.name] + "Base" %}
 
     @property
-    def {{ prop.name }}(self) -> {{ ec_type_by_name[prop.name] + 'Base' }}:
+    def {{ prop.name }}(self) -> {{ ec_type_by_name[prop.name] + "Base" }}:
         return self._{{ prop.name }}
-    {%- elif prop.name == 'position' %}
-    {%- set type = 'Position' %}
+    {%- elif prop.name == "position" %}
+    {%- set type = "Position" %}
 
     @property
     def position(self) -> Position:
         return self._position
-    {%- elif prop.name == 'direction' %}
-    {%- set type = 'Direction' %}
+    {%- elif prop.name == "direction" %}
+    {%- set type = "Direction" %}
 
     @property
     def direction(self) -> Direction:
@@ -102,8 +107,8 @@ class {{ entity_spec.name }}Base(ClientGameEntityComponent):
 
     {%- if prop.need_set_method %}
 
-    def set_{{ prop.name }}(self, old_value: {{ type }}):
-        logger.debug('[%s]  (%s)', self, devonly.func_args_values())
+    def set_{{ prop.name }}(self, old_value: {{ type }}) -> None:
+        logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
     {%- endif -%}
     {%- endfor -%}
@@ -111,7 +116,7 @@ class {{ entity_spec.name }}Base(ClientGameEntityComponent):
     {%- for md in entity_spec.client_methods %}
 
     def {{ md.name }}({{ build_method_args(md, need_eid=False) }}):
-        logger.debug('[%s]  (%s)', self, devonly.func_args_values())
+        logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
     {%- endfor %}
 

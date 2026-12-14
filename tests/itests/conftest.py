@@ -5,8 +5,8 @@ import tempfile
 import pytest
 
 from enki import settings
-from enki.apps.clientapp.clients.baseapp_client import BaseappClient
-from enki.apps.clientapp.clients.loginapp_client import LoginappClient
+from enki.apps.clientapp.netlayer.clients.baseapp_client import BaseappClient
+from enki.apps.clientapp.netlayer.clients.loginapp_client import LoginappClient
 from enki.kbeenum import ClientType, ComponentType
 from enki.kbetype.decoders.custom_decoders import KBEComponentType
 from enki.kbetype.pytypes.basic_data_types import KBEString

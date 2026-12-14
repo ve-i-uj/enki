@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from enki.apps.clientapp.clientapp import ClientApp, ClientappLoginResult
+from enki.apps.clientapp.netlayer.clientapp import ClientApp, ClientappLoginResult
 from enki.kbeenum import ClientType, ComponentType
 from tests.data.descr import description, eserializer, kbenginexml
 from tests.itests.app_mocks.baseapp_mock import BaseappMock

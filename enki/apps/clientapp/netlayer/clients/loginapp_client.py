@@ -15,12 +15,6 @@ from enum import Enum
 from typing import TYPE_CHECKING, Literal, TypeAlias, override
 
 from enki import msgspec
-from enki.apps.clientapp.clients.msg_waiting_storage import (
-    WAIT_FOREVER,
-    WaitingRespMsgData,
-    WaitingRespMsgStorage,
-    WaitingRespTimeout,
-)
 from enki.kbeenum import ClientType, ComponentType, ServerError
 from enki.kbetype import (
     KBEBlob,
@@ -49,11 +43,50 @@ from enki.msg_parser.client_msg_parser import (
 )
 from enki.settings import SECOND
 
+from .msg_waiting_storage import (
+    WAIT_FOREVER,
+    WaitingRespMsgData,
+    WaitingRespMsgStorage,
+    WaitingRespTimeout,
+)
+
 if TYPE_CHECKING:
     from enki.msg.msg_descr import MsgDescr, MsgId
     from enki.net.addr import Addr
 
 logger = logging.getLogger(__name__)
+
+__all__ = [
+    "AccountData",
+    "AccountEmail",
+    "AccountName",
+    "AccountPassword",
+    "CreateAccountResult",
+    "CreateAccountResultData",
+    "ImportClientMessagesResult",
+    "ImportClientMessagesResultData",
+    "ImportClientSDKResult",
+    "ImportClientSDKResultData",
+    "ImportClientSDKResultDatas",
+    "ImportServerErrorsDescrResult",
+    "ImportServerErrorsDescrResultData",
+    "ImportServerErrorsDescrServerErrorInfo",
+    "LoginAppNotLoggedInError",
+    "LoginappClient",
+    "LoginappConnectionError",
+    "LoginappHelloResult",
+    "LoginappHelloResultData",
+    "LoginappHelloResultDataEnum",
+    "LoginappIsNotStartedError",
+    "LoginappIsStoppingError",
+    "LoginappLoginResult",
+    "LoginappLoginResultData",
+    "LoginappNoResponseError",
+    "OnClientActiveTickResult",
+    "OnClientActiveTickResultData",
+    "ReqAccountResetPasswordResult",
+    "ReqAccountResetPasswordResultData",
+]
 
 
 @dataclass
@@ -204,7 +237,7 @@ class ImportClientMessagesResult(Result):
 
 
 @dataclass
-class ServerErrorInfo:
+class ImportServerErrorsDescrServerErrorInfo:
     """Информация об ошибке сервера — идентификатор, имя и описание."""
 
     id: int
@@ -216,7 +249,7 @@ class ServerErrorInfo:
 class ImportServerErrorsDescrResultData:
     """Данные результата импорта описаний серверных ошибок."""
 
-    server_error_infos: list[ServerErrorInfo]
+    server_error_infos: list[ImportServerErrorsDescrServerErrorInfo]
 
 
 @dataclass(frozen=True)
@@ -354,7 +387,7 @@ class LoginappClient(IStartable):
             client_type: Тип клиента (значение из ClientType).
             wait_response_seconds: Время ожидания ответа от сервера в секундах.
             server_tick_period: Частота отправки сигнала onClientActiveTick
-                (в секундах)
+                (в секундах).
 
         """
         self._tcp_msg_client: TcpMsgClient = TcpMsgClient(
@@ -383,7 +416,7 @@ class LoginappClient(IStartable):
 
     @property
     def server_tick_period(self) -> float:
-        """Период отправки на сервер сообщения о том, что клиент живой."""
+        """Период отправки на сервер сообщения о том, что клиент жив."""
         return self._server_tick_period
 
     @property
@@ -410,7 +443,7 @@ class LoginappClient(IStartable):
         start_res = await self._tcp_msg_client.start()
         if not start_res.success:
             text = f'Loginapp is not reachable. Reason: "{start_res.text}")'
-            logger.debug("[%s] %s", self, text)
+            logger.debug("%s: %s", self, text)
             return Result(success=False, result=None, text=text)
 
         self._start_receiving_msgs()
@@ -418,7 +451,7 @@ class LoginappClient(IStartable):
         if self._server_tick_period > 0:
             self._server_tick_task = asyncio.create_task(self._send_periodical_tick())
 
-        logger.info("[%s] Connected to Loginapp (%s)", self, self._tcp_msg_client)
+        logger.info("Connected to Loginapp (%s)", self._tcp_msg_client)
         return Result(success=True, result=None)
 
     @override
@@ -428,7 +461,7 @@ class LoginappClient(IStartable):
         Закрывает TCP-соединение и отменяет все ожидающие запросы.
         """
         if self._stopping:
-            logger.info("[%s] The client is already stopping", self)
+            logger.info("The client is already stopping")
             return
 
         self._stopping = True
@@ -462,7 +495,7 @@ class LoginappClient(IStartable):
         """
         if not self._tcp_msg_client.is_started:
             text = "There is no connection to Loginapp"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             raise LoginappIsNotStartedError(text)
 
     async def _send_msg(
@@ -485,7 +518,7 @@ class LoginappClient(IStartable):
             LoginappIsNotStartedError: Если клиент не запущен.
             LoginappConnectionError: Если не удалось отправить сообщение.
             LoginappNoResponseError: Если не получен ответ в течение таймаута.
-            LoginappIsStopping: Если клиент останавливается во время ожидания.
+            LoginappIsStoppingError: Если клиент останавливается во время ожидания.
 
         """
         self._check_client_is_started()
@@ -509,10 +542,10 @@ class LoginappClient(IStartable):
                 )
 
             err_text = (
-                f"[{self}] The message is not sent (client = '{self._tcp_msg_client}', "
+                f"The message is not sent (client = '{self._tcp_msg_client}', "
                 f"msg = '{msg}')"
             )
-            logger.warning(err_text)
+            logger.warning("%s", err_text)
             raise LoginappConnectionError(err_text)
 
         if resp_wait_obj is not None:
@@ -526,10 +559,10 @@ class LoginappClient(IStartable):
                     resp_wait_obj.resp_msgs[0]
                 )
                 err_text = (
-                    f"[{self}] There is no response. Waiting stopped by timeout "
+                    f"There is no response. Waiting stopped by timeout "
                     f"(client = '{self._tcp_msg_client}', msg = '{msg}')"
                 )
-                logger.warning(err_text)
+                logger.warning("%s", err_text)
                 raise LoginappNoResponseError(err_text) from err
 
             except CancelledError as err:
@@ -550,7 +583,7 @@ class LoginappClient(IStartable):
 
         async def receive_msgs() -> None:
             if not self._tcp_msg_client.is_started:
-                logger.warning("[%s] There is not started Baseapp client", self)
+                logger.warning("There is not started Loginapp client")
                 return
             # Больше SERVER_TICK_PERIOD должен быть сброс со стороны Baseapp.
             # Таймаут стоит на ожидание ответа. При каждом новом ответе таймаут
@@ -563,7 +596,7 @@ class LoginappClient(IStartable):
             async for msg in self._tcp_msg_client.wait_and_iterate_resp_msgs(timeout):
                 self._handle_msg(msg)
 
-            logger.debug("[%s] Receiving messgaes is stopped", self)
+            logger.debug("Receiving messages is stopped")
 
         self._receiving_msgs_task = asyncio.create_task(receive_msgs())
 
@@ -574,7 +607,7 @@ class LoginappClient(IStartable):
             msg: Полученное сообщение.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         if self._waiting_resp_storage.is_waiting_for(msg.id):
             waiting_resp_obj = self._waiting_resp_storage.pop_waiting_obj(msg.id)
             assert waiting_resp_obj is not None
@@ -584,7 +617,7 @@ class LoginappClient(IStartable):
 
     async def _send_periodical_tick(self) -> None:
         """Периодически отправлять сигнал активности (onClientActiveTick)."""
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         # Пока можно получать ответные сообщения
         while not self._stopping:
@@ -596,12 +629,11 @@ class LoginappClient(IStartable):
                 LoginappConnectionError,
                 LoginappNoResponseError,
             ) as err:
-                # Не получилось отправить сообщение о том, что клиент живой.
+                # Не получилось отправить сообщение о том, что клиент жив.
                 # Предупреждение в лог и ждём, когда кикнут или будет понятно,
                 # что проблемы с сетью. Сами ничего не делаем.
                 logger.warning(
-                    "[%s] Server tick is not sent. Last tick '%s' (err = %s)",
-                    self,
+                    "Server tick is not sent. Last tick '%s' (err = %s)",
                     (
                         self._server_tick_last_dt
                         if self._server_tick_last_dt is not None
@@ -628,10 +660,10 @@ class LoginappClient(IStartable):
 
         Вызывается при разрыве соединения или остановке клиента.
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         if not self._stopping:
             # Это разрыв соединения
-            logger.warning("[%s] The connection is lost", self)
+            logger.warning("The connection is lost")
             self.stop()
 
     async def hello(
@@ -660,7 +692,7 @@ class LoginappClient(IStartable):
         """
         if not self._tcp_msg_client.is_started:
             text = "There is no connection to Loginapp"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             raise LoginappIsNotStartedError(text)
 
         msg = Message.create(
@@ -694,7 +726,7 @@ class LoginappClient(IStartable):
                 f'Plugin designed for KBEngine version "{plugin_kbe_version}". '
                 f'But actual KBEngine version is "{server_kbe_version}"'
             )
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
 
             return LoginappHelloResult(
                 success=False,
@@ -720,7 +752,7 @@ class LoginappClient(IStartable):
                 f'Plugin designed for assets version "{plugin_assets_version}". '
                 f'But actual script version is "{server_assets_version}"'
             )
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
 
             return LoginappHelloResult(
                 success=False,
@@ -737,11 +769,8 @@ class LoginappClient(IStartable):
         onHelloCB_pd = onHelloCB_res.result  # noqa: N806
 
         logger.info(
-            (
-                "[%s] The Loginapp hello is successful (kbe_version = '%s', "
-                "assets_version = '%s')"
-            ),
-            self,
+            "The Loginapp hello is successful (kbe_version = '%s', "
+            "assets_version = '%s')",
             onHelloCB_pd.kbe_version,
             onHelloCB_pd.assets_version,
         )
@@ -786,7 +815,7 @@ class LoginappClient(IStartable):
             LoginappNoResponseError: Если не получен ответ в течение таймаута.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         msg = Message.create(
             msg_descr=msgspec.loginapp.login,
@@ -814,7 +843,7 @@ class LoginappClient(IStartable):
             assert onLoginFailed_res.result is not None
             onLoginFailed_pd = onLoginFailed_res.result  # noqa: N806
             err_text = (
-                f"Login Falied (reason = "
+                f"Login failed (reason = "
                 f"'{onLoginFailed_pd.ret_code.name}', data = "
                 f"'{onLoginFailed_pd.data.decode()}')"
             )
@@ -833,7 +862,7 @@ class LoginappClient(IStartable):
         assert res.result is not None
         pd = res.result
         logger.info(
-            "The LoginApp login is successful. The BaseApp address is %s and %s",
+            "The Loginapp login is successful. The BaseApp address is %s and %s",
             pd.baseapp_tcp_address,
             pd.baseapp_udp_address,
         )
@@ -871,7 +900,7 @@ class LoginappClient(IStartable):
             LoginappNoResponseError: Если не получен ответ в течение таймаута.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
 
         msg = Message.create(
             msgspec.loginapp.reqCreateAccount,
@@ -894,14 +923,14 @@ class LoginappClient(IStartable):
         pd = res.result
         if res.result.ret_code != ServerError.SUCCESS:
             text = f"Account creation failed (ret_code = '{pd.ret_code.name}')"
-            logger.info("[%s] %s", self, text)
+            logger.info("%s", text)
             return CreateAccountResult(
                 success=False,
                 result=CreateAccountResultData(pd.ret_code, pd.data),
                 text=text,
             )
 
-        logger.info("[%s] The account '%s' is created", self, username)
+        logger.info("The account '%s' is created", username)
         return CreateAccountResult(
             success=True, result=CreateAccountResultData(pd.ret_code, pd.data)
         )
@@ -930,7 +959,7 @@ class LoginappClient(IStartable):
             LoginappNoResponseError: Если не получен ответ в течение таймаута.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         msg = Message.create(
             msgspec.loginapp.reqCreateMailAccount,
             values=(
@@ -951,13 +980,13 @@ class LoginappClient(IStartable):
         pd = res.result
         if res.result.ret_code != ServerError.SUCCESS:
             text = f"Mail account creation failed (ret_code = '{pd.ret_code.name}')"
-            logger.info("[%s] %s", self, text)
+            logger.info("%s", text)
             return CreateAccountResult(
                 success=False,
                 result=CreateAccountResultData(pd.ret_code, pd.data),
                 text=text,
             )
-        logger.info("[%s] The mail account '%s' is created", self, email)
+        logger.info("The mail account '%s' is created", email)
         return CreateAccountResult(
             success=True, result=CreateAccountResultData(pd.ret_code, pd.data)
         )
@@ -983,7 +1012,7 @@ class LoginappClient(IStartable):
             LoginappNoResponseError: Если не получен ответ в течение таймаута.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         msg = Message.create(
             msgspec.loginapp.reqAccountResetPassword,
             values=(KBEString(account_name),),
@@ -1000,8 +1029,7 @@ class LoginappClient(IStartable):
         if not res.success:
             text = f"Failed to parse response: {res.text}"
             logger.warning(
-                "[%s] Account password reset failed for account '%s'. %s",
-                self,
+                "Account password reset failed for account '%s'. %s",
                 account_name,
                 text,
             )
@@ -1013,15 +1041,14 @@ class LoginappClient(IStartable):
         ret_code = res.result.ret_code
         if ret_code != ServerError.SUCCESS:
             text = f"Account password reset failed with code: {ret_code.name}"
-            logger.warning("[%s] %s (account = '%s')", self, text, account_name)
+            logger.warning("%s (account = '%s')", text, account_name)
             return ReqAccountResetPasswordResult(
                 success=False,
                 result=ReqAccountResetPasswordResultData(res.result.ret_code),
                 text=text,
             )
         logger.info(
-            "[%s] Account password reset request accepted for account '%s'",
-            self,
+            "Account password reset request accepted for account '%s'",
             account_name,
         )
         return ReqAccountResetPasswordResult(
@@ -1046,7 +1073,7 @@ class LoginappClient(IStartable):
             LoginappIsNotStartedError: Если клиент не запущен.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         msg = Message.create(msgspec.loginapp.importClientMessages, ())
         try:
             resp_msg = await self._send_msg(
@@ -1056,21 +1083,21 @@ class LoginappClient(IStartable):
             )
         except LoginappIsStoppingError as err:
             text = f"Loginapp is stopping: {err}"
-            logger.debug("[%s] %s", self, text)
+            logger.debug("%s", text)
             return ImportClientMessagesResult(success=False, result=None, text=text)
         except (
             LoginappConnectionError,
             LoginappNoResponseError,
         ) as err:
             text = f"Failed to import client messages: {err}"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             return ImportClientMessagesResult(success=False, result=None, text=text)
         assert resp_msg is not None
         assert resp_msg.id == msgspec.client.onImportClientMessages.id
         res = OnImportClientMessagesMsgParser().parse(resp_msg)
         if not res.success:
             err_text = f"Failed to parse importClientMessages response: {res.text}"
-            logger.warning("[%s] %s", self, err_text)
+            logger.warning("%s", err_text)
             return ImportClientMessagesResult(
                 success=False,
                 result=None,
@@ -1078,8 +1105,7 @@ class LoginappClient(IStartable):
             )
         assert res.result is not None
         logger.info(
-            "[%s] Successfully imported %d client messages from Loginapp",
-            self,
+            "Successfully imported %d client messages from Loginapp",
             len(res.result.msg_specs),
         )
         client_msg_desrs: list[MsgDescr] = []
@@ -1091,14 +1117,12 @@ class LoginappClient(IStartable):
                 loginapp_msg_desrs.append(msg_spec)
             else:
                 logger.warning(
-                    "[%s] Unexpected message component type: %s for message '%s'",
-                    self,
+                    "Unexpected message component type: %s for message '%s'",
                     msg_spec.component_type,
                     msg_spec,
                 )
         logger.info(
-            "[%s] Imported %d client messages and %d loginapp messages",
-            self,
+            "Imported %d client messages and %d loginapp messages",
             len(client_msg_desrs),
             len(loginapp_msg_desrs),
         )
@@ -1126,7 +1150,7 @@ class LoginappClient(IStartable):
             LoginappIsNotStartedError: Если клиент не запущен.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         msg = Message.create(msgspec.loginapp.importServerErrorsDescr, ())
         try:
             resp_msg = await self._send_msg(
@@ -1136,21 +1160,21 @@ class LoginappClient(IStartable):
             )
         except LoginappIsStoppingError as err:
             text = f"Loginapp is stopping: {err}"
-            logger.debug("[%s] %s", self, text)
+            logger.debug("%s", text)
             return ImportServerErrorsDescrResult(success=False, result=None, text=text)
         except (
             LoginappConnectionError,
             LoginappNoResponseError,
         ) as err:
             text = f"Failed to import server errors descr: {err}"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             return ImportServerErrorsDescrResult(success=False, result=None, text=text)
         assert resp_msg is not None
         assert resp_msg.id == msgspec.client.onImportServerErrorsDescr.id
         res = OnImportServerErrorsDescrMsgParser().parse(resp_msg)
         if not res.success:
             text = f"Failed to parse importServerErrorsDescr response: {res.text}"
-            logger.warning("[%s] %s", self, text)
+            logger.warning("%s", text)
             return ImportServerErrorsDescrResult(
                 success=False,
                 result=None,
@@ -1158,15 +1182,14 @@ class LoginappClient(IStartable):
             )
         assert res.result is not None
         logger.info(
-            "[%s] Imported %d server errors descr",
-            self,
+            "Imported %d server errors descr",
             len(res.result.server_error_infos),
         )
         return ImportServerErrorsDescrResult(
             success=True,
             result=ImportServerErrorsDescrResultData(
                 server_error_infos=[
-                    ServerErrorInfo(i.id, i.name, i.desc)
+                    ImportServerErrorsDescrServerErrorInfo(i.id, i.name, i.desc)
                     for i in res.result.server_error_infos
                 ]
             ),
@@ -1196,10 +1219,10 @@ class LoginappClient(IStartable):
 
         Raises:
             LoginappIsNotStartedError: Если клиент не запущен.
-            LoginappConnectionError: Неудачное попытка подключения к Loginapp
+            LoginappConnectionError: Неудачная попытка подключения к Loginapp.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         msg = Message.create(
             msgspec.loginapp.importClientSDK,
             (
@@ -1218,18 +1241,18 @@ class LoginappClient(IStartable):
 
             if not tcp_msg_client.is_started:
                 text = "The new connection to Loginapp is not started"
-                logger.warning("[%s] %s", self, text)
+                logger.warning("%s", text)
 
                 raise LoginappIsNotStartedError(text)
 
             success = await tcp_msg_client.send_msg(msg)
             if not success:
                 err_text = (
-                    f"[{self}] The message is not sent "
+                    f"The message is not sent "
                     f"(client = '{self._tcp_msg_client}', "
                     f"msg = '{msg}')"
                 )
-                logger.warning(err_text)
+                logger.warning("%s", err_text)
 
                 raise LoginappConnectionError(err_text)
 
@@ -1266,8 +1289,7 @@ class LoginappClient(IStartable):
             tcp_msg_client.stop()
 
         logger.info(
-            "[%s] The client SDK is imported (%d chunks)",
-            self,
+            "The client SDK is imported (%d chunks)",
             len(result),
         )
         return ImportClientSDKResult(
@@ -1295,7 +1317,7 @@ class LoginappClient(IStartable):
             LoginappNoResponseError: Если нет ответа от сервера в течение таймаута.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        logger.debug("%s: %s", self, devonly.func_args_values())
         msg = Message.create(msgspec.loginapp.onClientActiveTick, ())
         _ = await self._send_msg(
             msg,
@@ -1303,7 +1325,7 @@ class LoginappClient(IStartable):
             wait_seconds=wait_seconds,
         )
 
-        logger.debug("[%s] Received Loginapp::onAppActiveTickCB response", self)
+        logger.debug("Received Loginapp::onAppActiveTickCB response")
         return OnClientActiveTickResult(
             success=True,
             result=OnClientActiveTickResultData(resp_dt=datetime.now(tz=UTC)),

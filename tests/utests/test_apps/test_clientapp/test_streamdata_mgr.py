@@ -1,7 +1,7 @@
 """Тесты менеджера стрима от Baseapp (сообщений Client::onStreamData*)."""
 
 from enki import msgspec
-from enki.apps.clientapp.streamdata_mgr import StreamDataMgr
+from enki.apps.clientapp.netlayer.streamdata_mgr import StreamDataMgr
 from enki.msg.msg_serializer import MessageSerializer
 from enki.msg_parser.client_msg_parser import (
     OnStreamDataCompletedMsgParser,
@@ -19,9 +19,7 @@ class TestStreamDataMgr:
 
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
 
-        data_514 = (
-            b"\x02\x02\x15\x00\x01\x00\x1c\x00\x00\x00unittest.data\x00\x01"
-        )
+        data_514 = b"\x02\x02\x15\x00\x01\x00\x1c\x00\x00\x00unittest.data\x00\x01"
         msg_onStreamDataStarted, data_tail = serializer.deserialize(
             memoryview(data_514)
         )

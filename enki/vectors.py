@@ -7,13 +7,14 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Iterator
+from typing import override
 
 
 class UnsupportedArgumentTypeError(Exception):
     """Операция использует неподдерживаемый тип."""
 
 
-class Vector2(Iterable):
+class Vector2(Iterable[float]):
     """Реализация типа двумерного вектора."""
 
     def __init__(self, x: float = 0.0, y: float = 0.0) -> None:
@@ -92,7 +93,7 @@ class Vector2(Iterable):
         """Хэш вектора."""
         return hash(str(self))
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
     @property
     def length(self) -> float:
@@ -104,9 +105,7 @@ class Vector2(Iterable):
         """Квадрат длины вектора."""
         return self._x * self._x + self._y * self._y
 
-    def cross2D(
-        self, other: Vector2
-    ) -> float:  # pylint: disable=invalid-name
+    def cross2D(self, other: Vector2) -> float:  # pylint: disable=invalid-name
         """Возвращает величину векторного произведения между двумя векторами.
 
         Args:
@@ -118,9 +117,7 @@ class Vector2(Iterable):
         """
         return self._x * other.y - self._y * other.x
 
-    def distSqrTo(
-        self, other: Vector2
-    ) -> float:  # pylint: disable=invalid-name
+    def distSqrTo(self, other: Vector2) -> float:  # pylint: disable=invalid-name
         """Квадрат расстояния до другого вектора.
 
         Args:
@@ -133,9 +130,7 @@ class Vector2(Iterable):
         v = Vector2(self._x - other.x, self._y - other.y)
         return v.lengthSquared
 
-    def distTo(
-        self, other: Vector2
-    ) -> float:  # pylint: disable=invalid-name
+    def distTo(self, other: Vector2) -> float:  # pylint: disable=invalid-name
         """Расстояние до другого вектора.
 
         Args:
@@ -222,7 +217,7 @@ class Vector2(Iterable):
         return self._x, self._y
 
 
-class Vector3(Iterable):
+class Vector3(Iterable[float]):
     """Реализация трёхмерного вектора."""
 
     def __init__(self, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> None:
@@ -274,10 +269,12 @@ class Vector3(Iterable):
         """
         return self.__class__(self.x, self.y, self.z)
 
+    @override
     def __iter__(self) -> Iterator[float]:
         """Возвращает итератор по компонентам вектора."""
         return (v for v in (self.x, self.y, self.z))
 
+    @override
     def __eq__(self, other: object) -> bool:
         """Проверка на равенство двух векторов."""
         if isinstance(other, Vector3):
@@ -299,9 +296,7 @@ class Vector3(Iterable):
             return Vector3(self._x * other, self._y * other, self._z * other)
 
         if isinstance(other, Vector3):
-            return Vector3(
-                self._x * other.x, self._y * other.y, self._z * other.z
-            )
+            return Vector3(self._x * other.x, self._y * other.y, self._z * other.z)
 
         raise UnsupportedArgumentTypeError
 
@@ -319,9 +314,7 @@ class Vector3(Iterable):
         """Отрицание вектора."""
         return Vector3(self._x * -1, self._y * -1, self._z * -1)
 
-    def cross2D(
-        self, v: Vector3
-    ) -> float:  # pylint: disable=invalid-name
+    def cross2D(self, v: Vector3) -> float:  # pylint: disable=invalid-name
         """Возвращает величину векторного произведения между двумя Vector3.
 
         Формула: v1.x * v2.z - v1.z * v2.x
@@ -336,9 +329,7 @@ class Vector3(Iterable):
         """
         return self._x * v.z - self._z * v.x
 
-    def distSqrTo(
-        self, v: Vector3
-    ) -> float:  # pylint: disable=invalid-name
+    def distSqrTo(self, v: Vector3) -> float:  # pylint: disable=invalid-name
         """Возвращает квадрат расстояния между двумя векторами.
 
         Часто используется для сравнения расстояний, так как позволяет
@@ -354,9 +345,7 @@ class Vector3(Iterable):
         """
         return (self - v).lengthSquared
 
-    def distTo(
-        self, v: Vector3
-    ) -> float:  # pylint: disable=invalid-name
+    def distTo(self, v: Vector3) -> float:  # pylint: disable=invalid-name
         """Возвращает расстояние между двумя векторами.
 
         Args:
@@ -490,10 +479,10 @@ class Vector3(Iterable):
         """Строковое представление вектора."""
         return f"{self.__class__.__name__}({', '.join(str(round(v, 2)) for v in self)})"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
-class Vector4(Iterable):
+class Vector4(Iterable[float]):
     """Реализация четырёхмерного вектора."""
 
     def __init__(
@@ -508,10 +497,10 @@ class Vector4(Iterable):
             w (float, optional): значение w. Defaults to 0.0.
 
         """
-        self._x = x
-        self._y = y
-        self._z = z
-        self._w = w
+        self._x: float = x
+        self._y: float = y
+        self._z: float = z
+        self._w: float = w
 
     @property
     def x(self) -> float:
@@ -549,21 +538,18 @@ class Vector4(Iterable):
     def w(self, value: float) -> None:
         self._w = value
 
+    @override
     def __iter__(self) -> Iterator[float]:
         """Возвращает итератор по компонентам вектора."""
         return (v for v in (self.x, self.y, self.z, self.w))
 
     def __add__(self, v: Vector4) -> Vector4:
         """Сложение двух векторов."""
-        return Vector4(
-            self._x + v.x, self._y + v.y, self._z + v.z, self._w + v.w
-        )
+        return Vector4(self._x + v.x, self._y + v.y, self._z + v.z, self._w + v.w)
 
     def __sub__(self, v: Vector4) -> Vector4:
         """Вычитание векторов."""
-        return Vector4(
-            self._x - v.x, self._y - v.y, self._z - v.z, self._w - v.w
-        )
+        return Vector4(self._x - v.x, self._y - v.y, self._z - v.z, self._w - v.w)
 
     def __mul__(self, other: float | Vector4) -> Vector4:
         """Умножение вектора на число или другой вектор."""
@@ -585,6 +571,7 @@ class Vector4(Iterable):
 
         raise UnsupportedArgumentTypeError
 
+    @override
     def __hash__(self) -> int:
         """Хэш вектора."""
         return hash(str(self))
@@ -601,7 +588,7 @@ class Vector4(Iterable):
         """Отрицание вектора."""
         return Vector4(self._x * -1, self._y * -1, self._z * -1, self._w * -1)
 
-    def __eq__(self, other: object) -> bool:
+    def __eq__(self, other: object) -> bool:  # pyright: ignore[reportImplicitOverride]
         """Проверка на равенство двух векторов."""
         if isinstance(other, Vector4):
             return (
@@ -617,7 +604,7 @@ class Vector4(Iterable):
         """Строковое представление вектора."""
         return f"{self.__class__.__name__}({self._x}, {self._y}, {self._z}, {self._w})"
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
     @property
     def length(self) -> float:
@@ -712,9 +699,7 @@ class Vector4(Iterable):
         """
         return [self._x, self._y, self._z, self._w]
 
-    def set(
-        self, value: Vector4 | tuple[float, float, float, float] | float
-    ) -> None:
+    def set(self, value: Vector4 | tuple[float, float, float, float] | float) -> None:
         """Установка значений вектора.
 
         Args:
@@ -755,7 +740,7 @@ class Vector4(Iterable):
 
 
 class Position(Vector3):
-    pass
+    """Класс позиции, наследуемый от Vector3."""
 
 
 class Direction(Vector3):

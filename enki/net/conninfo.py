@@ -26,4 +26,4 @@ class ConnInfo:
             f"{self.server_addr.ip_addr}:{self.server_addr.port})"
         )
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]

@@ -1,18 +1,19 @@
-"""Generated module represents the entity "Test" of the file entities.xml"""
+"""Generated module represents the entity "Test" of the file entities.xml."""
 
 from __future__ import annotations
 
 import logging
+from typing import ClassVar, override
 
-from enki.misc import devonly
-from enki.kbetype import *
-from enki.apps.clientapp.layer.ilayer import KBEComponentEnum
-from enki.apps.clientapp.gameentity import (
+from enki.apps.clientapp.gamelayer.gameentity import (
     ClientEntityComponentBaseRemoteCall,
     ClientEntityComponentCellRemoteCall,
-    ClientGameEntityComponent,
     ClientGameEntity,
+    ClientGameEntityComponent,
 )
+from enki.apps.clientapp.iclientapp.ilayer import KBEComponentEnum
+from enki.kbetype import *
+from enki.misc import devonly
 
 from ....deftype import *
 
@@ -23,13 +24,13 @@ class _TestBaseRemoteCall(ClientEntityComponentBaseRemoteCall):
     """Remote call to the BaseApp component of the entity."""
 
     def say(self,
-            int32_0: KBEInt32):
-        logger.debug('[%s] %s', self, devonly.func_args_values())
-        self._e_component.owner.__call_component_remote_method__(
-            KBEComponentEnum.BASE,
-            self._e_component.owner_attr_id,
-            'say',
-            (int32_0, )
+            int32_0: KBEInt32) -> None:
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        self._e_component.get_updatable_entity().__call_component_remote_method__(
+            kbe_component=KBEComponentEnum.BASE,
+            owner_attr_id=self._e_component.get_owner_attr_id(),
+            method_name="say",
+            args=(int32_0, ),
         )
 
 
@@ -37,24 +38,24 @@ class _TestCellRemoteCall(ClientEntityComponentCellRemoteCall):
     """Remote call to the CellApp component of the entity."""
 
     def hello(self,
-              int32_0: KBEInt32):
-        logger.debug('[%s] %s', self, devonly.func_args_values())
-        self._e_component.owner.__call_component_remote_method__(
-            KBEComponentEnum.CELL,
-            self._e_component.owner_attr_id,
-            'hello',
-            (int32_0, )
+              int32_0: KBEInt32) -> None:
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        self._e_component.get_updatable_entity().__call_component_remote_method__(
+            kbe_component=KBEComponentEnum.CELL,
+            owner_attr_id=self._e_component.get_owner_attr_id(),
+            method_name="hello",
+            args=(int32_0, ),
         )
 
 
 class TestBase(ClientGameEntityComponent):
-    CLS_ID = 3
+    CLS_ID: ClassVar[int] = 3
 
-    def __init__(self, entity: ClientGameEntity, owner_attr_id: int):
+    def __init__(self, entity: ClientGameEntity, owner_attr_id: int) -> None:
         super().__init__(entity, owner_attr_id)
 
-        self._cell = _TestCellRemoteCall(self)
-        self._base = _TestBaseRemoteCall(self)
+        self._cell: _TestCellRemoteCall = _TestCellRemoteCall(self)
+        self._base: _TestBaseRemoteCall = _TestBaseRemoteCall(self)
         self._position: Position = Position()
         self._direction: Direction = Direction()
         self._spaceID: KBEUInt32 = KBEUInt32(0)
@@ -62,30 +63,33 @@ class TestBase(ClientGameEntityComponent):
         self._state: KBEInt32 = KBEInt32(0)
 
     @property
+    @override
     def cell(self) -> _TestCellRemoteCall:
         return self._cell
 
     @property
+    @override
     def base(self) -> _TestBaseRemoteCall:
         return self._base
 
     @property
+    @override
     def className(self) -> str:
-        return 'Test'
+        return "Test"
 
     @property
     def position(self) -> Position:
         return self._position
 
-    def set_position(self, old_value: Position):
-        logger.debug('[%s]  (%s)', self, devonly.func_args_values())
+    def set_position(self, old_value: Position) -> None:
+        logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
     @property
     def direction(self) -> Direction:
         return self._direction
 
-    def set_direction(self, old_value: Direction):
-        logger.debug('[%s]  (%s)', self, devonly.func_args_values())
+    def set_direction(self, old_value: Direction) -> None:
+        logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
     @property
     def spaceID(self) -> KBEUInt32:
@@ -99,9 +103,9 @@ class TestBase(ClientGameEntityComponent):
     def state(self) -> KBEInt32:
         return self._state
 
-    def set_state(self, old_value: KBEInt32):
-        logger.debug('[%s]  (%s)', self, devonly.func_args_values())
+    def set_state(self, old_value: KBEInt32) -> None:
+        logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
     def helloCB(self,
                 int32_0: KBEInt32):
-        logger.debug('[%s]  (%s)', self, devonly.func_args_values())
+        logger.debug("[%s]  (%s)", self, devonly.func_args_values())

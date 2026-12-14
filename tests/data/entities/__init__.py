@@ -1,6 +1,6 @@
 from typing import Type
 
-from enki.apps.clientapp.gameentity import ClientGameEntity
+from enki.apps.clientapp.gamelayer.gameentity import ClientGameEntity
 
 from .account import Account
 from .avatar import Avatar

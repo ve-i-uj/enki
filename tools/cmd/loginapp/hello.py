@@ -2,12 +2,12 @@ import asyncio
 import logging
 import sys
 
-from environs import Env, EnvError
-
-from enki import settings
 from enki.apps.clientapp.clients.loginapp_client import (
     LoginappClient,
 )
+from environs import Env, EnvError
+
+from enki import settings
 from enki.kbeenum import ComponentType
 from enki.misc import log
 from enki.net import server

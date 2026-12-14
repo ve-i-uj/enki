@@ -9,12 +9,12 @@ from typing_extensions import TypedDict
 {{ '' }}
 {%- if is_converter_fds %}
     {%- set typesxml_path = 'file:///./../../../../scripts/entity_defs/types.xml' -%}
-from ..kbeapi import IEntityCall as EntityCall
-from ..kbeapi.Math import Vector2, Vector3, Vector4
+from ..ikbeapi import IEntityCall as EntityCall
+from ..ikbeapi.Math import Vector2, Vector3, Vector4
 {%- else %}
     {%- set typesxml_path = 'file:///./../../../scripts/entity_defs/types.xml' -%}
-from .kbeapi import IEntityCall as EntityCall
-from .kbeapi.Math import Vector2, Vector3, Vector4
+from .ikbeapi import IEntityCall as EntityCall
+from .ikbeapi.Math import Vector2, Vector3, Vector4
 {%- endif -%}
 {{ '' }}
 {{ '' }}

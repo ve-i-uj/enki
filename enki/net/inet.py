@@ -97,7 +97,7 @@ class IBackChannel(IServerDataSender):
             f"is_closed = {self.is_closed})"
         )
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 class IUDPBackChannel(abc.ABC):
@@ -133,7 +133,7 @@ class IUDPBackChannel(abc.ABC):
             f"{conn_info.server_addr.ip_addr}:{conn_info.server_addr.port})"
         )
 
-    __repr__ = __str__
+    __repr__ = __str__  # pyright: ignore[reportUnannotatedClassAttribute]
 
 
 _C = TypeVar("_C", bound=IBackChannel)
