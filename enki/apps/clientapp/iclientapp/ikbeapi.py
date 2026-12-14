@@ -16,6 +16,13 @@ if TYPE_CHECKING:
     from enki.vectors import Direction, Position
 
 
+__all__ = [
+    "IKBEClientEntity",
+    "IKBEClientEntityComponent",
+    "IKBEClientKBEngineModule",
+]
+
+
 _E = TypeVar("_E", bound="IKBEClientEntity")
 """Тип сущности KBEngine (клиентской)."""
 
@@ -464,7 +471,7 @@ class IKBEClientKBEngineModule(ABC):
 
         Returns
         -------
-        dict[int, Any]
+        dict[int, IKBEClientEntity]
             Dictionary mapping entity IDs to entity instances.
 
         """

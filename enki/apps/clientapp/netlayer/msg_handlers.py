@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, override
 
 from enki.misc import devonly
 
-from .entity_sub_system.entity_msg_parsers import (
+from .entity_sub_system import (
     OnCreatedProxiesEntityMsgParser,
     OnEntityEnterWorldEntityMsgParser,
     OnUpdatePropertysEntityMsgParser,

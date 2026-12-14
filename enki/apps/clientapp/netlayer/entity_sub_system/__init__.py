@@ -14,6 +14,12 @@ KBEngine сообщения и обратно.
 """
 
 from .ehelper import EntityHelper
+from .entity_msg_parsers import (
+    EntityId,
+    OnCreatedProxiesEntityMsgParser,
+    OnEntityEnterWorldEntityMsgParser,
+    OnUpdatePropertysEntityMsgParser,
+)
 from .ientity_rpc_serializer import (
     EntityBaseRPCSerializer,
     EntityCellRPCSerializer,
@@ -27,9 +33,7 @@ from .ientity_rpc_serializer import (
 )
 
 __all__ = [  # noqa: RUF022
-    # ehelper
     "EntityHelper",
-    # ientity_rpc_serializer
     "EntityTypeId",
     "EntityComponentName",
     "IRPCSerializer",
@@ -39,4 +43,8 @@ __all__ = [  # noqa: RUF022
     "EntityComponentCellRPCSerializer",
     "EntityComponentBaseRPCSerializer",
     "IEntityComponentRPCSerializer",
+    "EntityId",
+    "OnCreatedProxiesEntityMsgParser",
+    "OnEntityEnterWorldEntityMsgParser",
+    "OnUpdatePropertysEntityMsgParser",
 ]

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Literal, cast, override
 
 from enki import default_kbenginexml, msgspec
-from enki.apps.clientapp.iclientapp.ilayer import KBEComponentEnum
+from enki.apps.clientapp.iclientapp import KBEComponentEnum
 from enki.apps.clientapp.netlayer.msg_handlers import (
     Handler,
     OnCreatedProxiesClientAppHandler,
@@ -25,35 +25,31 @@ from enki.misc.startable import IStartable
 from enki.msg.imsg import IClientMsgReceiver
 from enki.msg.message import Message
 
-from .clients.baseapp_client import (
+from .clients import (
     NO_RND_UUID,
     BaseappClient,
     BaseappConnectionError,
     BaseappIsNotStartedError,
     BaseappNoConnectionError,
     BaseappNoResponseError,
-    RndUuidType,
-)
-from .clients.loginapp_client import (
     LoginappClient,
     LoginappConnectionError,
     LoginappIsNotStartedError,
     LoginappNoResponseError,
+    RndUuidType,
 )
-from .entity_sub_system.ehelper import EntityHelper
+from .entity_sub_system import EntityHelper
 
 if TYPE_CHECKING:
-    from enki.apps.clientapp.iclientapp.ilayer import IGameLayer
+    from enki.apps.clientapp.iclientapp import IGameLayer
     from enki.kbeentity.entity_descr import EntityDesc
     from enki.kbeenum import ClientType
     from enki.msg.message import Message
     from enki.msg.msg_descr import MsgId
     from enki.net.addr import Addr
 
-    from .entity_sub_system.entity_msg_parsers import (
+    from .entity_sub_system import (
         EntityId,
-    )
-    from .entity_sub_system.ientity_rpc_serializer import (
         IEntityRPCSerializer,
     )
 
@@ -64,6 +60,21 @@ if TYPE_CHECKING:
 
 
 logger = logging.getLogger(__name__)
+
+__all__ = [
+    "ClientApp",
+    "ClientappBindAccountEmailResult",
+    "ClientappBindAccountEmailResultData",
+    "ClientappCreateAccountResult",
+    "ClientappCreateAccountResultData",
+    "ClientappLoginResult",
+    "ClientappReloginResult",
+    "ClientappReloginResultData",
+    "ClientappResetPasswordResult",
+    "ClientappResetPasswordResultData",
+    "ClientappSetNewPasswordResult",
+    "ClientappSetNewPasswordResultData",
+]
 
 
 class ClientappLoginResult(Result):
@@ -425,7 +436,7 @@ class ClientApp(IStartable, IClientMsgReceiver):
         logger.debug("%s: %s", self, devonly.func_args_values())
         handler = self._handlers.get(msg.id)
         if handler is None:
-            logger.warning("[%s] There is no message handler for '%s'", self, msg)
+            logger.warning("There is no message handler for '%s'", msg)
             return
 
         handler.handle(msg)

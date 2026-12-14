@@ -61,31 +61,31 @@ __all__ = [
     "AccountEmail",
     "AccountName",
     "AccountPassword",
-    "CreateAccountResult",
-    "CreateAccountResultData",
-    "ImportClientMessagesResult",
-    "ImportClientMessagesResultData",
-    "ImportClientSDKResult",
-    "ImportClientSDKResultData",
-    "ImportClientSDKResultDatas",
-    "ImportServerErrorsDescrResult",
-    "ImportServerErrorsDescrResultData",
-    "ImportServerErrorsDescrServerErrorInfo",
     "LoginAppNotLoggedInError",
     "LoginappClient",
     "LoginappConnectionError",
+    "LoginappCreateAccountResult",
+    "LoginappCreateAccountResultData",
     "LoginappHelloResult",
     "LoginappHelloResultData",
     "LoginappHelloResultDataEnum",
+    "LoginappImportClientMessagesResult",
+    "LoginappImportClientMessagesResultData",
+    "LoginappImportClientSDKResult",
+    "LoginappImportClientSDKResultData",
+    "LoginappImportClientSDKResultDatas",
+    "LoginappImportServerErrorsDescrResult",
+    "LoginappImportServerErrorsDescrResultData",
+    "LoginappImportServerErrorsDescrServerErrorInfo",
     "LoginappIsNotStartedError",
     "LoginappIsStoppingError",
     "LoginappLoginResult",
     "LoginappLoginResultData",
     "LoginappNoResponseError",
-    "OnClientActiveTickResult",
-    "OnClientActiveTickResultData",
-    "ReqAccountResetPasswordResult",
-    "ReqAccountResetPasswordResultData",
+    "LoginappOnClientActiveTickResult",
+    "LoginappOnClientActiveTickResultData",
+    "LoginappReqAccountResetPasswordResult",
+    "LoginappReqAccountResetPasswordResultData",
 ]
 
 
@@ -163,7 +163,7 @@ class LoginappHelloResult(Result):
 
 
 @dataclass
-class CreateAccountResultData:
+class LoginappCreateAccountResultData:
     """Данные результата создания аккаунта.
 
     Attributes:
@@ -177,7 +177,7 @@ class CreateAccountResultData:
 
 
 @dataclass(frozen=True)
-class CreateAccountResult(Result):
+class LoginappCreateAccountResult(Result):
     """Результат создания аккаунта.
 
     Attributes:
@@ -188,12 +188,12 @@ class CreateAccountResult(Result):
     """
 
     success: bool
-    result: CreateAccountResultData
+    result: LoginappCreateAccountResultData
     text: str = ""
 
 
 @dataclass
-class ReqAccountResetPasswordResultData:
+class LoginappReqAccountResetPasswordResultData:
     """Данные результата запроса сброса пароля.
 
     Attributes:
@@ -205,16 +205,16 @@ class ReqAccountResetPasswordResultData:
 
 
 @dataclass(frozen=True)
-class ReqAccountResetPasswordResult(Result):
+class LoginappReqAccountResetPasswordResult(Result):
     """Результат запроса сброса пароля аккаунта."""
 
     success: bool
-    result: ReqAccountResetPasswordResultData
+    result: LoginappReqAccountResetPasswordResultData
     text: str = ""
 
 
 @dataclass
-class ImportClientMessagesResultData:
+class LoginappImportClientMessagesResultData:
     """Данные результата импорта описаний сообщений клиента.
 
     Attributes:
@@ -228,16 +228,16 @@ class ImportClientMessagesResultData:
 
 
 @dataclass(frozen=True)
-class ImportClientMessagesResult(Result):
+class LoginappImportClientMessagesResult(Result):
     """Результат импорта описаний сообщений клиент-серверного взаимодействия."""
 
     success: bool
-    result: ImportClientMessagesResultData | None = None
+    result: LoginappImportClientMessagesResultData | None = None
     text: str = ""
 
 
 @dataclass
-class ImportServerErrorsDescrServerErrorInfo:
+class LoginappImportServerErrorsDescrServerErrorInfo:
     """Информация об ошибке сервера — идентификатор, имя и описание."""
 
     id: int
@@ -246,14 +246,14 @@ class ImportServerErrorsDescrServerErrorInfo:
 
 
 @dataclass
-class ImportServerErrorsDescrResultData:
+class LoginappImportServerErrorsDescrResultData:
     """Данные результата импорта описаний серверных ошибок."""
 
-    server_error_infos: list[ImportServerErrorsDescrServerErrorInfo]
+    server_error_infos: list[LoginappImportServerErrorsDescrServerErrorInfo]
 
 
 @dataclass(frozen=True)
-class ImportServerErrorsDescrResult(Result):
+class LoginappImportServerErrorsDescrResult(Result):
     """Результат импорта описаний серверных ошибок.
 
     Attributes:
@@ -264,12 +264,12 @@ class ImportServerErrorsDescrResult(Result):
     """
 
     success: bool
-    result: ImportServerErrorsDescrResultData | None = None
+    result: LoginappImportServerErrorsDescrResultData | None = None
     text: str = ""
 
 
 @dataclass
-class OnClientActiveTickResultData:
+class LoginappOnClientActiveTickResultData:
     """Данные результата отправки сигнала активности клиента.
 
     Attributes:
@@ -281,7 +281,7 @@ class OnClientActiveTickResultData:
 
 
 @dataclass(frozen=True)
-class OnClientActiveTickResult(Result):
+class LoginappOnClientActiveTickResult(Result):
     """Результат отправки сигнала активности клиента.
 
     Attributes:
@@ -292,7 +292,7 @@ class OnClientActiveTickResult(Result):
     """
 
     success: bool
-    result: OnClientActiveTickResultData
+    result: LoginappOnClientActiveTickResultData
     text: str = ""
 
 
@@ -321,7 +321,7 @@ class LoginAppNotLoggedInError(Exception):
 
 
 @dataclass(frozen=True)
-class ImportClientSDKResultData:
+class LoginappImportClientSDKResultData:
     """Данные одного чанка файла клиентского SDK, полученного от Loginapp.
 
     Attributes:
@@ -339,7 +339,7 @@ class ImportClientSDKResultData:
 
 
 @dataclass(frozen=True)
-class ImportClientSDKResultDatas:
+class LoginappImportClientSDKResultDatas:
     """Набор полученных чанков файлов клиентского SDK.
 
     Attributes:
@@ -347,11 +347,11 @@ class ImportClientSDKResultDatas:
 
     """
 
-    datas: list[ImportClientSDKResultData]
+    datas: list[LoginappImportClientSDKResultData]
 
 
 @dataclass(frozen=True)
-class ImportClientSDKResult(Result):
+class LoginappImportClientSDKResult(Result):
     """Результат импорта клиентского SDK.
 
     Attributes:
@@ -362,7 +362,7 @@ class ImportClientSDKResult(Result):
     """
 
     success: bool
-    result: ImportClientSDKResultDatas | None
+    result: LoginappImportClientSDKResultDatas | None
     text: str = ""
 
 
@@ -882,7 +882,7 @@ class LoginappClient(IStartable):
         password: AccountPassword,
         create_account_data: AccountData,
         wait_seconds: int = 5 * SECOND,
-    ) -> CreateAccountResult:
+    ) -> LoginappCreateAccountResult:
         """Создать учётную запись (Loginapp::reqCreateAccount).
 
         Args:
@@ -924,15 +924,15 @@ class LoginappClient(IStartable):
         if res.result.ret_code != ServerError.SUCCESS:
             text = f"Account creation failed (ret_code = '{pd.ret_code.name}')"
             logger.info("%s", text)
-            return CreateAccountResult(
+            return LoginappCreateAccountResult(
                 success=False,
-                result=CreateAccountResultData(pd.ret_code, pd.data),
+                result=LoginappCreateAccountResultData(pd.ret_code, pd.data),
                 text=text,
             )
 
         logger.info("The account '%s' is created", username)
-        return CreateAccountResult(
-            success=True, result=CreateAccountResultData(pd.ret_code, pd.data)
+        return LoginappCreateAccountResult(
+            success=True, result=LoginappCreateAccountResultData(pd.ret_code, pd.data)
         )
 
     async def reqCreateMailAccount(  # noqa: N802
@@ -941,7 +941,7 @@ class LoginappClient(IStartable):
         password: AccountPassword,
         create_account_data: AccountData,
         wait_seconds: float = 5 * SECOND,
-    ) -> CreateAccountResult:
+    ) -> LoginappCreateAccountResult:
         """Создать аккаунт по email (Loginapp::reqCreateMailAccount).
 
         Args:
@@ -981,21 +981,21 @@ class LoginappClient(IStartable):
         if res.result.ret_code != ServerError.SUCCESS:
             text = f"Mail account creation failed (ret_code = '{pd.ret_code.name}')"
             logger.info("%s", text)
-            return CreateAccountResult(
+            return LoginappCreateAccountResult(
                 success=False,
-                result=CreateAccountResultData(pd.ret_code, pd.data),
+                result=LoginappCreateAccountResultData(pd.ret_code, pd.data),
                 text=text,
             )
         logger.info("The mail account '%s' is created", email)
-        return CreateAccountResult(
-            success=True, result=CreateAccountResultData(pd.ret_code, pd.data)
+        return LoginappCreateAccountResult(
+            success=True, result=LoginappCreateAccountResultData(pd.ret_code, pd.data)
         )
 
     async def reqAccountResetPassword(  # noqa: N802
         self,
         account_name: AccountName,
         wait_seconds: float = 5 * SECOND,
-    ) -> ReqAccountResetPasswordResult:
+    ) -> LoginappReqAccountResetPasswordResult:
         """Запросить сброс пароля аккаунта (Loginapp::reqAccountResetPassword).
 
         Args:
@@ -1033,34 +1033,34 @@ class LoginappClient(IStartable):
                 account_name,
                 text,
             )
-            return ReqAccountResetPasswordResult(
+            return LoginappReqAccountResetPasswordResult(
                 success=False,
-                result=ReqAccountResetPasswordResultData(res.result.ret_code),
+                result=LoginappReqAccountResetPasswordResultData(res.result.ret_code),
                 text=text,
             )
         ret_code = res.result.ret_code
         if ret_code != ServerError.SUCCESS:
             text = f"Account password reset failed with code: {ret_code.name}"
             logger.warning("%s (account = '%s')", text, account_name)
-            return ReqAccountResetPasswordResult(
+            return LoginappReqAccountResetPasswordResult(
                 success=False,
-                result=ReqAccountResetPasswordResultData(res.result.ret_code),
+                result=LoginappReqAccountResetPasswordResultData(res.result.ret_code),
                 text=text,
             )
         logger.info(
             "Account password reset request accepted for account '%s'",
             account_name,
         )
-        return ReqAccountResetPasswordResult(
+        return LoginappReqAccountResetPasswordResult(
             success=True,
-            result=ReqAccountResetPasswordResultData(res.result.ret_code),
+            result=LoginappReqAccountResetPasswordResultData(res.result.ret_code),
             text="Account password reset request accepted",
         )
 
     async def importClientMessages(  # noqa: N802
         self,
         wait_seconds: float = 5 * SECOND,
-    ) -> ImportClientMessagesResult:
+    ) -> LoginappImportClientMessagesResult:
         """Запросить описания сообщений клиент-серверного взаимодействия у Loginapp.
 
         Args:
@@ -1084,21 +1084,25 @@ class LoginappClient(IStartable):
         except LoginappIsStoppingError as err:
             text = f"Loginapp is stopping: {err}"
             logger.debug("%s", text)
-            return ImportClientMessagesResult(success=False, result=None, text=text)
+            return LoginappImportClientMessagesResult(
+                success=False, result=None, text=text
+            )
         except (
             LoginappConnectionError,
             LoginappNoResponseError,
         ) as err:
             text = f"Failed to import client messages: {err}"
             logger.warning("%s", text)
-            return ImportClientMessagesResult(success=False, result=None, text=text)
+            return LoginappImportClientMessagesResult(
+                success=False, result=None, text=text
+            )
         assert resp_msg is not None
         assert resp_msg.id == msgspec.client.onImportClientMessages.id
         res = OnImportClientMessagesMsgParser().parse(resp_msg)
         if not res.success:
             err_text = f"Failed to parse importClientMessages response: {res.text}"
             logger.warning("%s", err_text)
-            return ImportClientMessagesResult(
+            return LoginappImportClientMessagesResult(
                 success=False,
                 result=None,
                 text=err_text,
@@ -1126,9 +1130,9 @@ class LoginappClient(IStartable):
             len(client_msg_desrs),
             len(loginapp_msg_desrs),
         )
-        return ImportClientMessagesResult(
+        return LoginappImportClientMessagesResult(
             success=True,
-            result=ImportClientMessagesResultData(
+            result=LoginappImportClientMessagesResultData(
                 client_msgs_descr=client_msg_desrs,
                 loginapp_msgs_descr=loginapp_msg_desrs,
             ),
@@ -1137,7 +1141,7 @@ class LoginappClient(IStartable):
     async def importServerErrorsDescr(  # noqa: N802
         self,
         wait_seconds: float = WAIT_FOREVER,
-    ) -> ImportServerErrorsDescrResult:
+    ) -> LoginappImportServerErrorsDescrResult:
         """Запросить описания серверных ошибок у Loginapp.
 
         Args:
@@ -1161,21 +1165,25 @@ class LoginappClient(IStartable):
         except LoginappIsStoppingError as err:
             text = f"Loginapp is stopping: {err}"
             logger.debug("%s", text)
-            return ImportServerErrorsDescrResult(success=False, result=None, text=text)
+            return LoginappImportServerErrorsDescrResult(
+                success=False, result=None, text=text
+            )
         except (
             LoginappConnectionError,
             LoginappNoResponseError,
         ) as err:
             text = f"Failed to import server errors descr: {err}"
             logger.warning("%s", text)
-            return ImportServerErrorsDescrResult(success=False, result=None, text=text)
+            return LoginappImportServerErrorsDescrResult(
+                success=False, result=None, text=text
+            )
         assert resp_msg is not None
         assert resp_msg.id == msgspec.client.onImportServerErrorsDescr.id
         res = OnImportServerErrorsDescrMsgParser().parse(resp_msg)
         if not res.success:
             text = f"Failed to parse importServerErrorsDescr response: {res.text}"
             logger.warning("%s", text)
-            return ImportServerErrorsDescrResult(
+            return LoginappImportServerErrorsDescrResult(
                 success=False,
                 result=None,
                 text=text,
@@ -1185,11 +1193,11 @@ class LoginappClient(IStartable):
             "Imported %d server errors descr",
             len(res.result.server_error_infos),
         )
-        return ImportServerErrorsDescrResult(
+        return LoginappImportServerErrorsDescrResult(
             success=True,
-            result=ImportServerErrorsDescrResultData(
+            result=LoginappImportServerErrorsDescrResultData(
                 server_error_infos=[
-                    ImportServerErrorsDescrServerErrorInfo(i.id, i.name, i.desc)
+                    LoginappImportServerErrorsDescrServerErrorInfo(i.id, i.name, i.desc)
                     for i in res.result.server_error_infos
                 ]
             ),
@@ -1202,7 +1210,7 @@ class LoginappClient(IStartable):
         cb_host: str,
         cb_port: int,
         wait_seconds: float = WAIT_FOREVER,
-    ) -> ImportClientSDKResult:
+    ) -> LoginappImportClientSDKResult:
         """Импортировать клиентский SDK через Loginapp.
 
         Запрашивает файлы SDK у Loginapp.
@@ -1235,7 +1243,7 @@ class LoginappClient(IStartable):
         # Нам нужен отдельный клиент сообщений под чанки
         tcp_msg_client = TcpMsgClient(self._tcp_msg_client.addr, ComponentType.CLIENT)
 
-        result: list[ImportClientSDKResultData] = []
+        result: list[LoginappImportClientSDKResultData] = []
         try:
             _ = await tcp_msg_client.start()
 
@@ -1270,7 +1278,7 @@ class LoginappClient(IStartable):
                     last_file_size += len(res.result.data)
 
                 result.append(
-                    ImportClientSDKResultData(
+                    LoginappImportClientSDKResultData(
                         pending_files_number=res.result.remainingFiles,
                         file_name=res.result.sendFileName,
                         data_size=res.result.datasize,
@@ -1292,14 +1300,14 @@ class LoginappClient(IStartable):
             "The client SDK is imported (%d chunks)",
             len(result),
         )
-        return ImportClientSDKResult(
+        return LoginappImportClientSDKResult(
             success=True,
-            result=ImportClientSDKResultDatas(result),
+            result=LoginappImportClientSDKResultDatas(result),
         )
 
     async def onClientActiveTick(  # noqa: N802
         self, wait_seconds: int
-    ) -> OnClientActiveTickResult:
+    ) -> LoginappOnClientActiveTickResult:
         """Отправить серверу сигнал активности клиента и ожидать подтверждения.
 
         Отправляет сообщение Loginapp::onClientActiveTick и ожидает ответ
@@ -1326,9 +1334,9 @@ class LoginappClient(IStartable):
         )
 
         logger.debug("Received Loginapp::onAppActiveTickCB response")
-        return OnClientActiveTickResult(
+        return LoginappOnClientActiveTickResult(
             success=True,
-            result=OnClientActiveTickResultData(resp_dt=datetime.now(tz=UTC)),
+            result=LoginappOnClientActiveTickResultData(resp_dt=datetime.now(tz=UTC)),
         )
 
     @override

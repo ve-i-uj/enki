@@ -11,9 +11,17 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, override
 
 if TYPE_CHECKING:
-    from enki.apps.clientapp.iclientapp.igamestate import IGameState
+    from enki.apps.clientapp.iclientapp import IGameState
 
 logger = logging.getLogger(__name__)
+
+__all__ = [
+    "ActionEnum",
+    "IGameLayer",
+    "INetLayer",
+    "KBEComponentEnum",
+    "TargetEnum",
+]
 
 
 class KBEComponentEnum(enum.Enum):
@@ -55,20 +63,21 @@ class _ILayer:
     который может находиться в соседнем трэде или процессе.
 
     В данном игровом плагине код чётко разделяется на 1) функционал сетевого
-    взаимодействия (сереиализация, адреса и порты, подключения) и 2) функицонал
-    игровой логики (игровые сущности, реднер, UI). Каждый из этих компонентов
-    игрового плагина - это слой: сетевой и игровой. Интерфейс взаимодействия
+    взаимодействия (сериализация, адреса и порты, подключения) и 2) функционал
+    игровой логики (игровые сущности, рендер, UI). Каждый из этих компонентов
+    игрового плагина — это слой: сетевой и игровой. Интерфейс взаимодействия
     между слоями определён в этом модуле.
 
     Взаимодействие между слоями (т.е. все методы обоих слоёв) полностью на
     типах Python.
 
-    Слоёв в запущенной игре всего 2: сетевой и игровой - они сиглтоны.
+    Слоёв в запущенной игре всего 2: сетевой и игровой — они синглтоны.
 
     Принцип следующий: в своём слое берётся ссылка на другой слой. У другого
-    слоя вызывается метод не начинающийся на "_on_". Метод с тем же названием,
+    слоя вызывается метод, не начинающийся на "_on_". Метод с тем же названием,
     но с приставкой "_on_" вызывается в другом слое. Другой слой может
-    находиться в другом потоке, процессе или компьютере - это уже вопрос реализации.
+    находиться в другом потоке, процессе или компьютере — это уже вопрос
+    реализации.
     """
 
 
@@ -236,7 +245,7 @@ class IGameLayer(_ILayer, ABC):
         :param entity_id: Идентификатор созданной сущности.
         :param entity_cls_name: Имя класса сущности.
         :param session_key: Сессионный ключ для сущности-прокси (если она
-            создана)
+            создана).
         """
 
     @abstractmethod
@@ -247,7 +256,7 @@ class IGameLayer(_ILayer, ABC):
 
         :param entity_id: Идентификатор созданной сущности.
         :param entity_cls_name: Имя класса сущности.
-        :param session_key: Сессионный ключ для сущности-прокси (если она создана)
+        :param session_key: Сессионный ключ для сущности-прокси (если она создана).
         """
 
     # *** Сообщает, что компонент привязался к сущности ***
@@ -272,8 +281,6 @@ class IGameLayer(_ILayer, ABC):
         :param component_name: Имя привязанного компонента-атрибута.
         """
 
-    """ Выставить Space Data значение """
-
     @abstractmethod
     def call_set_space_data(self, space_id: int, key: str, value: str) -> None:
         """Запросить установку значения Space Data.
@@ -292,8 +299,6 @@ class IGameLayer(_ILayer, ABC):
         :param value: Устанавливаемое значение.
         """
 
-    """ Удалить Space Data значение """
-
     @abstractmethod
     def call_delete_space_data(self, space_id: int, key: str) -> None:
         """Запросить удаление значения Space Data.
@@ -310,7 +315,7 @@ class IGameLayer(_ILayer, ABC):
         :param key: Ключ данных.
         """
 
-    """Ответы на игровый действия."""
+    # *** Ответы на игровые действия ***
 
     @abstractmethod
     def on_login(
@@ -388,12 +393,10 @@ class IGameLayer(_ILayer, ABC):
         """Ответ на выставление нового пароля.
 
         :param success: Признак успешности операции.
-        :param newpassword: Новый пароль
+        :param newpassword: Новый пароль.
         :param reason: Текстовое описание причины/ошибки.
 
         """
-
-    """ **** """
 
     @override
     def __str__(self) -> str:
@@ -411,8 +414,6 @@ class INetLayer(_ILayer, ABC):
     Парные им корутины ``_on_*`` реализуются в сетевом слое и выполняют
     фактическую работу в потоке/процессе сетевого слоя.
     """
-
-    """Вызвать серверный удалённый метод у сущности."""
 
     @abstractmethod
     def call_entity_remote_method(
@@ -449,8 +450,6 @@ class INetLayer(_ILayer, ABC):
         :param method_name: Имя удалённого метода.
         :param args: Позиционные аргументы вызова.
         """
-
-    """Вызвать серверный удалённый метод у компонента сущности."""
 
     @abstractmethod
     def call_component_remote_method(  # noqa: PLR0913
@@ -492,8 +491,6 @@ class INetLayer(_ILayer, ABC):
         :param args: Позиционные аргументы вызова.
         """
 
-    """Залогиниться на игровом сервере."""
-
     @abstractmethod
     def call_login(self, username: str, password: str) -> None:
         """Запросить логин на игровом сервере.
@@ -512,8 +509,6 @@ class INetLayer(_ILayer, ABC):
         :param password: Пароль.
         """
 
-    """Перелогиниться на Baseapp."""
-
     @abstractmethod
     def call_relogin(self, username: str, password: str) -> None:
         """Запросить повторный логин на Baseapp.
@@ -522,13 +517,18 @@ class INetLayer(_ILayer, ABC):
         сервером без прохождения полного логина (``Loginapp::login``).
 
         Ответ будет в :meth:`IGameLayer.on_relogin`.
+
+        :param username: Имя пользователя.
+        :param password: Пароль.
         """
 
     @abstractmethod
     async def _on_call_relogin(self, username: str, password: str) -> None:
-        """Выполнить повторный логин на Baseapp в сетевом слое."""
+        """Выполнить повторный логин на Baseapp в сетевом слое.
 
-    """Создать аккаунт."""
+        :param username: Имя пользователя.
+        :param password: Пароль.
+        """
 
     @abstractmethod
     def call_create_account(self, username: str, password: str) -> None:
@@ -548,8 +548,6 @@ class INetLayer(_ILayer, ABC):
         :param password: Пароль.
         """
 
-    """Скинуть пароль."""
-
     @abstractmethod
     def call_reset_password(self, username: str) -> None:
         """Запросить сброс пароля.
@@ -565,8 +563,6 @@ class INetLayer(_ILayer, ABC):
 
         :param username: Имя пользователя.
         """
-
-    """Привязать попробовать email к аккаунту."""
 
     @abstractmethod
     def call_bind_account_email(
@@ -592,8 +588,6 @@ class INetLayer(_ILayer, ABC):
         :param email: Привязываемый email.
         """
 
-    """Задать новый пароль."""
-
     @abstractmethod
     def call_set_new_password(
         self, entity_id: int, oldpassword: str, newpassword: str
@@ -617,8 +611,6 @@ class INetLayer(_ILayer, ABC):
         :param oldpassword: Текущий пароль.
         :param newpassword: Новый пароль.
         """
-
-    """ **** """
 
     @override
     def __str__(self) -> str:

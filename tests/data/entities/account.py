@@ -2,7 +2,7 @@
 
 import logging
 
-from enki.apps.clientapp.iclientapp.ilayer import INetLayer
+from enki.apps.clientapp.iclientapp import INetLayer
 from enki.novalue import NoValue
 from tests.data import descr
 

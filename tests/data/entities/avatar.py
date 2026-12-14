@@ -2,7 +2,7 @@
 
 from typing import cast, final, override
 
-from enki.apps.clientapp.iclientapp.ilayer import INetLayer
+from enki.apps.clientapp.iclientapp import INetLayer
 from tests.data import descr
 
 from .components.test import Test

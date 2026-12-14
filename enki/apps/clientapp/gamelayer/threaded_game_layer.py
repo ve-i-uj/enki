@@ -14,16 +14,14 @@ from queue import Empty, Queue
 from typing import TYPE_CHECKING, Any, Callable, cast, override
 
 from enki import settings
-from enki.apps.clientapp.iclientapp.igamestate import IGameState
-from enki.apps.clientapp.iclientapp.ilayer import IGameLayer
+from enki.apps.clientapp.iclientapp import IGameLayer, IGameState
 from enki.misc import devonly
 from enki.novalue import NoValue
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from enki.apps.clientapp.iclientapp.ikbeapi import IKBEClientEntity
-    from enki.apps.clientapp.iclientapp.ilayer import INetLayer
+    from enki.apps.clientapp.iclientapp import IKBEClientEntity, INetLayer
 
     from .gameentity import ClientGameEntity
 

@@ -9,18 +9,17 @@ from threading import Thread
 from typing import Literal
 
 from enki import default_kbenginexml, settings
-from enki.apps.clientapp.gamelayer.kbengine import KBEngine
-from enki.apps.clientapp.gamelayer.threaded_game_layer import (
-    QueueCallbackItem,
-    ThreadedGameLayer,
-)
-from enki.apps.clientapp.netlayer.clientapp import ClientApp
-from enki.apps.clientapp.netlayer.entity_sub_system import IEntityRPCSerializer
-from enki.apps.clientapp.netlayer.threaded_net_layer import ThreadedNetLayer
 from enki.kbeentity.entity_descr import EntityDesc
 from enki.kbeenum import ClientType, ComponentType
 from enki.net.addr import Addr
 from tests.data import entities
+
+from .gamelayer import (
+    KBEngine,
+    QueueCallbackItem,
+    ThreadedGameLayer,
+)
+from .netlayer import ClientApp, IEntityRPCSerializer, ThreadedNetLayer
 
 logger = logging.getLogger(__name__)
 

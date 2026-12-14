@@ -11,7 +11,7 @@ from enki.apps.clientapp.gamelayer.gameentity import (
     ClientGameEntity,
     ClientGameEntityComponent,
 )
-from enki.apps.clientapp.iclientapp.ilayer import INetLayer, KBEComponentEnum
+from enki.apps.clientapp.iclientapp import INetLayer, KBEComponentEnum
 from enki.kbetype import *
 from enki.misc import devonly
 
@@ -29,46 +29,42 @@ class _AccountBaseRemoteCall(ClientEntityBaseRemoteCall):
     def reqAvatarList(self) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
-            kbe_component=KBEComponentEnum.BASE,
-            method_name="reqAvatarList",
-            args=()
+            kbe_component=KBEComponentEnum.BASE, method_name="reqAvatarList", args=()
         )
 
-    def reqCreateAvatar(self,
-                        uint8_0: KBEUInt8,
-                        unicode_1: KBEUnicode) -> None:
+    def reqCreateAvatar(self, uint8_0: KBEUInt8, unicode_1: KBEUnicode) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
             kbe_component=KBEComponentEnum.BASE,
             method_name="reqCreateAvatar",
-            args=(uint8_0, unicode_1, )
+            args=(
+                uint8_0,
+                unicode_1,
+            ),
         )
 
-    def reqRemoveAvatar(self,
-                        unicode_0: KBEUnicode) -> None:
+    def reqRemoveAvatar(self, unicode_0: KBEUnicode) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
             kbe_component=KBEComponentEnum.BASE,
             method_name="reqRemoveAvatar",
-            args=(unicode_0, )
+            args=(unicode_0,),
         )
 
-    def reqRemoveAvatarDBID(self,
-                            uint64_0: KBEUInt64) -> None:
+    def reqRemoveAvatarDBID(self, uint64_0: KBEUInt64) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
             kbe_component=KBEComponentEnum.BASE,
             method_name="reqRemoveAvatarDBID",
-            args=(uint64_0, )
+            args=(uint64_0,),
         )
 
-    def selectAvatarGame(self,
-                         uint64_0: KBEUInt64) -> None:
+    def selectAvatarGame(self, uint64_0: KBEUInt64) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
             kbe_component=KBEComponentEnum.BASE,
             method_name="selectAvatarGame",
-            args=(uint64_0, )
+            args=(uint64_0,),
         )
 
 
@@ -92,8 +88,7 @@ class AccountBase(ClientGameEntity):
         self._spaceID: KBEUInt32 = KBEUInt32(0)
         self._lastSelCharacter: KBEUInt64 = KBEUInt64(0)
 
-        self._components: dict[str, ClientGameEntityComponent] = {
-        }
+        self._components: dict[str, ClientGameEntityComponent] = {}
         self._component_by_owner_attr_id: dict[int, ClientGameEntityComponent] = {
             comp.owner_attr_id: comp for comp in self._components.values()
         }
@@ -136,15 +131,13 @@ class AccountBase(ClientGameEntity):
     def lastSelCharacter(self) -> KBEUInt64:
         return self._lastSelCharacter
 
-    def onCreateAvatarResult(self,
-                             uint8_0: KBEUInt8,
-                             avatar_infos_1: KBEAvatarInfosFixedDict) -> None:
+    def onCreateAvatarResult(
+        self, uint8_0: KBEUInt8, avatar_infos_1: KBEAvatarInfosFixedDict
+    ) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
-    def onRemoveAvatar(self,
-                       uint64_0: KBEUInt64) -> None:
+    def onRemoveAvatar(self, uint64_0: KBEUInt64) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
-    def onReqAvatarList(self,
-                        avatar_infos_list_0: KBEAvatarInfosListFixedDict) -> None:
+    def onReqAvatarList(self, avatar_infos_list_0: KBEAvatarInfosListFixedDict) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())

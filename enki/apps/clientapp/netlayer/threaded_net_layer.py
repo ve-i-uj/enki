@@ -11,7 +11,7 @@ from asyncio import AbstractEventLoop
 from typing import TYPE_CHECKING, Any, Callable, override
 
 from enki import settings
-from enki.apps.clientapp.iclientapp.ilayer import (
+from enki.apps.clientapp.iclientapp import (
     IGameLayer,
     INetLayer,
     KBEComponentEnum,
@@ -22,11 +22,12 @@ if TYPE_CHECKING:
     from asyncio.events import AbstractEventLoop
     from collections.abc import Callable
 
-    from enki.apps.clientapp.netlayer.clientapp import ClientApp
-    from enki.apps.clientapp.netlayer.entity_sub_system.ientity_rpc_serializer import (
+    from enki.msg.message import Message
+
+    from .clientapp import ClientApp
+    from .entity_sub_system import (
         IEntityRPCSerializer,
     )
-    from enki.msg.message import Message
 
 
 logger = logging.getLogger(__name__)

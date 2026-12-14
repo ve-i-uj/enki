@@ -6,7 +6,11 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from enki.apps.clientapp.iclientapp.ikbeapi import IKBEClientEntity
+    from enki.apps.clientapp.iclientapp import IKBEClientEntity
+
+__all__ = [
+    "IGameState",
+]
 
 
 class IGameState(ABC):

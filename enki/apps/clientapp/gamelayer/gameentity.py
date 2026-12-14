@@ -6,7 +6,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, ClassVar, Generic, TypeVar, override
 
-from enki.apps.clientapp.iclientapp.ikbeapi import (
+from enki.apps.clientapp.iclientapp import (
     IKBEClientEntity,
     IKBEClientEntityComponent,
 )
@@ -17,7 +17,7 @@ from enki.vectors import Direction, Position
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from enki.apps.clientapp.iclientapp.ilayer import INetLayer, KBEComponentEnum
+    from enki.apps.clientapp.iclientapp import INetLayer, KBEComponentEnum
 
 
 logger = logging.getLogger(__name__)

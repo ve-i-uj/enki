@@ -73,6 +73,8 @@ __all__ = [
     "BaseappNoConnectionError",
     "BaseappNoResponseError",
     "BaseappNotLoggedInError",
+    "BaseappOnClientActiveTickResult",
+    "BaseappOnClientActiveTickResultData",
     "BaseappReloginResult",
     "BaseappReloginResultData",
     "BaseappReqAccountBindEmailResult",
@@ -83,8 +85,6 @@ __all__ = [
     "BaseappResultDataEnum",
     "BaseappSendEntityRPCMsgResult",
     "EntityIDType",
-    "OnClientActiveTickResult",
-    "OnClientActiveTickResultData",
     "RndUuidType",
 ]
 
@@ -96,7 +96,7 @@ NO_RND_UUID = RndUuidType(0)
 
 
 @dataclass
-class OnClientActiveTickResultData:
+class BaseappOnClientActiveTickResultData:
     """Данные результата отправки сигнала активности клиента.
 
     Attributes:
@@ -108,7 +108,7 @@ class OnClientActiveTickResultData:
 
 
 @dataclass(frozen=True)
-class OnClientActiveTickResult(Result):
+class BaseappOnClientActiveTickResult(Result):
     """Результат отправки сигнала активности клиента.
 
     Attributes:
@@ -119,7 +119,7 @@ class OnClientActiveTickResult(Result):
     """
 
     success: bool
-    result: OnClientActiveTickResultData
+    result: BaseappOnClientActiveTickResultData
     text: str = ""
 
 
@@ -474,6 +474,7 @@ class BaseappClient(IStartable):
         return self._rnd_uuid
 
     @property
+    @override
     def is_started(self) -> bool:
         """Флаг: установлено ли TCP-соединение с Baseapp."""
         return self._tcp_msg_client.is_started
@@ -504,6 +505,7 @@ class BaseappClient(IStartable):
 
         return Result(success=True, result=None)
 
+    @override
     def stop(self) -> None:
         """Остановить клиент.
 
@@ -519,7 +521,7 @@ class BaseappClient(IStartable):
         self._server_tick_event.set()
         # Отменить все фьюче, ожидающие сообщения
         for obj in self._waiting_resp_storage.get_all():
-            obj.future.cancel()
+            _ = obj.future.cancel()
 
     async def wait_until_stop(self) -> None:
         """Ожидание, когда сервер завершит работу."""
@@ -746,7 +748,7 @@ class BaseappClient(IStartable):
             self._server_tick_event.clear()
             try:
                 async with asyncio.timeout(self._server_tick_period):
-                    await self._server_tick_event.wait()
+                    _ = await self._server_tick_event.wait()
             except TimeoutError:
                 pass
 
@@ -1240,7 +1242,7 @@ class BaseappClient(IStartable):
 
     async def onClientActiveTick(  # noqa: N802
         self, wait_seconds: int
-    ) -> OnClientActiveTickResult:
+    ) -> BaseappOnClientActiveTickResult:
         """Отправить серверу сигнал активности клиента и ожидать подтверждения.
 
         Отправляет сообщение Baseapp::onClientActiveTick и ожидает ответ
@@ -1267,16 +1269,16 @@ class BaseappClient(IStartable):
         )
 
         logger.debug("Received Baseapp::onAppActiveTickCB response")
-        return OnClientActiveTickResult(
+        return BaseappOnClientActiveTickResult(
             success=True,
-            result=OnClientActiveTickResultData(resp_dt=datetime.now(tz=UTC)),
+            result=BaseappOnClientActiveTickResultData(resp_dt=datetime.now(tz=UTC)),
         )
 
     async def importClientEntityDef(  # noqa: N802
         self,
         wait_seconds: int = 5 * SECOND,
     ) -> BaseappImportClientEntityDefResult:
-        """Запросить у сервера данные entitydef клиента (Baseapp::importClientEntityDef).
+        """Запросить у сервера данные entitydef клиента.
 
         Отправляет сообщение Baseapp::importClientEntityDef и ожидает
         ответ Client::onImportClientEntityDef от сервера, содержащий
@@ -1325,6 +1327,7 @@ class BaseappClient(IStartable):
             ),
         )
 
+    @override
     def __str__(self) -> str:
         """Строковое представление клиента Baseapp."""
         return f"{self.__class__.__name__}()"

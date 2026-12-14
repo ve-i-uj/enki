@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, override
+from typing import override
 
-from enki.apps.clientapp.iclientapp.ikbeapi import (
+from enki.apps.clientapp.iclientapp import (
+    IGameLayer,
+    IGameState,
     IKBEClientEntity,
     IKBEClientEntityComponent,
     IKBEClientKBEngineModule,
+    INetLayer,
 )
 from enki.novalue import NoValue
 
 from .gameentity import ClientGameEntity, ClientGameEntityComponent
-
-if TYPE_CHECKING:
-    from enki.apps.clientapp.iclientapp.igamestate import IGameState
-    from enki.apps.clientapp.iclientapp.ilayer import IGameLayer, INetLayer
-
 
 __all__ = [
     "KBEngine",

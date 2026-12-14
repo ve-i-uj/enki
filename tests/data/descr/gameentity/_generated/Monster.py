@@ -11,7 +11,7 @@ from enki.apps.clientapp.gamelayer.gameentity import (
     ClientGameEntity,
     ClientGameEntityComponent,
 )
-from enki.apps.clientapp.iclientapp.ilayer import INetLayer, KBEComponentEnum
+from enki.apps.clientapp.iclientapp import INetLayer, KBEComponentEnum
 from enki.kbetype import *
 from enki.misc import devonly
 
@@ -60,8 +60,7 @@ class MonsterBase(ClientGameEntity):
         self._uid: KBEUInt32 = KBEUInt32(0)
         self._utype: KBEUInt32 = KBEUInt32(0)
 
-        self._components: dict[str, ClientGameEntityComponent] = {
-        }
+        self._components: dict[str, ClientGameEntityComponent] = {}
         self._component_by_owner_attr_id: dict[int, ClientGameEntityComponent] = {
             comp.owner_attr_id: comp for comp in self._components.values()
         }
@@ -198,9 +197,7 @@ class MonsterBase(ClientGameEntity):
     def set_utype(self, old_value: KBEUInt32) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
-    def recvDamage(self,
-                   int32_0: KBEInt32,
-                   int32_1: KBEInt32,
-                   int32_2: KBEInt32,
-                   int32_3: KBEInt32) -> None:
+    def recvDamage(
+        self, int32_0: KBEInt32, int32_1: KBEInt32, int32_2: KBEInt32, int32_3: KBEInt32
+    ) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())

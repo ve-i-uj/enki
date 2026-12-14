@@ -9,9 +9,9 @@ import pytest
 
 from enki import settings
 from enki.apps.clientapp.netlayer.clients.loginapp_client import (
-    ImportClientSDKResultData,
-    ImportServerErrorsDescrServerErrorInfo,
     LoginappClient,
+    LoginappImportClientSDKResultData,
+    LoginappImportServerErrorsDescrServerErrorInfo,
     LoginappIsNotStartedError,
     LoginappNoResponseError,
 )
@@ -1039,7 +1039,8 @@ class TestLoginappClientImportServerErrorsDescr:
 
         assert len(result.result.server_error_infos) > 0
         assert isinstance(
-            result.result.server_error_infos[0], ImportServerErrorsDescrServerErrorInfo
+            result.result.server_error_infos[0],
+            LoginappImportServerErrorsDescrServerErrorInfo,
         )
 
     @pytest.mark.timeout(7)
@@ -1059,7 +1060,8 @@ class TestLoginappClientImportServerErrorsDescr:
 
         assert len(result.result.server_error_infos) > 0
         assert isinstance(
-            result.result.server_error_infos[0], ImportServerErrorsDescrServerErrorInfo
+            result.result.server_error_infos[0],
+            LoginappImportServerErrorsDescrServerErrorInfo,
         )
 
     @pytest.mark.timeout(7)
@@ -1134,7 +1136,7 @@ class TestLoginappClientImportClientSDK:
         assert result.result is not None
 
         assert len(result.result.datas) > 0
-        assert isinstance(result.result.datas[0], ImportClientSDKResultData)
+        assert isinstance(result.result.datas[0], LoginappImportClientSDKResultData)
 
     @pytest.mark.skipif(is_real_kbengine_loginapp(), reason="Only for Loginapp Mock")
     @pytest.mark.timeout(7)
