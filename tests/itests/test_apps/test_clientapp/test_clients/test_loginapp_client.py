@@ -17,8 +17,8 @@ from enki.apps.clientapp.netlayer.clients.loginapp_client import (
 )
 from enki.kbeenum import ClientType, ComponentType, ServerError
 from enki.settings import SECOND
-from tests.itests.app_mocks.loginapp_mock import LoginappMock
-from tests.itests.conftest import is_real_kbengine_loginapp
+from tests.app_mocks.loginapp_mock import LoginappMock
+from tests.conftest import is_real_kbengine_loginapp
 
 
 class TestLoginappClient:

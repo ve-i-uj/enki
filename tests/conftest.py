@@ -17,8 +17,8 @@ from enki.msg.message import Message
 from enki.net.addr import Addr, Port
 from enki.net.server import get_free_port
 from enki.settings import SECOND
-from tests.itests.app_mocks.baseapp_mock import BaseappMock
-from tests.itests.app_mocks.loginapp_mock import LoginappMock
+from tests.app_mocks.baseapp_mock import BaseappMock
+from tests.app_mocks.loginapp_mock import LoginappMock
 
 TESTS_STARTED_BASEAPP_ADDR = os.environ.get("TESTS_STARTED_BASEAPP_ADDR")
 TESTS_STARTED_LOGINAPP_ADDR = os.environ.get("TESTS_STARTED_LOGINAPP_ADDR")

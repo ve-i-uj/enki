@@ -4,9 +4,9 @@ import pytest
 
 from enki.apps import clientapp
 from enki.kbeenum import ClientType, ComponentType
+from tests.app_mocks.baseapp_mock import BaseappMock
+from tests.app_mocks.loginapp_mock import LoginappMock
 from tests.data.descr import description, eserializer, kbenginexml
-from tests.itests.app_mocks.baseapp_mock import BaseappMock
-from tests.itests.app_mocks.loginapp_mock import LoginappMock
 
 
 @pytest.fixture

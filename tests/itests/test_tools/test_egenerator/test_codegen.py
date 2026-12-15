@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.itests.app_mocks.loginapp_mock import LoginappMock
+from tests.app_mocks.loginapp_mock import LoginappMock
 from tools.egenerator.codegen import generate_code
 
 GAME_ASSETS_DIR = os.environ.get("GAME_ASSETS_DIR")

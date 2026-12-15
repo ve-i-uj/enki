@@ -7,7 +7,7 @@ from enki.command.loginapp import LoginappLoginCommand
 from enki.kbeenum import ClientType, ComponentType, ServerError
 from enki.msg.msg_client import TcpMsgClient
 from enki.net.addr import Addr, Port
-from tests.itests.app_mocks.loginapp_mock import LoginappMock
+from tests.app_mocks.loginapp_mock import LoginappMock
 
 _LOGINAPP_ADDR = Addr.create_default_gw_addr(Port(20013))
 _KBE_VERSION = "2.5.10"

@@ -8,9 +8,9 @@ import pytest
 
 from enki.apps.clientapp.netlayer.clientapp import ClientApp, ClientappLoginResult
 from enki.kbeenum import ClientType, ComponentType
+from tests.app_mocks.baseapp_mock import BaseappMock
+from tests.app_mocks.loginapp_mock import LoginappMock
 from tests.data.descr import description, eserializer, kbenginexml
-from tests.itests.app_mocks.baseapp_mock import BaseappMock
-from tests.itests.app_mocks.loginapp_mock import LoginappMock
 
 
 class TestClientAppLoginITest:
