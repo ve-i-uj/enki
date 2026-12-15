@@ -947,10 +947,8 @@ class TestBaseapp_OnRemoteMethodCall:
     """Тесты сообщения Entity::onRemoteMethodCall."""
 
     msg_spec = msgspec.baseapp.onRemoteMethodCall
-    # UINT8_ARRAY данные
-    data = b"\x2e\x01\x0c\x00\xd2\x07\x00\x00\x01\x00methodName\x00"
+    data = b".\x01\x08\x00l\x08\x00\x00\x00\x00\x11'"
 
-    @pytest.mark.skip("Случайные данные")
     def test_onRemoteMethodCall(self):
         """Удачный парсинг сообщения onRemoteMethodCall."""
         serializer = MessageSerializer(BaseappMsgSpecByID)
@@ -963,6 +961,10 @@ class TestBaseapp_OnRemoteMethodCall:
         assert res.success is True
         assert res.result is not None
         assert res.msg_id == self.msg_spec.id
+
+        assert res.result.entity_id == 2156
+        assert res.result.component_property_id == 0
+        assert res.result.entity_method_id == 10001
 
 
 class TestBaseapp_QueryLoad:

@@ -1006,8 +1006,7 @@ class TestOnRemoteMethodCall:
     """Test Client::onRemoteMethodCall."""
 
     msg_spec = msgspec.client.onRemoteMethodCall
-    # Произвольные бинарные данные
-    data = b"\xfa\x01\x08\x00\x55\x66\x77\x88\x99\xaa\xbb\xcc"
+    data = b"\xfa\x01\n\x00l\x08\x00\x00\x00\x03\x00\x00\x00\x00"
 
     def test_on_remote_method_call(self):
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
@@ -1032,7 +1031,7 @@ class TestOnRemoteMethodCall:
         assert res.msg_id == self.msg_spec.id
 
         pd = res.result
-        assert pd.method_data == b"\x55\x66\x77\x88\x99\xaa\xbb\xcc"
+        assert pd.method_data == b"l\x08\x00\x00\x00\x03\x00\x00\x00\x00"
 
 
 class TestOnUpdateDataYpr:
