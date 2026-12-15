@@ -14,7 +14,7 @@ from queue import Empty, Queue
 from typing import TYPE_CHECKING, Any, Callable, cast, override
 
 from enki import settings
-from enki.apps.clientapp.iclientapp import IGameLayer, IGameState
+from enki.apps.clientapp.iclientapp import IGameLayer, IGameLayerEvents, IGameState
 from enki.misc import devonly
 from enki.novalue import NoValue
 
@@ -272,6 +272,7 @@ class ThreadedGameLayer(IGameLayer):
         self,
         entity_cls_by_name: dict[str, type[ClientGameEntity]],
         queue: Queue[QueueCallbackItem],
+        game_events_cbs: IGameLayerEvents | None = None,
     ) -> None:
         """Конструктор игрового слоя.
 
@@ -279,6 +280,7 @@ class ThreadedGameLayer(IGameLayer):
             entity_cls_by_name: Классы сущностей по их именам (используются
                 при создании сущностей по сообщениям от сервера).
             queue: Очередь вызовов, выполняемых в игровом трэде.
+            game_events_cbs: объекс с колбэками под события игры.
 
         """
         self._entity_cls_by_name: dict[str, type[ClientGameEntity]] = entity_cls_by_name
@@ -286,6 +288,8 @@ class ThreadedGameLayer(IGameLayer):
         self._queue: Queue[QueueCallbackItem] = queue
 
         self._net_layer: INetLayer | None = None
+
+        self._game_events_cbs: IGameLayerEvents | None = game_events_cbs
 
     def _get_net_layer(self) -> INetLayer:
         """Вернуть сетевой слой, связанный с этим игровым слоем.
@@ -755,7 +759,9 @@ class ThreadedGameLayer(IGameLayer):
         logger.debug("%s: %s", self, devonly.func_args_values())
         if success:
             self._game_state.set_account_name(account_name, password)
-            return
+
+        if self._game_events_cbs is not None:
+            self._game_events_cbs.on_login(account_name, password, success, reason)
 
     @override
     def on_bind_account_email(self, success: bool, reason: str) -> None:
@@ -768,6 +774,9 @@ class ThreadedGameLayer(IGameLayer):
         """
         logger.debug("%s: %s", self, devonly.func_args_values())
 
+        if self._game_events_cbs is not None:
+            self._game_events_cbs.on_bind_account_email(success, reason)
+
     @override
     def on_relogin(self, success: bool, reason: str) -> None:
         """Обработать результат повторного логина на Baseapp (в игровом трэде).
@@ -778,6 +787,9 @@ class ThreadedGameLayer(IGameLayer):
 
         """
         logger.debug("%s: %s", self, devonly.func_args_values())
+
+        if self._game_events_cbs is not None:
+            self._game_events_cbs.on_relogin(success, reason)
 
     @override
     def on_create_account(self, success: bool, data: bytes, reason: str) -> None:
@@ -791,6 +803,9 @@ class ThreadedGameLayer(IGameLayer):
         """
         logger.debug("%s: %s", self, devonly.func_args_values())
 
+        if self._game_events_cbs is not None:
+            self._game_events_cbs.on_create_account(success, data, reason)
+
     @override
     def on_reset_password(self, success: bool, reason: str) -> None:
         """Обработать результат сброса пароля (в игровом трэде).
@@ -801,6 +816,9 @@ class ThreadedGameLayer(IGameLayer):
 
         """
         logger.debug("%s: %s", self, devonly.func_args_values())
+
+        if self._game_events_cbs is not None:
+            self._game_events_cbs.on_reset_password(success, reason)
 
     @override
     def on_set_new_password(self, success: bool, newpassword: str, reason: str) -> None:
@@ -817,3 +835,6 @@ class ThreadedGameLayer(IGameLayer):
             self.get_game_state().set_account_name(
                 self.get_game_state().get_account_name(), newpassword
             )
+
+        if self._game_events_cbs is not None:
+            self._game_events_cbs.on_set_new_password(success, newpassword, reason)

@@ -1,5 +1,7 @@
 """Фасад для запуска приложения."""
 
+from __future__ import annotations
+
 import asyncio
 import logging
 import time
@@ -9,6 +11,7 @@ from threading import Thread
 from typing import Literal
 
 from enki import default_kbenginexml, settings
+from enki.apps.clientapp.iclientapp import IGameLayerEvents
 from enki.kbeentity.entity_descr import EntityDesc
 from enki.kbeenum import ClientType, ComponentType
 from enki.net.addr import Addr
@@ -54,6 +57,7 @@ class _AppManager:
         entity_serializers: dict[str, type[IEntityRPCSerializer]],
         kbenginexml_root: default_kbenginexml.root,
         server_tick_period: float = settings.SERVER_TICK_PERIOD,
+        game_events_cbs: IGameLayerEvents | None = None,
     ) -> None:
         """Запустить сетевой тред и связать его с игровым тредом.
 
@@ -71,6 +75,7 @@ class _AppManager:
             kbenginexml_root: Корневой элемент конфигурации kbengine.xml.
             server_tick_period: Частота отправки сигнала onClientActiveTick
                 (в секундах).
+            game_events_cbs: объекс с колбэками под события игры.
 
         """
         logger.info("Spawning event loop in the net thread")
@@ -81,6 +86,7 @@ class _AppManager:
         game_layer = ThreadedGameLayer(
             entities.ENTITY_CLS_BY_NAME,
             queue,
+            game_events_cbs,
         )
 
         # Сетевой клиент, работающий с сообщениями между клиентов и сервером. Клиент

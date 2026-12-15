@@ -13,22 +13,21 @@ from .ikbeapi import (
 from .ilayer import (
     ActionEnum,
     IGameLayer,
+    IGameLayerEvents,
     INetLayer,
     KBEComponentEnum,
     TargetEnum,
 )
 
-__all__ = [  # noqa: RUF022
-    # igamestate
+__all__ = [
+    "ActionEnum",
+    "IGameLayer",
+    "IGameLayerEvents",
     "IGameState",
-    # ikbeapi
     "IKBEClientEntity",
     "IKBEClientEntityComponent",
     "IKBEClientKBEngineModule",
-    # ilayer
+    "INetLayer",
     "KBEComponentEnum",
     "TargetEnum",
-    "ActionEnum",
-    "IGameLayer",
-    "INetLayer",
 ]

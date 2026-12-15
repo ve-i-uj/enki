@@ -81,7 +81,99 @@ class _ILayer:
     """
 
 
-class IGameLayer(_ILayer, ABC):
+class IGameLayerEvents(ABC):
+    """События в игровом слое."""
+
+    # *** Ответы на игровые действия ***
+
+    @abstractmethod
+    def on_login(
+        self,
+        account_name: str,
+        password: str,
+        success: bool,  # noqa: FBT001
+        reason: str,
+    ) -> None:
+        """Ответ на попытку подключения.
+
+        :param account_name: Имя аккаунта.
+        :param password: Пароль.
+        :param success: Признак успешности операции.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
+    def on_create_account(
+        self,
+        success: bool,  # noqa: FBT001
+        data: bytes,
+        reason: str,
+    ) -> None:
+        """Ответ на создание аккаунта.
+
+        :param success: Признак успешности операции.
+        :param data: Дополнительные данные ответа.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
+    def on_relogin(
+        self,
+        success: bool,  # noqa: FBT001
+        reason: str,
+    ) -> None:
+        """Ответ на повторный логин на Baseapp.
+
+        :param success: Признак успешности операции.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
+    def on_reset_password(
+        self,
+        success: bool,  # noqa: FBT001
+        reason: str,
+    ) -> None:
+        """Ответ на сброс пароля.
+
+        :param success: Признак успешности операции.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
+    def on_bind_account_email(
+        self,
+        success: bool,  # noqa: FBT001
+        reason: str,
+    ) -> None:
+        """Ответ на привязку email к аккаунту.
+
+        :param success: Признак успешности операции.
+        :param reason: Текстовое описание причины/ошибки.
+        """
+
+    @abstractmethod
+    def on_set_new_password(
+        self,
+        success: bool,  # noqa: FBT001
+        newpassword: str,
+        reason: str,
+    ) -> None:
+        """Ответ на выставление нового пароля.
+
+        :param success: Признак успешности операции.
+        :param newpassword: Новый пароль.
+        :param reason: Текстовое описание причины/ошибки.
+
+        """
+
+    @override
+    def __str__(self) -> str:
+        """Строковое представление слоя."""
+        return f"{self.__class__.__name__}()"
+
+
+class IGameLayer(_ILayer, IGameLayerEvents, ABC):
     """Игровой слой.
 
     Это взаимодействие из сетевого слоя в игровой.
@@ -314,94 +406,6 @@ class IGameLayer(_ILayer, ABC):
         :param space_id: Идентификатор пространства.
         :param key: Ключ данных.
         """
-
-    # *** Ответы на игровые действия ***
-
-    @abstractmethod
-    def on_login(
-        self,
-        account_name: str,
-        password: str,
-        success: bool,  # noqa: FBT001
-        reason: str,
-    ) -> None:
-        """Ответ на попытку подключения.
-
-        :param account_name: Имя аккаунта.
-        :param password: Пароль.
-        :param success: Признак успешности операции.
-        :param reason: Текстовое описание причины/ошибки.
-        """
-
-    @abstractmethod
-    def on_create_account(
-        self,
-        success: bool,  # noqa: FBT001
-        data: bytes,
-        reason: str,
-    ) -> None:
-        """Ответ на создание аккаунта.
-
-        :param success: Признак успешности операции.
-        :param data: Дополнительные данные ответа.
-        :param reason: Текстовое описание причины/ошибки.
-        """
-
-    @abstractmethod
-    def on_relogin(
-        self,
-        success: bool,  # noqa: FBT001
-        reason: str,
-    ) -> None:
-        """Ответ на повторный логин на Baseapp.
-
-        :param success: Признак успешности операции.
-        :param reason: Текстовое описание причины/ошибки.
-        """
-
-    @abstractmethod
-    def on_reset_password(
-        self,
-        success: bool,  # noqa: FBT001
-        reason: str,
-    ) -> None:
-        """Ответ на сброс пароля.
-
-        :param success: Признак успешности операции.
-        :param reason: Текстовое описание причины/ошибки.
-        """
-
-    @abstractmethod
-    def on_bind_account_email(
-        self,
-        success: bool,  # noqa: FBT001
-        reason: str,
-    ) -> None:
-        """Ответ на привязку email к аккаунту.
-
-        :param success: Признак успешности операции.
-        :param reason: Текстовое описание причины/ошибки.
-        """
-
-    @abstractmethod
-    def on_set_new_password(
-        self,
-        success: bool,  # noqa: FBT001
-        newpassword: str,
-        reason: str,
-    ) -> None:
-        """Ответ на выставление нового пароля.
-
-        :param success: Признак успешности операции.
-        :param newpassword: Новый пароль.
-        :param reason: Текстовое описание причины/ошибки.
-
-        """
-
-    @override
-    def __str__(self) -> str:
-        """Строковое представление слоя."""
-        return f"{self.__class__.__name__}()"
 
 
 class INetLayer(_ILayer, ABC):
