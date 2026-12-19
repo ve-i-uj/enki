@@ -96,10 +96,9 @@ class OnUpdatePropertysClientAppHandler(_ClientAppHandler):
         entity_id = pd.entity_id
 
         for prop_name, ec_property_data in pd.ec_properties.items():
-            for properties in ec_property_data.values():  # pyright: ignore[reportAny]
-                self._clientapp.get_game_layer().update_component_properties(
-                    entity_id, prop_name, properties  # pyright: ignore[reportAny]
-                )
+            self._clientapp.get_game_layer().update_component_properties(
+                entity_id, prop_name, ec_property_data  # pyright: ignore[reportAny]
+            )
 
         self._clientapp.get_game_layer().update_entity_properties(
             entity_id, pd.e_properties
