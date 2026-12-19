@@ -18,6 +18,7 @@ from .entity_msg_parsers import (
     EntityId,
     OnCreatedProxiesEntityMsgParser,
     OnEntityEnterWorldEntityMsgParser,
+    OnRemoteMethodCallEntityMsgParser,
     OnUpdatePropertysEntityMsgParser,
 )
 from .ientity_rpc_serializer import (
@@ -32,19 +33,20 @@ from .ientity_rpc_serializer import (
     IRPCSerializer,
 )
 
-__all__ = [  # noqa: RUF022
-    "EntityHelper",
-    "EntityTypeId",
-    "EntityComponentName",
-    "IRPCSerializer",
+__all__ = [
     "EntityBaseRPCSerializer",
     "EntityCellRPCSerializer",
-    "IEntityRPCSerializer",
-    "EntityComponentCellRPCSerializer",
     "EntityComponentBaseRPCSerializer",
-    "IEntityComponentRPCSerializer",
+    "EntityComponentCellRPCSerializer",
+    "EntityComponentName",
+    "EntityHelper",
     "EntityId",
+    "EntityTypeId",
+    "IEntityComponentRPCSerializer",
+    "IEntityRPCSerializer",
+    "IRPCSerializer",
     "OnCreatedProxiesEntityMsgParser",
     "OnEntityEnterWorldEntityMsgParser",
+    "OnRemoteMethodCallEntityMsgParser",
     "OnUpdatePropertysEntityMsgParser",
 ]

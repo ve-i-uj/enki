@@ -23,6 +23,8 @@ from enki.kbetype.decoders.basic_data_type_decoders import (
 )
 from enki.kbetype.decoders.custom_decoders import (
     DBID,
+    ENTITY_ID,
+    ENTITY_METHOD_UID,
     ENTITY_SCRIPT_UID,
     KBECallbackId,
     KBEComponentId,
@@ -1539,7 +1541,9 @@ class OnWriteToDBCallbackMsgParser(IMsgParser):
 class OnRemoteMethodCallParsedMsgData(ParsedMsgData):
     """Данные результата парсинга Entity::onRemoteMethodCall."""
 
-    data: KBERowByteData
+    entity_id: KBEEntityId
+    component_property_id: KBEUInt16
+    entity_method_id: KBEUInt16
 
 
 @dataclass(frozen=True)
@@ -1568,5 +1572,19 @@ class OnRemoteMethodCallMsgParser(IMsgParser):
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         values: tuple[Any, ...] = msg.get_values()
-        pd = OnRemoteMethodCallParsedMsgData(values[0])
+
+        data = memoryview(values[0])
+
+        entity_id, offset = ENTITY_ID.decode(data)
+        data = data[offset:]
+
+        component_property_id, offset = UINT16.decode(data)
+        data = data[offset:]
+
+        entity_method_id, offset = ENTITY_METHOD_UID.decode(data)
+        data = data[offset:]
+
+        pd = OnRemoteMethodCallParsedMsgData(
+            entity_id, component_property_id, entity_method_id
+        )
         return OnRemoteMethodCallMsgParserResult(success=True, result=pd)

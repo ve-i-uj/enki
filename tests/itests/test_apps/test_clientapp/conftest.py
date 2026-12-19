@@ -6,6 +6,7 @@ from enki.apps import clientapp
 from enki.kbeenum import ClientType, ComponentType
 from tests.app_mocks.baseapp_mock import BaseappMock
 from tests.app_mocks.loginapp_mock import LoginappMock
+from tests.data import entities
 from tests.data.descr import description, eserializer, kbenginexml
 
 
@@ -25,6 +26,7 @@ def started_clientapp(
         client_type=ClientType.LINUX,
         wait_response_seconds=20,
         server_tick_period=28,
+        game_entities=entities.ENTITY_CLS_BY_NAME,
         entity_descriptions=description.DESC_BY_UID,
         entity_serializers=eserializer.SERIAZER_BY_ECLS_NAME,
         kbenginexml_root=kbenginexml.root(),

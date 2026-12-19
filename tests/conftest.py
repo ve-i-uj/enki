@@ -5,8 +5,7 @@ import tempfile
 import pytest
 
 from enki import settings
-from enki.apps.clientapp.netlayer.clients.baseapp_client import BaseappClient
-from enki.apps.clientapp.netlayer.clients.loginapp_client import LoginappClient
+from enki.apps.clientapp.netlayer.clients import BaseappClient, LoginappClient
 from enki.kbeenum import ClientType, ComponentType
 from enki.kbetype.decoders.custom_decoders import KBEComponentType
 from enki.kbetype.pytypes.basic_data_types import KBEString
@@ -72,9 +71,20 @@ class _BaseappDataForTesting(IStartable, IServerMsgReceiver[IMsgBackChannel]):
     def account_name(self) -> str:
         return self._account_name
 
+    @account_name.setter
+    def account_name(self, value: str) -> None:
+        """Установить имя аккаунта."""
+        self._account_name = KBEString(value)
+
     @property
     def password(self) -> str:
+        """Получить пароль."""
         return self._password
+
+    @password.setter
+    def password(self, value: str) -> None:
+        """Установить пароль."""
+        self._password = KBEString(value)
 
     @property
     def kbe_version(self) -> KBEString:

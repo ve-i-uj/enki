@@ -8,21 +8,23 @@ import time
 from asyncio import AbstractEventLoop
 from queue import Queue
 from threading import Thread
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from enki import default_kbenginexml, settings
-from enki.apps.clientapp.iclientapp import IGameLayerEvents
-from enki.kbeentity.entity_descr import EntityDesc
-from enki.kbeenum import ClientType, ComponentType
-from enki.net.addr import Addr
-from tests.data import entities
 
 from .gamelayer import (
+    ClientGameEntity,
     KBEngine,
     QueueCallbackItem,
     ThreadedGameLayer,
 )
 from .netlayer import ClientApp, IEntityRPCSerializer, ThreadedNetLayer
+
+if TYPE_CHECKING:
+    from enki.apps.clientapp.iclientapp import IGameLayerEvents
+    from enki.kbeentity.entity_descr import EntityDesc
+    from enki.kbeenum import ClientType, ComponentType
+    from enki.net.addr import Addr
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +55,7 @@ class _AppManager:
         ],
         client_type: ClientType,
         wait_response_seconds: int,
+        game_entities: dict[str, type[ClientGameEntity]],
         entity_descriptions: dict[int, EntityDesc],
         entity_serializers: dict[str, type[IEntityRPCSerializer]],
         kbenginexml_root: default_kbenginexml.root,
@@ -69,6 +72,7 @@ class _AppManager:
             client_component_type: Тип компонента клиента (CLIENT, BOTS или TOOL).
             client_type: Тип клиента.
             wait_response_seconds: Время ожидания ответа от сервера в секундах.
+            game_entities: Игровые сущности.
             entity_descriptions: Описания сущностей по их uid.
             entity_serializers: Классы сериализаторов RPC-методов по именам
                 сущностей.
@@ -84,7 +88,7 @@ class _AppManager:
         # слоя/треда.
         queue: Queue[QueueCallbackItem] = Queue()
         game_layer = ThreadedGameLayer(
-            entities.ENTITY_CLS_BY_NAME,
+            game_entities,
             queue,
             game_events_cbs,
         )

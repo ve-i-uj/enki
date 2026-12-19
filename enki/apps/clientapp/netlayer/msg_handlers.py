@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Any, override
 
+from enki.kbetype.decoders.custom_decoders import ENTITY_ID
 from enki.misc import devonly
 
 from .entity_sub_system import (
     OnCreatedProxiesEntityMsgParser,
     OnEntityEnterWorldEntityMsgParser,
+    OnRemoteMethodCallEntityMsgParser,
     OnUpdatePropertysEntityMsgParser,
 )
 
@@ -26,6 +28,7 @@ __all__ = [
     "Handler",
     "OnCreatedProxiesClientAppHandler",
     "OnEntityEnterWorldClientAppHandler",
+    "OnRemoteMethodCallClientAppHandler",
     "OnUpdatePropertysClientAppHandler",
 ]
 
@@ -76,6 +79,15 @@ class OnUpdatePropertysClientAppHandler(_ClientAppHandler):
         :param msg: Сообщение onUpdatePropertys.
         """
         logger.debug("%s: %s", self, devonly.func_args_values())
+
+        values: tuple[Any, ...] = msg.get_values()
+        data = memoryview(values[0])
+        entity_id, _offset = ENTITY_ID.decode(data)
+
+        cls_name = self._entity_helper.get_entity_cls_name_by_eid(entity_id)
+        if cls_name is None:
+            self._clientapp.add_pending_msg(entity_id, msg)
+            return
 
         res = OnUpdatePropertysEntityMsgParser(self._entity_helper).parse(msg)
         assert res.result is not None
@@ -161,13 +173,51 @@ class OnEntityEnterWorldClientAppHandler(_ClientAppHandler):
                 pd.entity_id, desc.name, is_player=False
             )
 
-        self._clientapp.get_game_layer().call_entity_method(entity_id, "onEnterWorld")
+        self._clientapp.get_game_layer().call_entity_method(
+            entity_id, "onEnterWorld", ()
+        )
 
         for comp_name in desc.component_names:
             self._clientapp.get_game_layer().call_component_method(
-                entity_id, comp_name, "onEnterWorld"
+                entity_id, comp_name, "onEnterWorld", ()
             )
 
         self._clientapp.get_game_layer().update_entity_properties(
             entity_id, {"onGround": pd.is_on_ground}
+        )
+
+
+class OnRemoteMethodCallClientAppHandler(_ClientAppHandler):
+    """Обработчик сообщения о вызове удалённого метода сущности."""
+
+    @override
+    def handle(self, msg: Message) -> None:
+        """Обработать сообщение о вызове удалённого метода.
+
+        Определяет, к какой сущности или компоненту относится вызов,
+        и вызывает соответствующий метод в игровом мире.
+
+        :param msg: Сообщение onRemoteMethodCall.
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        res = OnRemoteMethodCallEntityMsgParser(self._entity_helper).parse(msg)
+        assert res.success
+        assert res.result is not None
+
+        pd = res.result
+        entity_id = pd.entity_id
+        method_name = pd.method_name
+        args = pd.arguments
+
+        # [2026-02-21 16:32 burov_alexey@mail.ru]:
+        # Побочный эффект
+        if pd.comp_prop_desc_name is None:
+            self._clientapp.get_game_layer().call_entity_method(
+                entity_id, method_name, args
+            )
+            return
+
+        self._clientapp.get_game_layer().call_component_method(
+            entity_id, pd.comp_prop_desc_name, method_name, args
         )

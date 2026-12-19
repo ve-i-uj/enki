@@ -16,6 +16,7 @@ from enki.apps.clientapp.netlayer.msg_handlers import (
     Handler,
     OnCreatedProxiesClientAppHandler,
     OnEntityEnterWorldClientAppHandler,
+    OnRemoteMethodCallClientAppHandler,
     OnUpdatePropertysClientAppHandler,
 )
 from enki.kbeenum import ComponentType, ServerError
@@ -311,6 +312,9 @@ class ClientApp(IStartable, IClientMsgReceiver):
                 self._entity_helper, app=self
             ),
             msgspec.client.onEntityEnterWorld.id: OnEntityEnterWorldClientAppHandler(
+                self._entity_helper, app=self
+            ),
+            msgspec.client.onRemoteMethodCall.id: OnRemoteMethodCallClientAppHandler(
                 self._entity_helper, app=self
             ),
         }
@@ -888,11 +892,11 @@ class ClientApp(IStartable, IClientMsgReceiver):
         rpc_serializer = self._entity_helper.get_rpc_serializer(entity_cls_name)
         if kbe_component == KBEComponentEnum.BASE:
             method = cast(
-                "Callable[..., Message]", getattr(rpc_serializer.base, method_name)
+                "Callable[..., Message]", getattr(rpc_serializer().base, method_name)
             )
         else:
             method = cast(
-                "Callable[..., Message]", getattr(rpc_serializer.cell, method_name)
+                "Callable[..., Message]", getattr(rpc_serializer().cell, method_name)
             )
 
         msg: Message = method(entity_id, *args)
@@ -907,3 +911,7 @@ class ClientApp(IStartable, IClientMsgReceiver):
             logger.warning(
                 "The message is not sent (msg = %s, err = %s)", msg, res.text
             )
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}()"

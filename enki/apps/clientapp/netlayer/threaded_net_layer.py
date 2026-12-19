@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from asyncio import AbstractEventLoop
-from typing import TYPE_CHECKING, Any, Callable, override
+from typing import TYPE_CHECKING, Any, override
 
 from enki import settings
 from enki.apps.clientapp.iclientapp import (
@@ -20,9 +20,6 @@ from enki.misc import devonly
 
 if TYPE_CHECKING:
     from asyncio.events import AbstractEventLoop
-    from collections.abc import Callable
-
-    from enki.msg.message import Message
 
     from .clientapp import ClientApp
     from .entity_sub_system import (
@@ -137,18 +134,9 @@ class ThreadedNetLayer(INetLayer):
             args: Аргументы метода.
 
         """
-        entity_rpc_serializer = self._eserializer_by_name[entity_cls_name]
-        if kbe_component == KBEComponentEnum.BASE:
-            method: Callable[..., Message] = getattr(
-                entity_rpc_serializer.base, method_name
-            )
-        else:
-            method: Callable[..., Message] = getattr(
-                entity_rpc_serializer.cell, method_name
-            )
-
-        method(entity_id, *args)
-        raise NotImplementedError
+        await self._clientapp.call_entity_remote_method(
+            entity_cls_name, entity_id, kbe_component, method_name, args
+        )
 
     """Сделать удалённый вызов компонентета."""
 
@@ -215,10 +203,10 @@ class ThreadedNetLayer(INetLayer):
         serializer: IEntityRPCSerializer = self._eserializer_by_name[entity_cls_name]
         comp_serializer = serializer.get_component_by_name(owner_attr_name)
         if kbe_component == KBEComponentEnum.BASE:
-            method: Callable = getattr(comp_serializer.base, method_name)
+            getattr(comp_serializer.base, method_name)
         else:
-            method: Callable = getattr(comp_serializer.cell, method_name)
-        method(entity_id, *args)
+            getattr(comp_serializer.cell, method_name)
+        serializer_method(entity_id, *args)
 
         raise NotImplementedError
 
@@ -353,10 +341,14 @@ class ThreadedNetLayer(INetLayer):
         )
 
         if res.result is None:
-            self._get_game_layer().on_create_account(False, b"", res.text)
+            self._get_game_layer().on_create_account(
+                success=False, data=b"", reason=res.text
+            )
             return
 
-        self._get_game_layer().on_create_account(res.success, res.result.data, res.text)
+        self._get_game_layer().on_create_account(
+            res.success, res.result.data, reason=res.text
+        )
 
     """Скинуть пароль."""
 
