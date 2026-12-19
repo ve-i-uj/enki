@@ -202,7 +202,7 @@ class TestBaseapp_OnEntityGetCell:
     msg_spec = msgspec.baseapp.onEntityGetCell
     data = b"\x14\x00\xd2\x07\x00\x00Y\x1b\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
 
-    def test_onRegisterNewApp(self):
+    def test_onEntityGetCell(self):
         serializer = MessageSerializer(BaseappMsgSpecByID)
         msg, data_tail = serializer.deserialize(memoryview(self.data))
         assert msg is not None

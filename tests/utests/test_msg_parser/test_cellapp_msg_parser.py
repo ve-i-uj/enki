@@ -7,6 +7,7 @@ from enki.msg_parser.cellapp_msg_parser import (
     LookAppMsgParser,
     OnAppActiveTickMsgParser,
     OnBroadcastCellAppDataChangedMsgParser,
+    OnCreateCellEntityFromBaseappMsgParser,
     OnCreateCellEntityInNewSpaceFromBaseappMsgParser,
     OnDbmgrInitCompletedMsgParser,
     OnDestroyCellEntityFromBaseappMsgParser,
@@ -277,26 +278,6 @@ class TestCellapp_OnDestroyCellEntityFromBaseapp:
         assert res.success is True
         assert res.result is not None
         assert res.result.destroy_data == b"destroy_entity_data\x00"
-
-
-class TestCellapp_OnEntityCall:
-    """Тест для вызова сущности."""
-
-    msg_spec = msgspec.cellapp.onEntityCall
-    data = b"%\x00\x04\x00entity_call_binary_data\x00"
-
-    @pytest.mark.skip("Случайные данные")
-    def test_onEntityCall(self):
-        serializer = MessageSerializer(CellappMsgSpecByID)
-        msg, data_tail = serializer.deserialize(memoryview(self.data))
-        assert msg is not None
-        assert not data_tail
-
-        res = OnEntityCallMsgParser().parse(msg)
-
-        assert res.success is True
-        assert res.result is not None
-        assert res.result.entity_call_data == b"entity_call_binary_data\x00"
 
 
 class TestCellapp_OnRemoteCallMethodFromClient:
@@ -713,3 +694,78 @@ class TestCellapp_lookApp:
         assert result.msg_id == self.msg_spec.id
 
         # Сообщение пустое
+
+
+class TestCellapp_onCreateCellEntityFromBaseapp:
+    """Тесты сообщения Cellapp::onCreateCellEntityFromBaseapp."""
+
+    msg_spec = msgspec.cellapp.onCreateCellEntityFromBaseapp
+    data = (
+        b"\x13\x00g\x01\xd2\x07\x00\x00Avatar\x00`\x08\x00\x00A\x1f\x00\x00\x00\x00\x00\x00"
+        b"\x01\x00\x00\x00@\x9c\x81\xe5@D\x83\x00SC3#BD\x00\x00A\x9c\x00\x00\x00\x00\x00\x00"
+        b"\x00\x00\x00\x00\x00\x00\x00\x00\x99\xb7\x00\x00\x00\x00\x00\x00\x9a\xb7\x00\x00"
+        b"\x00\x00\x00\x00\x9b\xb7\x00\x00\x00\x00\x00\x00\x9c\xb7\x00\x00\x00\x00\x00\x00"
+        b"\t\x00\x00\x00\x00\x00\x00\x00\x10\x00\x05\x00\x00\x00`\x08\x00\x00\x03\x00\x03"
+        b"\x00\x10\x00\x14\x00\xea\x03\x00\x00\x10\x00\x12\x00\xe9\x03\x00\x00\x10\x00\x11"
+        b"\x00\xc8\x01\x00\x00\x00\x00\x15\x00\x05\x00\x00\x00`\x08\x00\x00\x03\x00\x03\x00"
+        b"\x15\x00\x14\x00\xea\x03\x00\x00\x15\x00\x12\x00\xe9\x03\x00\x00\x15\x00\x11\x00"
+        b"d\x00\x00\x00\x00\x00\x16\x00\x05\x00\x00\x00`\x08\x00\x00\x04\x00\x03\x00\x16"
+        b"\x00\x19\x00\xe9\x03\x00\x00\x16\x00\x18\x00\xe9\x03\x00\x00\x16\x00\x17\x00x"
+        b"\x03\x00\x00\x00\x00\x07\x00\x14\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0f\x00\x00"
+        b"\x00\x00\x00\x00\x00\n\x00\x00\x00\x00\x00\x00\x00\x9d\xb7\x00\x00\x00\x00\x00"
+        b"\x00\x0c\x00\x00\x00\x00*\xa0\x01\x00\x00\x00.\xa0\x81J]\x05\x00\x00/\xa0\x01"
+        b"\x00\x00\x0b\x00<\x00\x00+\xa0\r\x00\x00\x00test_bot_2142\x00\x00\r\x00\x00"
+        b"\x00\x00\x00\x00\x00\x06\x00\x00\x00\x00\x00\x0e\x00\x00\x00\x00\x00\x00\x00)"
+        b"\xa0\x01\x00\x00\x00\x00\x00\x9e\xb7\x00\x00\x00\x9f\xb7\x00\x00\x00,\xa0\x00"
+        b"\x00\x00\x00\x00\x00-\xa0\x00\x00\x00\x00"
+    )
+
+    def test_success(self):
+        """Удачный парсинг сообщения."""
+        serializer = MessageSerializer(CellappMsgSpecByID)
+        msg, data_tail = serializer.deserialize(memoryview(self.data))
+        assert msg is not None
+        assert not data_tail
+
+        result = OnCreateCellEntityFromBaseappMsgParser().parse(msg)
+
+        assert result.success is True
+        assert result.result is not None
+        assert result.msg_id == self.msg_spec.id
+
+        pd = result.result
+        assert pd.createToEntityID == 2002
+        assert pd.entityType == "Avatar"
+        assert pd.entityID == 2144
+        assert pd.componentID == 8001
+        assert pd.hasClient == 1
+        assert pd.inRescore == 0
+
+
+class TestCellapp_onEntityCall:
+    """Тесты сообщения Cellapp::onEntityCall."""
+
+    msg_spec = msgspec.cellapp.onEntityCall
+    data = (
+        b"\x15\x00\x1c\x00\xd2\x07\x00\x00\x00\x00\x00\x00\x00\x00/\x00"
+        b"`\x08\x00\x00A\x1f\x00\x00\x00\x00\x00\x00\x01\x00\x02\x00"
+    )
+
+    def test_success(self):
+        """Удачный парсинг сообщения."""
+        serializer = MessageSerializer(CellappMsgSpecByID)
+        msg, data_tail = serializer.deserialize(memoryview(self.data))
+        assert msg is not None
+        assert not data_tail
+
+        result = OnEntityCallMsgParser().parse(msg)
+
+        assert result.success is True
+        assert result.result is not None
+        assert result.msg_id == self.msg_spec.id
+
+        pd = result.result
+        assert pd.entity_call_data == (
+            b"\xd2\x07\x00\x00\x00\x00\x00\x00\x00\x00/\x00"
+            b"`\x08\x00\x00A\x1f\x00\x00\x00\x00\x00\x00\x01\x00\x02\x00"
+        )

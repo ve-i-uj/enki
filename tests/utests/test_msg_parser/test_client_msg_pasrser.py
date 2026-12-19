@@ -2149,6 +2149,12 @@ class TestOnCreateAccountResult:
         assert res.result is not None
         assert res.msg_id == self.msg_spec.id
 
+        assert res.result.asdict() == {
+            "retCode": 0,
+            "data": b"",
+            "__ret_code": ServerError.SUCCESS,
+        }
+
 
 class TestOnEntityEnterWorld:
     """Test Client::onEntityEnterWorld."""

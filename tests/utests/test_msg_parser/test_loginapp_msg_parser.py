@@ -265,9 +265,7 @@ class TestLoginapp_onLoginAccountQueryBaseappAddrFromBaseappmgr:
         assert msg is not None
         assert not data_tail
 
-        result = OnLoginAccountQueryBaseappAddrFromBaseappmgrMsgParser().parse(
-            msg
-        )
+        result = OnLoginAccountQueryBaseappAddrFromBaseappmgrMsgParser().parse(msg)
 
         assert result.success is True
         assert result.result is not None
@@ -290,9 +288,7 @@ class TestLoginapp_onLookApp:
     def test_success(self):
         """Удачный парсинг сообщения."""
         serializer = MessageSerializer(LoginappMsgSpecByID)
-        msg, data_tail = serializer.deserialize_only_data(
-            self.data, self.msg_spec.id
-        )
+        msg, data_tail = serializer.deserialize_only_data(self.data, self.msg_spec.id)
         assert msg is not None
         assert not data_tail
 
@@ -355,10 +351,8 @@ class TestReqCreateAccount:
     """Test Loginapp::reqCreateAccount."""
 
     msg_spec = msgspec.loginapp.reqCreateAccount
-    # account_name, password, client_data
-    data = b"\x02\x00\x12\x00test_account\x00password123\x00\x00\x00\x00\x00"
+    data = b"\x02\x00\x16\x00S0PjJWJxMp\x00Nhwb9PYaCB\x00"
 
-    @pytest.mark.skip("TODO: Нужны реальные тестовые данные")
     def test_req_create_account(self):
         """Тест для Loginapp::reqCreateAccount."""
         serializer = MessageSerializer(LoginappMsgSpecByID)
@@ -370,6 +364,10 @@ class TestReqCreateAccount:
         assert res.success is True
         assert res.result is not None
         assert res.msg_id == self.msg_spec.id
+
+        assert res.result.account_name == "S0PjJWJxMp"
+        assert res.result.password == "Nhwb9PYaCB"
+        assert res.result.client_data == b""
 
 
 class TestReqCreateMailAccount:
@@ -419,9 +417,7 @@ class TestImportClientSDK:
 
     msg_spec = msgspec.loginapp.importClientSDK
     # options, clientWindowSize, callbackIP, callbackPort
-    data = (
-        b"\x07\x00\x1a\x00test_options\x00\x00\x00\x00\x00127.0.0.1\x00\x11\x27"
-    )
+    data = b"\x07\x00\x1a\x00test_options\x00\x00\x00\x00\x00127.0.0.1\x00\x11\x27"
 
     @pytest.mark.skip("TODO: Нужны реальные тестовые данные")
     def test_import_client_sdk(self):
@@ -505,9 +501,7 @@ class TestOnReqAccountResetPasswordCB:
 
     msg_spec = msgspec.loginapp.onReqAccountResetPasswordCB
     # account_name, email, failedcode, code
-    data = (
-        b"\r\x00\x1e\x00test_account\x00test@email.com\x00\x01\x00code123\x00"
-    )
+    data = b"\r\x00\x1e\x00test_account\x00test@email.com\x00\x01\x00code123\x00"
 
     @pytest.mark.skip("TODO: Нужны реальные тестовые данные")
     def test_on_req_account_reset_password_cb(self):
@@ -528,10 +522,8 @@ class TestOnReqCreateAccountResult:
     """Test Loginapp::onReqCreateAccountResult."""
 
     msg_spec = msgspec.loginapp.onReqCreateAccountResult
-    # failedcode, register_name, password, getdatas
-    data = b"\x11\x00\x1a\x00\x01\x00new_user\x00pass123\x00data\x00"
+    data = b"\x11\x00\x1c\x00\x00\x00S0PjJWJxMp\x00Nhwb9PYaCB\x00\x00\x00\x00\x00"
 
-    @pytest.mark.skip("TODO: Нужны реальные тестовые данные")
     def test_on_req_create_account_result(self):
         """Тест для Loginapp::onReqCreateAccountResult."""
         serializer = MessageSerializer(LoginappMsgSpecByID)
@@ -543,7 +535,14 @@ class TestOnReqCreateAccountResult:
         assert res.success is True
         assert res.result is not None
         assert res.msg_id == self.msg_spec.id
-        assert res.result.ret_code == ServerError.SUCCESS
+
+        assert res.result.asdict() == {
+            "failedcode": 0,
+            "register_name": "S0PjJWJxMp",
+            "password": "Nhwb9PYaCB",
+            "getdatas": b"",
+            "__ret_code": ServerError.SUCCESS,
+        }
 
 
 class TestOnReqCreateMailAccountResult:
