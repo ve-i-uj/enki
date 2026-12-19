@@ -491,7 +491,7 @@ class RequestRestoreMsgParser(IMsgParser):
 class OnDestroyCellEntityFromBaseappParsedMsgData(ParsedMsgData):
     """Parsed data for Cellapp::onDestroyCellEntityFromBaseapp."""
 
-    destroy_data: KBERowByteData  # Binary entity destruction data
+    entity_id: KBEEntityId
 
 
 @dataclass(frozen=True)
@@ -511,8 +511,7 @@ class OnDestroyCellEntityFromBaseappMsgParser(IMsgParser):
         """Handle a message."""
         logger.debug("[%s] %s", self, devonly.func_args_values())
         values: tuple[Any, ...] = msg.get_values()
-        destroy_data = KBERowByteData(values[0])
-        pd = OnDestroyCellEntityFromBaseappParsedMsgData(destroy_data)
+        pd = OnDestroyCellEntityFromBaseappParsedMsgData(*values)
         return OnDestroyCellEntityFromBaseappMsgParserResult(True, pd)
 
 

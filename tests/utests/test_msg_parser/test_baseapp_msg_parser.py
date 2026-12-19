@@ -6,6 +6,7 @@ from enki import msgspec
 from enki.kbeenum import ClientType
 from enki.msg.msg_serializer import MessageSerializer
 from enki.msg_parser.baseapp_msg_parser import (
+    ForwardMessageToClientFromCellappMsgParser,
     HelloMsgParser,
     ImportClientEntityDefMsgParser,
     ImportClientMessagesMsgParser,
@@ -20,6 +21,7 @@ from enki.msg_parser.baseapp_msg_parser import (
     OnCreateCellFailureMsgParser,
     OnCreateEntityAnywhereCallbackMsgParser,
     OnCreateEntityAnywhereMsgParser,
+    OnCreateEntityFromDBIDCallbackMsgParser,
     OnCreateEntityRemotelyCallbackMsgParser,
     OnCreateEntityRemotelyMsgParser,
     OnDbmgrInitCompletedMsgParser,
@@ -29,6 +31,7 @@ from enki.msg_parser.baseapp_msg_parser import (
     OnExecScriptCommandMsgParser,
     OnGetEntityAppFromDbmgrMsgParser,
     OnLookAppMsgParser,
+    OnLoseCellMsgParser,
     OnQueryAccountCBFromDbmgrMsgParser,
     OnRegisterNewAppMsgParser,
     OnRemoteCallCellMethodFromClientMsgParser,
@@ -1069,3 +1072,128 @@ class TestBaseapp_registerPendingLogin:
         assert pd.clientType == 0
         assert pd.forceInternalLogin == 0
         assert pd.datas == "\x0b"
+
+
+class TestBaseapp_OnCreateEntityFromDBIDCallback:
+    """Тесты сообщения Baseapp::onCreateEntityFromDBIDCallback."""
+
+    msg_spec = msgspec.baseapp.onCreateEntityFromDBIDCallback
+    # Данные из лога: Dbmgr --> Baseapp
+    data = b"%\x00\x90\x00A\x1f\x00\x00\x00\x00\x00\x00\x00\x00Avatar\x00\x14\x00\x00\x00\x00\x00\x00\x00\x07\x00\x00\x00\x01`\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\xcf\x04\x00\x00\xe9\x03\x00\x00\xc8\x01\x00\x00\x01\xe9\x03\x00\x00x\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\r\x00\x00\x00test_bot_2142\x06\x00\x00\x00\x80\x03}q\x00.\x01\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x81\xe5@D\x83\x00SC3#BD\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+
+    def test_success(self):
+        """Удачный парсинг сообщения."""
+        serializer = MessageSerializer(BaseappMsgSpecByID)
+        msg, data_tail = serializer.deserialize(memoryview(self.data))
+        assert msg is not None
+        assert not data_tail
+
+        result = OnCreateEntityFromDBIDCallbackMsgParser().parse(msg)
+
+        assert result.success is True
+        assert result.result is not None
+
+        # Проверка нейминга, чтобы не было опечаток и т.п.
+        assert result.msg_id == self.msg_spec.id
+        assert (
+            result.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}MsgParserResult"
+        )
+        assert (
+            result.result.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}ParsedMsgData"
+        )
+        assert result.msg_id == msgspec.baseapp.onCreateEntityFromDBIDCallback.id
+
+        pd = result.result
+
+        assert pd.createToComponentID == 8001
+        assert pd.dbInterfaceIndex == 0
+        assert pd.entityType == "Avatar"
+        assert pd.dbid == 20
+        assert pd.callbackID == 7
+        assert pd.success_int == 1
+        assert pd.entity_id == 2144
+        assert pd.wasActive == 0
+        assert pd.wasActiveCID is None
+        assert pd.wasActiveEntityID is None
+        assert pd.entity_data is not None
+        assert len(pd.entity_data) > 0
+
+        # Проверка свойств-помощников
+        assert pd.success is True
+        assert pd.was_active is False
+
+
+class TestBaseapp_ForwardMessageToClientFromCellapp:
+    """Тесты сообщения Baseapp::forwardMessageToClientFromCellapp."""
+
+    msg_spec = msgspec.baseapp.forwardMessageToClientFromCellapp
+    # Данные из лога: Cellapp --> Baseapp
+    data = b" \x002\x00`\x08\x00\x00\xff\x01 \x00`\x08\x00\x00\x00\x01\x81\xe5@D\x83\x00SC3#BD\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xfb\x01\x06\x00`\x08\x00\x00\x02\x00"
+
+    def test_success(self):
+        """Удачный парсинг сообщения."""
+        serializer = MessageSerializer(BaseappMsgSpecByID)
+        msg, data_tail = serializer.deserialize(memoryview(self.data))
+        assert msg is not None
+        assert not data_tail
+
+        result = ForwardMessageToClientFromCellappMsgParser().parse(msg)
+
+        assert result.success is True
+        assert result.result is not None
+
+        # Проверка нейминга, чтобы не было опечаток и т.п.
+        assert result.msg_id == self.msg_spec.id
+        assert (
+            result.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}MsgParserResult"
+        )
+        assert (
+            result.result.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}ParsedMsgData"
+        )
+        assert result.msg_id == msgspec.baseapp.forwardMessageToClientFromCellapp.id
+
+        pd = result.result
+
+        assert pd.entity_id == 2144
+        assert (
+            pd.data
+            == b"\xff\x01 \x00`\x08\x00\x00\x00\x01\x81\xe5@D\x83\x00SC3#BD\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xfb\x01\x06\x00`\x08\x00\x00\x02\x00"
+        )
+
+
+class TestBaseapp_OnLoseCell:
+    """Тесты сообщения Baseapp::onLoseCell."""
+
+    msg_spec = msgspec.baseapp.onLoseCell
+    # Данные из лога: Cellapp --> Baseapp
+    data = b"9\x00\x04\x00`\x08\x00\x00"
+
+    def test_success(self):
+        """Удачный парсинг сообщения."""
+        serializer = MessageSerializer(BaseappMsgSpecByID)
+        msg, data_tail = serializer.deserialize(memoryview(self.data))
+        assert msg is not None
+        assert not data_tail
+
+        result = OnLoseCellMsgParser().parse(msg)
+
+        assert result.success is True
+        assert result.result is not None
+
+        # Проверка нейминга, чтобы не было опечаток и т.п.
+        assert result.msg_id == self.msg_spec.id
+        assert (
+            result.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}MsgParserResult"
+        )
+        assert (
+            result.result.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}ParsedMsgData"
+        )
+        assert result.msg_id == msgspec.baseapp.onLoseCell.id
+
+        assert result.result.entity_id == 2144

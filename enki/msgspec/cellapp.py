@@ -167,10 +167,10 @@ onCreateCellEntityFromBaseapp = MsgDescr(
 
 onDestroyCellEntityFromBaseapp = MsgDescr(
     id=20,
-    lenght=-1,
+    lenght=4,
     name="Cellapp::onDestroyCellEntityFromBaseapp",
-    args_type=VARIABLE,
-    args=(UINT8_ARRAY,),
+    args_type=FIXED,
+    args=(ENTITY_ID,),
     desc="Destroy cell entity from BaseApp",
 )
 

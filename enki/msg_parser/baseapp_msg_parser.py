@@ -19,9 +19,12 @@ from enki.kbetype.decoders.basic_data_type_decoders import (
     BLOB,
     BOOL,
     INT32,
+    STRING,
     UINT16,
 )
 from enki.kbetype.decoders.custom_decoders import (
+    CALLBACK_ID,
+    COMPONENT_ID,
     DBID,
     ENTITY_ID,
     ENTITY_METHOD_UID,
@@ -1588,3 +1591,217 @@ class OnRemoteMethodCallMsgParser(IMsgParser):
             entity_id, component_property_id, entity_method_id
         )
         return OnRemoteMethodCallMsgParserResult(success=True, result=pd)
+
+
+@dataclass
+class OnCreateEntityFromDBIDCallbackParsedMsgData(ParsedMsgData):
+    """Данные результата парсинга Baseapp::onCreateEntityFromDBIDCallback.
+
+    Args:
+        createToComponentID: ID компонента, куда создаётся сущность.
+        dbInterfaceIndex: Индекс интерфейса БД.
+        entityType: Тип сущности.
+        dbid: ID записи в БД.
+        callbackID: ID callback для сопоставления.
+        success: Успешность операции.
+        entity_id: ID сущности.
+        wasActive: Была ли сущность активна.
+        data: Сериализованные данные сущности (при success=True).
+
+    """
+
+    createToComponentID: KBEComponentId  # noqa: N815  # pylint: disable=invalid-name
+    dbInterfaceIndex: KBEUInt16  # noqa: N815  # pylint: disable=invalid-name
+    entityType: KBEString  # noqa: N815  # pylint: disable=invalid-name
+    dbid: KBEDbid
+    callbackID: KBECallbackId  # noqa: N815  # pylint: disable=invalid-name
+    success_int: KBEBool
+    entity_id: KBEEntityId
+    wasActive: KBEBool  # noqa: N815  # pylint: disable=invalid-name
+    wasActiveCID: KBEComponentId | None = (
+        None  # noqa: N815  # pylint: disable=invalid-name
+    )
+    wasActiveEntityID: KBEEntityId | None = (
+        None  # noqa: N815  # pylint: disable=invalid-name
+    )
+    entity_data: KBERowByteData | None = None
+
+    @property
+    def success(self) -> bool:
+        return bool(self.success_int)
+
+    @property
+    def was_active(self) -> bool:
+        return bool(self.wasActive)
+
+    __add_to_dict__: ClassVar[tuple[str, ...]] = ("success", "was_active")
+
+
+@dataclass(frozen=True)
+class OnCreateEntityFromDBIDCallbackMsgParserResult(MsgParserResult):
+    """Результат парсера сообщения Baseapp::onCreateEntityFromDBIDCallback.
+
+    Args:
+        success: Успешность обработки сообщения.
+        result: Результат парсинга.
+        msg_id: ID сообщения.
+        text: Текст результата.
+
+    """
+
+    success: bool
+    result: OnCreateEntityFromDBIDCallbackParsedMsgData
+    msg_id: int = msgspec.baseapp.onCreateEntityFromDBIDCallback.id
+    text: str = ""
+
+
+class OnCreateEntityFromDBIDCallbackMsgParser(IMsgParser):
+    """Парсер для Baseapp::onCreateEntityFromDBIDCallback."""
+
+    @override
+    def parse(self, msg: Message) -> OnCreateEntityFromDBIDCallbackMsgParserResult:
+        """Обработать сообщение Baseapp::onCreateEntityFromDBIDCallback.
+
+        Args:
+            msg: KBEngine-сообщение.
+
+        Returns:
+            OnCreateEntityFromDBIDCallbackMsgParserResult: объект результата
+                обработки.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        values: tuple[Any, ...] = msg.get_values()
+
+        createToComponentID = values[0]
+        dbInterfaceIndex = values[1]
+        entityType = values[2]
+        dbid = values[3]
+        callbackID = values[4]
+        success = values[5]
+        entity_id = values[6]
+        wasActive = values[7]
+        data = values[8]
+
+        wasActiveCID = None
+        wasActiveEntityID = None
+        if wasActive:
+            wasActiveCID, offset = COMPONENT_ID.decode(data)
+            data = data[offset:]
+            wasActiveEntityID, offset = ENTITY_ID.decode(data)
+            data = data[offset:]
+
+        entity_data = None
+        if success:
+            entity_data = KBERowByteData(data)
+
+        pd = OnCreateEntityFromDBIDCallbackParsedMsgData(
+            createToComponentID=createToComponentID,
+            dbInterfaceIndex=dbInterfaceIndex,
+            entityType=entityType,
+            dbid=dbid,
+            callbackID=callbackID,
+            success_int=success,
+            entity_id=entity_id,
+            wasActive=wasActive,
+            wasActiveCID=wasActiveCID,
+            wasActiveEntityID=wasActiveEntityID,
+            entity_data=entity_data,
+        )
+        return OnCreateEntityFromDBIDCallbackMsgParserResult(success=True, result=pd)
+
+
+@dataclass
+class ForwardMessageToClientFromCellappParsedMsgData(ParsedMsgData):
+    """Данные результата парсинга Baseapp::forwardMessageToClientFromCellapp.
+
+    Args:
+        entity_id: ID сущности, которой адресовано сообщение.
+        data: Сериализованное вложенное сообщение (bundle) для клиента.
+
+    """
+
+    entity_id: KBEEntityId
+    data: KBERowByteData
+
+
+@dataclass(frozen=True)
+class ForwardMessageToClientFromCellappMsgParserResult(MsgParserResult):
+    """Результат парсера сообщения Baseapp::forwardMessageToClientFromCellapp."""
+
+    success: bool
+    result: ForwardMessageToClientFromCellappParsedMsgData
+    msg_id: int = msgspec.baseapp.forwardMessageToClientFromCellapp.id
+    text: str = ""
+
+
+class ForwardMessageToClientFromCellappMsgParser(IMsgParser):
+    """Парсер для Baseapp::forwardMessageToClientFromCellapp."""
+
+    @override
+    def parse(self, msg: Message) -> ForwardMessageToClientFromCellappMsgParserResult:
+        """Распарсить сообщение Baseapp::forwardMessageToClientFromCellapp.
+
+        Args:
+            msg: KBEngine-сообщение.
+
+        Returns:
+            ForwardMessageToClientFromCellappMsgParserResult: объект результата
+                обработки.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        values: tuple[Any, ...] = msg.get_values()
+
+        entity_id = values[0]
+        forwarded_data = values[1]
+
+        pd = ForwardMessageToClientFromCellappParsedMsgData(
+            entity_id=entity_id,
+            data=forwarded_data,
+        )
+        return ForwardMessageToClientFromCellappMsgParserResult(success=True, result=pd)
+
+
+@dataclass
+class OnLoseCellParsedMsgData(ParsedMsgData):
+    """Данные результата парсинга Baseapp::onLoseCell.
+
+    Полезной нагрузки нет: C++-обработчик Entity::onLoseCell не читает
+    из потока s никаких данных.
+
+    """
+
+    entity_id: KBEEntityId
+
+
+@dataclass(frozen=True)
+class OnLoseCellMsgParserResult(MsgParserResult):
+    """Результат парсера сообщения Baseapp::onLoseCell."""
+
+    success: bool
+    result: OnLoseCellParsedMsgData
+    msg_id: int = msgspec.baseapp.onLoseCell.id
+    text: str = ""
+
+
+class OnLoseCellMsgParser(IMsgParser):
+    """Парсер для Baseapp::onLoseCell."""
+
+    @override
+    def parse(self, msg: Message) -> OnLoseCellMsgParserResult:
+        """Распарсить сообщение Baseapp::onLoseCell.
+
+        Args:
+            msg (Message): KBEngine-сообщение
+
+        Returns:
+            OnLoseCellMsgParserResult: объект результата обработки
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        values: tuple[Any, ...] = msg.get_values()
+        entity_id = values[0]
+        return OnLoseCellMsgParserResult(
+            success=True, result=OnLoseCellParsedMsgData(entity_id)
+        )

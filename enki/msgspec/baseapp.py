@@ -493,8 +493,11 @@ forwardMessageToClientFromCellapp = MsgDescr(  # noqa: N816
     lenght=-1,
     name="Baseapp::forwardMessageToClientFromCellapp",
     args_type=VARIABLE,
-    args=(UINT8_ARRAY,),
-    desc="",
+    args=(
+        ENTITY_ID,  # eid
+        UINT8_ARRAY,  # вложенное сообщение (bundle) для клиента
+    ),
+    desc="Пересылка сообщения клиенту от Cellapp",
 )
 
 forwardMessageToCellappFromCellapp = MsgDescr(  # noqa: N816
@@ -530,14 +533,23 @@ onWriteToDBCallback = MsgDescr(  # noqa: N816
     desc="",
 )
 
-
 onCreateEntityFromDBIDCallback = MsgDescr(  # noqa: N816
     id=37,
     lenght=-1,
     name="Baseapp::onCreateEntityFromDBIDCallback",
     args_type=VARIABLE,
-    args=(UINT8_ARRAY,),
-    desc="",
+    args=(
+        COMPONENT_ID,  # createToComponentID
+        UINT16,  # dbInterfaceIndex
+        STRING,  # entityType
+        DBID,  # dbid
+        CALLBACK_ID,  # callbackID
+        BOOL,  # success
+        ENTITY_ID,  # entityID
+        BOOL,  # wasActive
+        UINT8_ARRAY,  # остальные данные
+    ),
+    desc="Callback ответа на запрос создания сущности по DBID",
 )
 
 onGetCreateEntityAnywhereFromDBIDBestBaseappID = MsgDescr(  # noqa: N816
@@ -706,6 +718,15 @@ reqKillServer = MsgDescr(  # noqa: N816
     desc="",
 )
 
+onLoseCell = MsgDescr(  # noqa: N816
+    id=57,
+    lenght=-1,
+    name="Baseapp::onLoseCell",
+    args_type=VARIABLE,
+    args=(ENTITY_ID,),
+    desc="Уведомление сущности о потере Cell",
+)
+
 onLookApp = MsgDescr(  # noqa: N816
     id=custom.get_fake_msg_id(),
     lenght=29,
@@ -729,6 +750,7 @@ onReqCloseServer = custom.change_component_owner(  # noqa: N816
 
 SPEC_BY_ID: MsgSpecById = {
     onLookApp.id: onLookApp,
+    onLoseCell.id: onLoseCell,
     onReqCloseServer.id: onReqCloseServer,
     forwardEntityMessageToCellappFromClient.id: forwardEntityMessageToCellappFromClient,
     hello.id: hello,

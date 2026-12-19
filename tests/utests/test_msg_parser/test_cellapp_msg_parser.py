@@ -264,9 +264,8 @@ class TestCellapp_OnDestroyCellEntityFromBaseapp:
     """Тест для уничтожения сущности клетки от Baseapp."""
 
     msg_spec = msgspec.cellapp.onDestroyCellEntityFromBaseapp
-    data = b"$\x00\x04\x00destroy_entity_data\x00"
+    data = b"\x14\x00`\x08\x00\x00"
 
-    @pytest.mark.skip("Случайные данные")
     def test_onDestroyCellEntityFromBaseapp(self):
         serializer = MessageSerializer(CellappMsgSpecByID)
         msg, data_tail = serializer.deserialize(memoryview(self.data))
@@ -277,7 +276,7 @@ class TestCellapp_OnDestroyCellEntityFromBaseapp:
 
         assert res.success is True
         assert res.result is not None
-        assert res.result.destroy_data == b"destroy_entity_data\x00"
+        assert res.result.entity_id == 2144
 
 
 class TestCellapp_OnRemoteCallMethodFromClient:
