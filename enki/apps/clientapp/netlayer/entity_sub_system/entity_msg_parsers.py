@@ -443,9 +443,6 @@ class OnCreatedProxiesEntityMsgParser(_EntityMsgParser):
             entity_id=values[1],
             cls_name=values[2],
         )
-        self._entity_helper.on_entity_created(
-            pd.entity_id, entity_cls_name=pd.cls_name, is_player=True
-        )
 
         return OnCreatedProxiesMsgParserResult(success=True, result=pd)
 
@@ -564,15 +561,6 @@ class OnEntityDestroyedEntityMsgParser(_EntityMsgParser):
         entity_id = msg.get_values()[0]
         entity_id = typing.cast("KBEEntityId", entity_id)
 
-        # [2026-02-21 15:40 burov_alexey@mail.ru]:
-        # Побочный эффект. Нужно убрать в приложение.
-        # desc = self._entity_helper.get_entity_descr_by_eid(entity_id)
-        # for comp_name in desc.component_names:
-        #     self._game.call_component_method(entity_id, comp_name, "onDetached")
-        # self._game.call_entity_destroyed(entity_id)
-
-        self._entity_helper.on_entity_destroyed(entity_id)
-
         return OnEntityDestroyedMsgParserResult(
             success=True, result=OnEntityDestroyedParsedMsgData(entity_id)
         )
@@ -624,31 +612,6 @@ class OnEntityEnterWorldEntityMsgParser(_EntityMsgParser):
             component_names=desc.component_names,
         )
 
-        if not self._entity_helper.is_player(entity_id):
-            # The proxy entity (aka player) is initialized in
-            # the onCreatedProxies message
-
-            # [2026-02-21 15:47 burov_alexey@mail.ru]:
-            # Побочный эффект. Убрать в приложение.
-            # self.on_entity_created(entity_id, desc.name, False)
-
-            self._entity_helper.on_entity_created(
-                pd.entity_id, desc.name, is_player=False
-            )
-
-        # [2026-02-21 15:47 burov_alexey@mail.ru]:
-        # Побочный эффект. Убрать в приложение.
-        # self._game.call_entity_method(entity_id, "onEnterWorld")
-
-        # for comp_name in desc.component_names:
-        #     self._game.call_component_method(
-        #         entity_id, comp_name, "onEnterWorld"
-        #     )
-
-        # self._game.update_entity_properties(
-        #     entity_id, {"onGround": pd.is_on_ground}
-        # )
-
         return OnEntityEnterWorldMsgParserResult(success=True, result=pd)
 
 
@@ -674,7 +637,7 @@ class OnEntityLeaveWorldEntityMsgParser(_EntityMsgParser):
         entity_id, data = self._get_entity_id(data)
         assert not data
 
-        self._entity_helper.on_entity_leave_world(entity_id)
+        # self._entity_helper.on_entity_leave_world(entity_id)
 
         # [2026-02-21 15:58 burov_alexey@mail.ru]:
         # Побочные эффекты. В приложение.

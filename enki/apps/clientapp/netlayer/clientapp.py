@@ -15,6 +15,7 @@ from enki.apps.clientapp.iclientapp import KBEComponentEnum
 from enki.apps.clientapp.netlayer.msg_handlers import (
     Handler,
     OnCreatedProxiesClientAppHandler,
+    OnEntityDestroyedClientAppHandler,
     OnEntityEnterWorldClientAppHandler,
     OnInitSpaceDataClientAppHandler,
     OnRemoteMethodCallClientAppHandler,
@@ -306,6 +307,9 @@ class ClientApp(IStartable, IClientMsgReceiver):
         )
 
         self._handlers: dict[MsgId, Handler] = {
+            msgspec.client.onEntityDestroyed.id: OnEntityDestroyedClientAppHandler(
+                self._entity_helper, app=self
+            ),
             msgspec.client.initSpaceData.id: OnInitSpaceDataClientAppHandler(
                 self._entity_helper, app=self
             ),

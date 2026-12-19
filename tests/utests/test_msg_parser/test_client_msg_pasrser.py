@@ -696,10 +696,8 @@ class TestOnEntityDestroyed:
     """Test Client::onEntityDestroyed."""
 
     msg_spec = msgspec.client.onEntityDestroyed
-    # INT32: 2001
-    data = b"\x00\x02\x04\x00\xd1\x07\x00\x00"
+    data = b"\x00\x02^\x08\x00\x00"
 
-    @pytest.mark.skip("Случайные данные")
     def test_on_entity_destroyed(self):
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
         msg, data_tail = serializer.deserialize(memoryview(self.data))
@@ -723,7 +721,7 @@ class TestOnEntityDestroyed:
         assert res.msg_id == self.msg_spec.id
 
         pd = res.result
-        assert pd.entity_id == 2001
+        assert pd.entity_id == 2142
 
 
 class TestOnStreamDataCompleted:

@@ -5,6 +5,9 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, override
 
+from enki.apps.clientapp.netlayer.entity_sub_system.entity_msg_parsers import (
+    OnEntityDestroyedEntityMsgParser,
+)
 from enki.kbetype.decoders.custom_decoders import ENTITY_ID
 from enki.misc import devonly
 from enki.msg_parser.client_msg_parser import InitSpaceDataMsgParser
@@ -210,8 +213,6 @@ class OnRemoteMethodCallClientAppHandler(_ClientAppHandler):
         method_name = pd.method_name
         args = pd.arguments
 
-        # [2026-02-21 16:32 burov_alexey@mail.ru]:
-        # Побочный эффект
         if pd.comp_prop_desc_name is None:
             self._clientapp.get_game_layer().call_entity_method(
                 entity_id, method_name, args
@@ -247,3 +248,37 @@ class OnInitSpaceDataClientAppHandler(_ClientAppHandler):
             self._clientapp.get_game_layer().call_set_space_data(
                 pd.space_id, key, value
             )
+
+
+class OnEntityDestroyedClientAppHandler(_ClientAppHandler):
+    """Обработчик сообщения об уничтожении сущности."""
+
+    @override
+    def handle(self, msg: Message) -> None:
+        """Обработать сообщение об уничтожении сущности.
+
+        Вызывает методы ``onDetached`` у компонентов сущности, уведомляет
+        игровой слой об уничтожении сущности и снимает сущность с учёта
+        в помощнике сущностей.
+
+        :param msg: Сообщение onEntityDestroyed.
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        res = OnEntityDestroyedEntityMsgParser(self._entity_helper).parse(msg)
+        assert res.success
+        assert res.result is not None
+
+        pd = res.result
+        entity_id = pd.entity_id
+
+        desc = self._entity_helper.get_entity_descr_by_eid(entity_id)
+        for comp_name in desc.component_names:
+            self._clientapp.get_game_layer().call_component_method(
+                entity_id, comp_name, "onDetached", ()
+            )
+
+        self._clientapp.get_game_layer().call_entity_method(entity_id, "onDestroy", ())
+        self._clientapp.get_game_layer().call_entity_destroyed(entity_id)
+
+        self._entity_helper.on_entity_destroyed(entity_id)

@@ -19,11 +19,9 @@ from enki.kbetype.decoders.basic_data_type_decoders import (
     BLOB,
     BOOL,
     INT32,
-    STRING,
     UINT16,
 )
 from enki.kbetype.decoders.custom_decoders import (
-    CALLBACK_ID,
     COMPONENT_ID,
     DBID,
     ENTITY_ID,
@@ -1619,10 +1617,10 @@ class OnCreateEntityFromDBIDCallbackParsedMsgData(ParsedMsgData):
     entity_id: KBEEntityId
     wasActive: KBEBool  # noqa: N815  # pylint: disable=invalid-name
     wasActiveCID: KBEComponentId | None = (
-        None  # noqa: N815  # pylint: disable=invalid-name
+        None  # pylint: disable=invalid-name
     )
     wasActiveEntityID: KBEEntityId | None = (
-        None  # noqa: N815  # pylint: disable=invalid-name
+        None  # pylint: disable=invalid-name
     )
     entity_data: KBERowByteData | None = None
 

@@ -696,7 +696,7 @@ onEntityDestroyed = MsgDescr(  # noqa: N816
     lenght=4,
     name="Client::onEntityDestroyed",
     args_type=FIXED,
-    args=(INT32,),
+    args=(ENTITY_ID,),
     desc="",
 )
 

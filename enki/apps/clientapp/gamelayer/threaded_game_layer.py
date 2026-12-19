@@ -44,6 +44,7 @@ class GameState(IGameState):
 
     def __init__(self) -> None:
         """Инициализировать состояние игрового слоя."""
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entities: dict[int, ClientGameEntity] = {}
         # TODO(burov_alexey@mail.ru): [2026-12-01 12:30]:
         # Здесь тип уже из какой-то системы должен быть
@@ -63,6 +64,7 @@ class GameState(IGameState):
             str: Имя аккаунта (пустая строка, если логин ещё не выполнен).
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         return self._account_name
 
     @override
@@ -73,6 +75,7 @@ class GameState(IGameState):
             str: Пароль (пустая строка, если логин ещё не выполнен).
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         return self._password
 
     @override
@@ -84,6 +87,7 @@ class GameState(IGameState):
             password: Пароль.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._account_name = name
         self._password = password
 
@@ -95,6 +99,7 @@ class GameState(IGameState):
             dict[int, IKBEClientEntity]: Отображение id сущности -> сущность.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         return dict(self._entities.items())
 
     @override
@@ -111,6 +116,7 @@ class GameState(IGameState):
             KeyError: Если сущность с таким id не зарегистрирована.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         return self._entities[entity_id]
 
     @override
@@ -125,6 +131,7 @@ class GameState(IGameState):
                 или сущность была удалена).
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         return self.get_entity(self._player_id)
 
     @override
@@ -138,6 +145,7 @@ class GameState(IGameState):
             entity: Добавляемая сущность.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         entity = cast("ClientGameEntity", entity)
         self._entities[entity.id] = entity
         if entity.isPlayer():
@@ -152,6 +160,7 @@ class GameState(IGameState):
                 не выполнен.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         return self._session_key
 
     @override
@@ -162,6 +171,7 @@ class GameState(IGameState):
             session_key: Ключ сессии.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._session_key = session_key
 
     @override
@@ -178,6 +188,7 @@ class GameState(IGameState):
             KeyError: Если сущность с таким id не зарегистрирована.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         entity = self._entities[entity_id]
         del self._entities[entity_id]
         if entity.isPlayer():
@@ -192,6 +203,7 @@ class GameState(IGameState):
                 ещё не добавлен.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         return self._player_id
 
     @override
@@ -207,6 +219,7 @@ class GameState(IGameState):
                 отсутствует.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         return self._space_data.get(space_id, {}).get(key)
 
     @override
@@ -224,6 +237,7 @@ class GameState(IGameState):
             value: Значение.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._space_data.setdefault(space_id, {})[key] = value
 
     @override
@@ -237,6 +251,7 @@ class GameState(IGameState):
             key: Ключ Space Data.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         space = self._space_data.get(space_id)
         if space is None:
             return
@@ -283,6 +298,7 @@ class ThreadedGameLayer(IGameLayer):
             game_events_cbs: объекс с колбэками под события игры.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity_cls_by_name: dict[str, type[ClientGameEntity]] = entity_cls_by_name
         self._game_state: GameState = GameState()
         self._queue: Queue[QueueCallbackItem] = queue
@@ -298,6 +314,7 @@ class ThreadedGameLayer(IGameLayer):
             INetLayer: Экземпляр сетевого слоя.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         assert self._net_layer is not None
         return self._net_layer
 
@@ -308,6 +325,7 @@ class ThreadedGameLayer(IGameLayer):
             net_layer: Экземпляр сетевого слоя.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._net_layer = net_layer
 
     def _call_in_game_thread(
@@ -327,6 +345,7 @@ class ThreadedGameLayer(IGameLayer):
                 проблему с переполнением очереди.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         item = QueueCallbackItem(callback, args)
         try:
             self._queue.put_nowait(item)
@@ -344,6 +363,7 @@ class ThreadedGameLayer(IGameLayer):
                 Space Data).
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         return self._game_state
 
     def sync_layers(self, time_frame: float = settings.GAME_TICK) -> int:
@@ -361,6 +381,7 @@ class ThreadedGameLayer(IGameLayer):
             int: Количество обработанных сообщений (вызовов) из очереди.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         net_frame = time_frame / 3
         consume_frame = time_frame / 3
 
@@ -457,12 +478,9 @@ class ThreadedGameLayer(IGameLayer):
             KeyError: Если сущность с таким id не зарегистрирована.
 
         """
-        # TODO(burov_alexey@mail.ru): [2022-11-18 12:57]
-        # На начальных итерациях хватит и такого
-        # TODO(burov_alexey@mail.ru): [2026-12-14 16:06]:
-        # Здесь бы по хорошему нужно помечать сущность уничноженной, а не
-        # удалять её.
-        self._game_state.delete_entity(entity_id)
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        entity = self._game_state.get_entity(entity_id)
+        assert entity.isDestroyed
 
     # *** Вызов метода сущности ***
 
@@ -548,6 +566,7 @@ class ThreadedGameLayer(IGameLayer):
             KeyError: Если сущность с таким id не зарегистрирована.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         entity = self._game_state.get_entity(entity_id)
         entity.__on_update_properties__(properties)
 
@@ -570,6 +589,7 @@ class ThreadedGameLayer(IGameLayer):
             properties: Новые значения свойств компонента (имя -> значение).
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._call_in_game_thread(
             self._on_update_component_properties,
             (entity_id, component_name, properties),
@@ -593,6 +613,7 @@ class ThreadedGameLayer(IGameLayer):
             KeyError: Если сущность с таким id не зарегистрирована.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         entity = self._game_state.get_entity(entity_id)
         entity.__on_update_component_properties__(component_name, properties)
 
@@ -617,6 +638,7 @@ class ThreadedGameLayer(IGameLayer):
             args: Аргументы метода.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._call_in_game_thread(
             self._on_call_component_method,
             (entity_id, component_name, method_name, args),
@@ -642,6 +664,7 @@ class ThreadedGameLayer(IGameLayer):
             KeyError: Если сущность с таким id не зарегистрирована.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         entity = self._game_state.get_entity(entity_id)
         entity.__on_component_remote_call__(component_name, method_name, args)
 
@@ -658,6 +681,7 @@ class ThreadedGameLayer(IGameLayer):
             component_name: Имя компонента-атрибута.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._call_in_game_thread(
             self._on_call_component_onAttached, (entity_id, component_name)
         )
@@ -676,6 +700,7 @@ class ThreadedGameLayer(IGameLayer):
             KeyError: Если сущность с таким id не зарегистрирована.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         entity = self._game_state.get_entity(entity_id)
         entity.__on_component_remote_call__(component_name, "onAttached", (entity,))
 
@@ -718,6 +743,7 @@ class ThreadedGameLayer(IGameLayer):
             key: Ключ Space Data.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._call_in_game_thread(self._on_call_delete_space_data, (space_id, key))
 
     @override
@@ -733,6 +759,7 @@ class ThreadedGameLayer(IGameLayer):
                 не ожидается — данные не должны повреждаться).
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         # От сервера вызовы должны приходить без повреждения данных (т.е.
         # удаление не сущенствующего ключа не возможно)
         self._game_state.delete_space_data(space_id, key)
