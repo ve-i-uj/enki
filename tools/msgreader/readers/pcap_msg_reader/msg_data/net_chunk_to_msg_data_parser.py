@@ -42,6 +42,10 @@ class NetChunk2MsgDataParser:
     # Сообщения, которых может быть несколько в одном сетевом пакете
     _MULTY_MSG_IDS_IN_PACKET = {
         msgspec.cellappmgr.updateCellapp.id,
+        msgspec.client.onRemoteMethodCall.id,
+        msgspec.client.onUpdatePropertys.id,
+        msgspec.client.onSetEntityPosAndDir.id,
+        msgspec.client.onUpdateBasePos.id,
     }
 
     def __init__(self, ip2component_type: Ip2ComponentType) -> None:
@@ -160,6 +164,16 @@ class NetChunk2MsgDataParser:
 
         result = deserialize_msg(str_data, comp_type)
 
+        if (
+            result.success
+            and result.result.msg.id == msgspec.interfaces.reqCloseServer.id
+            and result.result.data_tail
+        ):
+            # Это не reqCloseServer, а скорей всего Interfaces::onLookApp
+            result = deserialize_msg_without_id_and_len(
+                str_data, msgspec.interfaces.onLookApp.name
+            )
+
         # Есть сообщения, которых может придти несколько в одном пакете. Пока
         # пропишу их руками. Т.к. нужно ловить неудачный парсинг, который
         # расчитан на то, что всего одно сообщение в пакете.
@@ -199,7 +213,16 @@ class NetChunk2MsgDataParser:
             and dst_comp_type == ComponentType.DBMGR
             and len(result.result.data_tail) == 11
         ):
-            logger.debug("Unknow Dbmgr self message")
+            logger.debug("[%s] Unknow Dbmgr self message", self)
+            return
+
+        # Logger:: <неизвестное сообщение длиной 4 байта>
+        if (
+            src_comp_type == ComponentType.DBMGR
+            and dst_comp_type == ComponentType.LOGGER
+            and len(result.result.data_tail) == 4
+        ):
+            logger.debug("[%s] Unknow Dbmgr --> Logger message (%s)", self, str_data)
             return
 
         # This might be a message without envelope containing msgId.

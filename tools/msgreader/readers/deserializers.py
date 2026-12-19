@@ -86,7 +86,7 @@ def deserialize_msg_without_id_and_len(
             result=DeserializeMsgResultData(None, data),
             text=text,
         )
-    msgspec.dbmgr.onLookApp
+
     msg, data_tail = serializer.deserialize_only_data(data, msg_spec.id)
     if msg is None:
         text = f'Cannot parse data of the "{no_envelop_msg_name}" message'
@@ -178,7 +178,7 @@ def deserialize_msg(
     """Обработать чанк байтов, содержащий сериалзиванное KBEngine-сообщение.
 
     Args:
-        str_data: hex строка с байтами сериализованного сообщения
+        hex_data: hex строка с байтами сериализованного сообщения
         comp_type: тип компонента владельца сообщения
 
     Returns:
