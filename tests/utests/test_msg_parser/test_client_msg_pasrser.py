@@ -2091,10 +2091,9 @@ class TestInitSpaceData:
     """Test Client::initSpaceData."""
 
     msg_spec = msgspec.client.initSpaceData
-    # Произвольные бинарные данные
-    data = b"A\x00\x05\x00\x01\x02\x03\x04\x05"
+    # Реальные данные из лога Baseapp --> Client
+    data = b"A\x00\x1f\x00\x01\x00\x00\x00_mapping\x00spaces/xinshoucun\x00"
 
-    @pytest.mark.skip("TODO: Нужны реальные тестовые данные")
     def test_init_space_data(self):
         """Тест для Client::initSpaceData."""
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
@@ -2105,8 +2104,12 @@ class TestInitSpaceData:
         res = InitSpaceDataMsgParser().parse(msg)
 
         assert res.success is True
-        assert res.result is not None
         assert res.msg_id == self.msg_spec.id
+
+        parsed = res.result
+        assert parsed is not None
+        assert parsed.space_id == 1
+        assert parsed.pairs == {"_mapping": "spaces/xinshoucun"}
 
 
 class TestOnReloginBaseappSuccessfully:

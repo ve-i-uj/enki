@@ -16,6 +16,7 @@ from enki.apps.clientapp.netlayer.msg_handlers import (
     Handler,
     OnCreatedProxiesClientAppHandler,
     OnEntityEnterWorldClientAppHandler,
+    OnInitSpaceDataClientAppHandler,
     OnRemoteMethodCallClientAppHandler,
     OnUpdatePropertysClientAppHandler,
 )
@@ -305,6 +306,9 @@ class ClientApp(IStartable, IClientMsgReceiver):
         )
 
         self._handlers: dict[MsgId, Handler] = {
+            msgspec.client.initSpaceData.id: OnInitSpaceDataClientAppHandler(
+                self._entity_helper, app=self
+            ),
             msgspec.client.onUpdatePropertys.id: OnUpdatePropertysClientAppHandler(
                 self._entity_helper, app=self
             ),
@@ -440,7 +444,7 @@ class ClientApp(IStartable, IClientMsgReceiver):
         logger.debug("%s: %s", self, devonly.func_args_values())
         handler = self._handlers.get(msg.id)
         if handler is None:
-            logger.warning("There is no message handler for '%s'", msg)
+            logger.warning("[%s] There is no message handler for '%s'", self, msg)
             return
 
         handler.handle(msg)

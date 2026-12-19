@@ -691,6 +691,7 @@ class ThreadedGameLayer(IGameLayer):
             value: Значение.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._call_in_game_thread(self._on_call_set_space_data, (space_id, key, value))
 
     @override
@@ -703,6 +704,7 @@ class ThreadedGameLayer(IGameLayer):
             value: Значение.
 
         """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
         self._game_state.set_space_data(space_id, key, value)
 
     @override

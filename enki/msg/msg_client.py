@@ -180,7 +180,7 @@ class TcpMsgClient(
             return await self.__anext__()
 
         if data_tail:
-            logger.warning(
+            logger.debug(
                 (
                     "[%s] There is another data after deserializing. Handle it "
                     "again (data = %s)"
@@ -298,7 +298,7 @@ class UdpMsgClient(IClientMsgSender, IMsgResponseAwaitable, IMsgClientClosable):
             return await self.__anext__()
 
         if data_tail:
-            logger.warning(
+            logger.debug(
                 "[%s] There is another data after deserializing. Handle it again "
                 "(data = %s)",
                 self,
@@ -362,7 +362,7 @@ class RawRespTcpMsgClient(
             return await self.__anext__()
 
         if data_tail:
-            logger.warning(
+            logger.debug(
                 "[%s] There is another data after deserializing. Put data in "
                 "the client like new one (data = %s)",
                 self,

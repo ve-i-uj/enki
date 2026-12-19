@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 
 from enki.kbetype.decoders.custom_decoders import ENTITY_ID
 from enki.misc import devonly
+from enki.msg_parser.client_msg_parser import InitSpaceDataMsgParser
 
 from .entity_sub_system import (
     OnCreatedProxiesEntityMsgParser,
@@ -220,3 +221,29 @@ class OnRemoteMethodCallClientAppHandler(_ClientAppHandler):
         self._clientapp.get_game_layer().call_component_method(
             entity_id, pd.comp_prop_desc_name, method_name, args
         )
+
+
+class OnInitSpaceDataClientAppHandler(_ClientAppHandler):
+    """Обработчик сообщения initSpaceData."""
+
+    @override
+    def handle(self, msg: Message) -> None:
+        """Обработать сообщение initSpaceData.
+
+        Сохраняет данные пространства (space_id и пары ключ-значение)
+        в игровом слое клиентского приложения.
+
+        :param msg: Сообщение initSpaceData.
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        res = InitSpaceDataMsgParser().parse(msg)
+        assert res.success
+        assert res.result is not None
+
+        pd = res.result
+
+        for key, value in pd.pairs.items():
+            self._clientapp.get_game_layer().call_set_space_data(
+                pd.space_id, key, value
+            )
