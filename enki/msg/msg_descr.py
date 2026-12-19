@@ -101,6 +101,12 @@ class MsgDescr:
     def component_type(self) -> ComponentType:
         """Компонент, которому пренадлежит сообщение."""
         comp_name = self.name.split("::")[0]
+        if comp_name.upper() == "ENTITY":
+            if "Baseapp" in self.desc:
+                return ComponentType.BASEAPP
+            elif "Cellapp" in self.desc:
+                return ComponentType.CELLAPP
+
         return getattr(ComponentType, comp_name.upper())
 
     @property

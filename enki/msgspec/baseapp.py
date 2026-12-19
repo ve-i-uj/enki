@@ -326,7 +326,7 @@ onRemoteMethodCall = MsgDescr(  # noqa: N816
     name="Entity::onRemoteMethodCall",
     args_type=VARIABLE,
     args=(UINT8_ARRAY,),
-    desc="",
+    desc="Remote method call to entity on Baseapp",
 )
 
 

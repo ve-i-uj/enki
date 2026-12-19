@@ -422,7 +422,7 @@ onRemoteMethodCall = MsgDescr(
     name="Entity::onRemoteMethodCall",
     args_type=VARIABLE,
     args=(UINT8_ARRAY,),
-    desc="Remote method call to entity",
+    desc="Remote method call to entity on Cellapp",
 )
 
 queryWatcher = MsgDescr(
