@@ -181,8 +181,10 @@ class TcpMsgClient(
 
         if data_tail:
             logger.warning(
-                "[%s] There is another data after deserializing. Handle it again "
-                "(data = %s)",
+                (
+                    "[%s] There is another data after deserializing. Handle it "
+                    "again (data = %s)"
+                ),
                 self,
                 data_tail.tobytes(),
             )

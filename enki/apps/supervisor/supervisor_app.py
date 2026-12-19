@@ -6,7 +6,7 @@ import abc
 import asyncio
 import logging
 from asyncio import Future
-from typing import Generic, TypeAlias, TypeVar
+from typing import Generic, TypeAlias, TypeVar, override
 
 from enki import msgspec
 from enki.kbeenum import ComponentState, ComponentType
@@ -260,7 +260,7 @@ class _RegisteredComponentsStorage:
         return f"{self.__class__.__name__}()"
 
 
-class Supervisor(IStartable, IServerMsgReceiver):
+class Supervisor(IStartable, IServerMsgReceiver[IMsgBackChannel]):
     """Компонент повторяющий функционал KBEngine-компонента Machine."""
 
     def __init__(self, udp_addr: Addr, tcp_addr: Addr) -> None:
@@ -503,7 +503,7 @@ class Supervisor(IStartable, IServerMsgReceiver):
             logger.warning("[%s] There is no handler for the message %s", self, msg.id)
             return
 
-        asyncio.create_task(handler.handle(msg, back_channel))  # noqa: RUF006
+        _ = asyncio.create_task(handler.handle(msg, back_channel))  # noqa: RUF006
 
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
@@ -516,12 +516,13 @@ class _SupervisorHandler(abc.ABC, Generic[_T_IMsgBackChannel]):
     """Абстрактный класс для обработчика сообщения компонента Supervisor."""
 
     def __init__(self, app: Supervisor) -> None:
-        self._app = app
+        self._app: Supervisor = app
 
     @abc.abstractmethod
     async def handle(self, msg: Message, back_channel: _T_IMsgBackChannel) -> None:
         """Обработать сообщение."""
 
+    @override
     def __str__(self) -> str:
         return f"{self.__class__.__name__}()"
 
@@ -593,7 +594,7 @@ class _OnQueryAllInterfaceInfosHandler(_SupervisorHandler[UDPMsgBackChannel]):
 
         if pd.callback_port.is_no_port():
             for resp_msg in resp_msgs:
-                await back_channel.send_msg_content(resp_msg)
+                _ = await back_channel.send_msg_content(resp_msg)
 
             return
 
@@ -641,7 +642,7 @@ class _QueryComponentIDHandler(_SupervisorHandler[UDPMsgBackChannel]):
         if Port(pd.callback_port).is_no_port():
             # Адрес хоста, который отправил запрос на бродкаст нам не известен,
             # поэтому ответ отправляем тоже на бродкаст (откуда пришло)
-            await back_channel.send_msg_content(resp_msg)
+            _ = await back_channel.send_msg_content(resp_msg)
             return
 
         client = UdpMsgClient(
@@ -780,7 +781,7 @@ class _LookAppHandler(_SupervisorHandler[TCPMsgBackChannel]):
             msgspec.machine.onLookApp.component_type,
             values,
         )
-        await back_channel.send_msg_content(resp_msg)
+        _ = await back_channel.send_msg_content(resp_msg)
 
         back_channel.close()
 

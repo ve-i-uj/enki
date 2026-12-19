@@ -89,9 +89,7 @@ FixedDictKeyName: TypeAlias = str
 class FixedDictDecoders:
 
     def get_ordered_items(self) -> tuple[tuple[str, IKBETypeDecoder], ...]:
-        return tuple(
-            (f.name, getattr(self, f.name)) for f in dataclasses.fields(self)
-        )
+        return tuple((f.name, getattr(self, f.name)) for f in dataclasses.fields(self))
 
 
 _FDT = TypeVar("_FDT", bound=KBEFixedDict)

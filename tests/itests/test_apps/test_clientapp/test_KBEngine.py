@@ -26,7 +26,6 @@ from enki.apps.clientapp.netlayer.clientapp import ClientApp
 from enki.apps.clientapp.netlayer.threaded_net_layer import ThreadedNetLayer
 from enki.kbeenum import ClientType, ComponentType
 from enki.kbetype.pytypes.basic_data_types import KBEString
-from tests.app_mocks.baseapp_mock import BaseappMock
 from tests.app_mocks.loginapp_mock import LoginappMock
 from tests.conftest import is_real_kbengine_baseapp, is_real_kbengine_loginapp
 from tests.data import entities

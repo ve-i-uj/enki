@@ -155,6 +155,10 @@ class _ClientEntityRemoteCall:
         """
         self._entity.__call_remote_method__(kbe_component, method_name, args)
 
+    @override
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}()"
+
 
 class ClientEntityBaseRemoteCall(_ClientEntityRemoteCall):
     """Удалённый вызов метода сущности на серверном компоненте ``Base``."""

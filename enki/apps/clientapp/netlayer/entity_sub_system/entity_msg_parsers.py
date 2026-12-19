@@ -45,6 +45,7 @@ from enki.msg_parser.imsg_parser import (
 from enki.novalue import NoValue
 
 if TYPE_CHECKING:
+    from enki.kbetype.ikbetype import IKBEType
     from enki.kbetype.pytypes.entity_component import EntityComponentData
     from enki.msg.msg_descr import MsgId
 
@@ -395,18 +396,9 @@ class OnUpdatePropertysEntityMsgParser(_EntityMsgParser):
 
                 parsed_data.ec_properties[type_spec.name] = ec_data.properties
 
-                # [2026-02-21 18:54 burov_alexey@mail.ru]:
-                # Побочный эффект
-
-                # self._game.update_component_properties(
-                #     entity_id, component_name, ec_data.properties
-                # )
-
                 continue
 
             parsed_data.e_properties[type_spec.name] = value
-
-        # self._game.update_entity_properties(entity_id, parsed_data.e_properties)
 
         return OnUpdatePropertysEntityMsgParserResult(success=True, result=parsed_data)
 
@@ -462,7 +454,7 @@ class OnCreatedProxiesEntityMsgParser(_EntityMsgParser):
 class OnRemoteMethodCallParsedMsgData(_EntityMsgParsedData):
     entity_id: KBEEntityId
     method_name: str
-    arguments: list
+    arguments: tuple[IKBEType, ...]
     # Удалённый вызов у компонента сущности
     comp_prop_desc_name: str | None
 
@@ -514,7 +506,7 @@ class OnRemoteMethodCallEntityMsgParser(_EntityMsgParser):
 
         method_desc = entity_desc.client_methods[method_id]
 
-        arguments = []
+        arguments: list[IKBEType] = []
         for kbe_type in method_desc.decoders:
             value, offset = kbe_type.decode(data)
             data = data[offset:]
@@ -523,22 +515,11 @@ class OnRemoteMethodCallEntityMsgParser(_EntityMsgParser):
         parsed_data = OnRemoteMethodCallParsedMsgData(
             entity_id=entity_id,
             method_name=method_desc.name,
-            arguments=arguments,
+            arguments=tuple(arguments),
             comp_prop_desc_name=(
                 comp_prop_desc.name if comp_prop_desc is not None else None
             ),
         )
-
-        # [2026-02-21 16:32 burov_alexey@mail.ru]:
-        # Побочный эффект
-        # if comp_prop_desc is None:
-        #     self._game.call_entity_method(
-        #         entity_id, method_desc.name, *arguments
-        #     )
-        # else:
-        #     self._game.call_component_method(
-        #         entity_id, comp_prop_desc.name, method_desc.name, *arguments
-        #     )
 
         return OnRemoteMethodCallMsgParserResult(success=True, result=parsed_data)
 

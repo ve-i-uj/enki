@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, ClassVar, TypeAlias
+from typing import TYPE_CHECKING, ClassVar, TypeAlias, override
 
 from enki.novalue import NoValue
 
@@ -39,6 +39,10 @@ class IRPCSerializer(ABC):  # noqa: B024
 
 class _EntityCellBaseRPCSerializer(IRPCSerializer):
     """Базовый класс для сериализаторов вызовов на cell и base."""
+
+    @override
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}()"
 
 
 class EntityBaseRPCSerializer(_EntityCellBaseRPCSerializer):
