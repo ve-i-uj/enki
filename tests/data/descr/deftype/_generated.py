@@ -68,8 +68,8 @@ class KBEAvatarDataFixedDict(KBEFixedDict):
 
 @dataclass
 class KBEAvatarDataFixedDictDecoders(FixedDictDecoders):
-    param1 = ENTITY_STATE
-    param2 = BLOB
+    param1: type[ENTITY_STATE] = ENTITY_STATE
+    param2: type[BLOB] = BLOB
 
 
 class AVATAR_DATA(FIXED_DICT[KBEAvatarDataFixedDict, KBEAvatarDataFixedDictDecoders]):
@@ -93,11 +93,11 @@ class KBEAvatarInfosFixedDict(KBEFixedDict):
 
 @dataclass
 class KBEAvatarInfosFixedDictDecoders(FixedDictDecoders):
-    dbid = UID
-    name = UNICODE
-    roleType = ENTITY_SUBSTATE
-    level = UINT16
-    data = AVATAR_DATA
+    dbid: type[UID] = UID
+    name: type[UNICODE] = UNICODE
+    roleType: type[ENTITY_SUBSTATE] = ENTITY_SUBSTATE
+    level: type[UINT16] = UINT16
+    data: type[AVATAR_DATA] = AVATAR_DATA
 
 
 class AVATAR_INFOS(FIXED_DICT[KBEAvatarInfosFixedDict, KBEAvatarInfosFixedDictDecoders]):
@@ -134,7 +134,7 @@ class KBEAvatarInfosListFixedDict(KBEFixedDict):
 
 @dataclass
 class KBEAvatarInfosListFixedDictDecoders(FixedDictDecoders):
-    values = ARRAY_27
+    values: type[ARRAY_27] = ARRAY_27
 
 
 class AVATAR_INFOS_LIST(FIXED_DICT[KBEAvatarInfosListFixedDict, KBEAvatarInfosListFixedDictDecoders]):
@@ -188,7 +188,7 @@ class KBEBagFixedDict(KBEFixedDict):
 
 @dataclass
 class KBEBagFixedDictDecoders(FixedDictDecoders):
-    values22 = ARRAY_29
+    values22: type[ARRAY_29] = ARRAY_29
 
 
 class BAG(FIXED_DICT[KBEBagFixedDict, KBEBagFixedDictDecoders]):
@@ -209,8 +209,8 @@ class KBEExamplesFixedDict(KBEFixedDict):
 
 @dataclass
 class KBEExamplesFixedDictDecoders(FixedDictDecoders):
-    k1 = INT64
-    k2 = INT64
+    k1: type[INT64] = INT64
+    k2: type[INT64] = INT64
 
 
 class EXAMPLES(FIXED_DICT[KBEExamplesFixedDict, KBEExamplesFixedDictDecoders]):

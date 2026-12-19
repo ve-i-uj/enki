@@ -13,6 +13,7 @@ from enki.apps.clientapp.netlayer.entity_sub_system.ientity_rpc_serializer impor
     IEntityComponentRPCSerializer,
     IEntityRPCSerializer,
 )
+from enki.kbeenum import ComponentType
 from enki.kbetype import *
 from enki.misc import devonly
 from enki.msg.message import Message
@@ -35,9 +36,11 @@ class _AccountBaseRPCSerializer(EntityBaseRPCSerializer):
         _ = io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
         _ = io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(10001)))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteMethodCall,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteMethodCall.id,
+            name=msgspec.baseapp.onRemoteMethodCall.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 
@@ -54,9 +57,11 @@ class _AccountBaseRPCSerializer(EntityBaseRPCSerializer):
         _ = io_obj.write(UINT8.encode(uint8_0))
         _ = io_obj.write(UNICODE.encode(unicode_1))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteMethodCall,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteMethodCall.id,
+            name=msgspec.baseapp.onRemoteMethodCall.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 
@@ -71,9 +76,11 @@ class _AccountBaseRPCSerializer(EntityBaseRPCSerializer):
 
         _ = io_obj.write(UNICODE.encode(unicode_0))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteMethodCall,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteMethodCall.id,
+            name=msgspec.baseapp.onRemoteMethodCall.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 
@@ -88,9 +95,11 @@ class _AccountBaseRPCSerializer(EntityBaseRPCSerializer):
 
         _ = io_obj.write(UINT64.encode(uint64_0))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteMethodCall,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteMethodCall.id,
+            name=msgspec.baseapp.onRemoteMethodCall.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 
@@ -105,9 +114,11 @@ class _AccountBaseRPCSerializer(EntityBaseRPCSerializer):
 
         _ = io_obj.write(UINT64.encode(uint64_0))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteMethodCall,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteMethodCall.id,
+            name=msgspec.baseapp.onRemoteMethodCall.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 

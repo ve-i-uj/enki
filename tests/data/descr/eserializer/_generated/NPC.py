@@ -13,6 +13,7 @@ from enki.apps.clientapp.netlayer.entity_sub_system.ientity_rpc_serializer impor
     IEntityComponentRPCSerializer,
     IEntityRPCSerializer,
 )
+from enki.kbeenum import ComponentType
 from enki.kbetype import *
 from enki.misc import devonly
 from enki.msg.message import Message

@@ -52,7 +52,8 @@ class GateBase(ClientGameEntity):
         self._uid: KBEUInt32 = KBEUInt32(0)
         self._utype: KBEUInt32 = KBEUInt32(0)
 
-        self._components: dict[str, ClientGameEntityComponent] = {}
+        self._components: dict[str, ClientGameEntityComponent] = {
+        }
         self._component_by_owner_attr_id: dict[int, ClientGameEntityComponent] = {
             comp.owner_attr_id: comp for comp in self._components.values()
         }

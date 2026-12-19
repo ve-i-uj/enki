@@ -7,6 +7,7 @@ import logging
 
 from enki.misc import devonly
 from enki import msgspec
+from enki.kbeenum import ComponentType
 from enki.kbetype import *
 from enki.msg.message import Message
 from enki.apps.clientapp.netlayer.entity_sub_system.ientity_rpc_serializer import (
@@ -34,9 +35,11 @@ class _TestComponentBaseRPCSerializer(EntityComponentBaseRPCSerializer):
 
         io_obj.write(INT32.encode(int32_0))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteMethodCall,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteMethodCall.id,
+            name=msgspec.baseapp.onRemoteMethodCall.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 
@@ -55,9 +58,11 @@ class _TestComponentCellRPCSerializer(EntityComponentCellRPCSerializer):
 
         io_obj.write(INT32.encode(int32_0))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteCallCellMethodFromClient,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteCallCellMethodFromClient.id,
+            name=msgspec.baseapp.onRemoteCallCellMethodFromClient.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 

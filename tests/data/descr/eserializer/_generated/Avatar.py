@@ -13,6 +13,7 @@ from enki.apps.clientapp.netlayer.entity_sub_system.ientity_rpc_serializer impor
     IEntityComponentRPCSerializer,
     IEntityRPCSerializer,
 )
+from enki.kbeenum import ComponentType
 from enki.kbetype import *
 from enki.misc import devonly
 from enki.msg.message import Message
@@ -46,9 +47,11 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
         _ = io_obj.write(INT32.encode(int32_0))
         _ = io_obj.write(UINT32.encode(uint32_1))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteCallCellMethodFromClient,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteCallCellMethodFromClient.id,
+            name=msgspec.baseapp.onRemoteCallCellMethodFromClient.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 
@@ -60,9 +63,11 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
         _ = io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
         _ = io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(5)))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteCallCellMethodFromClient,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteCallCellMethodFromClient.id,
+            name=msgspec.baseapp.onRemoteCallCellMethodFromClient.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 
@@ -77,9 +82,11 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
 
         _ = io_obj.write(UINT8.encode(uint8_0))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteCallCellMethodFromClient,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteCallCellMethodFromClient.id,
+            name=msgspec.baseapp.onRemoteCallCellMethodFromClient.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 
@@ -91,9 +98,11 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
         _ = io_obj.write(UINT16.encode(KBEUInt16(NoValue.NO_COMPONENT_PROPERTY_ID)))
         _ = io_obj.write(ENTITY_METHOD_UID.encode(KBEUInt16(11)))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteCallCellMethodFromClient,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteCallCellMethodFromClient.id,
+            name=msgspec.baseapp.onRemoteCallCellMethodFromClient.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 
@@ -110,9 +119,11 @@ class _AvatarCellRPCSerializer(EntityCellRPCSerializer):
         _ = io_obj.write(INT32.encode(int32_0))
         _ = io_obj.write(INT32.encode(int32_1))
 
-        msg = Message.create(
-            msgspec.baseapp.onRemoteCallCellMethodFromClient,
-            (KBERowByteData(io_obj.getbuffer().tobytes()), )
+        msg = Message(
+            msg_id=msgspec.baseapp.onRemoteCallCellMethodFromClient.id,
+            name=msgspec.baseapp.onRemoteCallCellMethodFromClient.name,
+            comp=ComponentType.BASEAPP,
+            values=(KBERowByteData(io_obj.getbuffer().tobytes()),),
         )
         return msg
 

@@ -27,13 +27,14 @@ class _TestNoBaseBaseRemoteCall(ClientEntityComponentBaseRemoteCall):
 class _TestNoBaseCellRemoteCall(ClientEntityComponentCellRemoteCall):
     """Remote call to the CellApp component of the entity."""
 
-    def hello(self, int32_0: KBEInt32) -> None:
+    def hello(self,
+              int32_0: KBEInt32) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._e_component.get_updatable_entity().__call_component_remote_method__(
             kbe_component=KBEComponentEnum.CELL,
             owner_attr_id=self._e_component.get_owner_attr_id(),
             method_name="hello",
-            args=(int32_0,),
+            args=(int32_0, ),
         )
 
 
@@ -95,5 +96,6 @@ class TestNoBaseBase(ClientGameEntityComponent):
     def set_state(self, old_value: KBEInt32) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
-    def helloCB(self, int32_0: KBEInt32):
+    def helloCB(self,
+                int32_0: KBEInt32):
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())

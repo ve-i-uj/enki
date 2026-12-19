@@ -35,44 +35,49 @@ class _AvatarCellRemoteCall(ClientEntityCellRemoteCall):
     def __init__(self, entity: AvatarBase) -> None:
         super().__init__(entity)
 
-    def dialog(self, int32_0: KBEInt32, uint32_1: KBEUInt32) -> None:
+    def dialog(self,
+               int32_0: KBEInt32,
+               uint32_1: KBEUInt32) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
             kbe_component=KBEComponentEnum.CELL,
             method_name="dialog",
-            args=(
-                int32_0,
-                uint32_1,
-            ),
+            args=(int32_0, uint32_1, )
         )
 
     def jump(self) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
-            kbe_component=KBEComponentEnum.CELL, method_name="jump", args=()
+            kbe_component=KBEComponentEnum.CELL,
+            method_name="jump",
+            args=()
         )
 
-    def relive(self, uint8_0: KBEUInt8) -> None:
+    def relive(self,
+               uint8_0: KBEUInt8) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
-            kbe_component=KBEComponentEnum.CELL, method_name="relive", args=(uint8_0,)
+            kbe_component=KBEComponentEnum.CELL,
+            method_name="relive",
+            args=(uint8_0, )
         )
 
     def requestPull(self) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
-            kbe_component=KBEComponentEnum.CELL, method_name="requestPull", args=()
+            kbe_component=KBEComponentEnum.CELL,
+            method_name="requestPull",
+            args=()
         )
 
-    def useTargetSkill(self, int32_0: KBEInt32, int32_1: KBEInt32) -> None:
+    def useTargetSkill(self,
+                       int32_0: KBEInt32,
+                       int32_1: KBEInt32) -> None:
         logger.debug("[%s] %s", self, devonly.func_args_values())
         self._entity.__call_remote_method__(
             kbe_component=KBEComponentEnum.CELL,
             method_name="useTargetSkill",
-            args=(
-                int32_0,
-                int32_1,
-            ),
+            args=(int32_0, int32_1, )
         )
 
 
@@ -268,37 +273,37 @@ class AvatarBase(ClientGameEntity):
     def set_utype(self, old_value: KBEUInt32) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
-    def dialog_addOption(
-        self,
-        uint8_0: KBEUInt8,
-        uint32_1: KBEUInt32,
-        unicode_2: KBEUnicode,
-        int32_3: KBEInt32,
-    ) -> None:
+    def dialog_addOption(self,
+                         uint8_0: KBEUInt8,
+                         uint32_1: KBEUInt32,
+                         unicode_2: KBEUnicode,
+                         int32_3: KBEInt32) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
     def dialog_close(self) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
-    def dialog_setText(
-        self,
-        unicode_0: KBEUnicode,
-        uint8_1: KBEUInt8,
-        uint32_2: KBEUInt32,
-        unicode_3: KBEUnicode,
-    ) -> None:
+    def dialog_setText(self,
+                       unicode_0: KBEUnicode,
+                       uint8_1: KBEUInt8,
+                       uint32_2: KBEUInt32,
+                       unicode_3: KBEUnicode) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
-    def onAddSkill(self, int32_0: KBEInt32) -> None:
+    def onAddSkill(self,
+                   int32_0: KBEInt32) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
     def onJump(self) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
-    def onRemoveSkill(self, int32_0: KBEInt32) -> None:
+    def onRemoveSkill(self,
+                      int32_0: KBEInt32) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
 
-    def recvDamage(
-        self, int32_0: KBEInt32, int32_1: KBEInt32, int32_2: KBEInt32, int32_3: KBEInt32
-    ) -> None:
+    def recvDamage(self,
+                   int32_0: KBEInt32,
+                   int32_1: KBEInt32,
+                   int32_2: KBEInt32,
+                   int32_3: KBEInt32) -> None:
         logger.debug("[%s]  (%s)", self, devonly.func_args_values())
