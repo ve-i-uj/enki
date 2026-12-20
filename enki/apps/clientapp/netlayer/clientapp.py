@@ -16,6 +16,7 @@ from enki.apps.clientapp.netlayer.msg_handlers import (
     Handler,
     OnCreatedProxiesClientAppHandler,
     OnEntityDestroyedClientAppHandler,
+    OnEntityEnterSpaceClientAppHandler,
     OnEntityEnterWorldClientAppHandler,
     OnInitSpaceDataClientAppHandler,
     OnRemoteMethodCallClientAppHandler,
@@ -307,6 +308,9 @@ class ClientApp(IStartable, IClientMsgReceiver):
         )
 
         self._handlers: dict[MsgId, Handler] = {
+            msgspec.client.onEntityEnterSpace.id: OnEntityEnterSpaceClientAppHandler(
+                self._entity_helper, app=self
+            ),
             msgspec.client.onEntityDestroyed.id: OnEntityDestroyedClientAppHandler(
                 self._entity_helper, app=self
             ),

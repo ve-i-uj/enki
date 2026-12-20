@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 
 from enki.apps.clientapp.netlayer.entity_sub_system.entity_msg_parsers import (
     OnEntityDestroyedEntityMsgParser,
+    OnEntityEnterSpaceEntityMsgParser,
 )
 from enki.kbetype.decoders.custom_decoders import ENTITY_ID
 from enki.misc import devonly
@@ -282,3 +283,41 @@ class OnEntityDestroyedClientAppHandler(_ClientAppHandler):
         self._clientapp.get_game_layer().call_entity_destroyed(entity_id)
 
         self._entity_helper.on_entity_destroyed(entity_id)
+
+
+class OnEntityEnterSpaceClientAppHandler(_ClientAppHandler):
+    """Обработчик сообщения о входе сущности в пространство."""
+
+    @override
+    def handle(self, msg: Message) -> None:
+        """Обработать сообщение о входе сущности в пространство.
+
+        :param msg: Сообщение onEntityEnterSpace.
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        res = OnEntityEnterSpaceEntityMsgParser(self._entity_helper).parse(msg)
+        assert res.success
+        assert res.result is not None
+
+        pd = res.result
+        entity_id = pd.entity_id
+
+        desc = self._entity_helper.get_entity_descr_by_eid(entity_id)
+
+        self._clientapp.get_game_layer().update_entity_properties(
+            entity_id,
+            {
+                "spaceID": pd.space_id,
+                "onGround": pd.is_on_ground,
+            },
+        )
+
+        self._clientapp.get_game_layer().call_entity_method(
+            entity_id, "onEnterSpace", ()
+        )
+
+        for comp_name in desc.component_names:
+            self._clientapp.get_game_layer().call_component_method(
+                entity_id, comp_name, "onEnterSpace", ()
+            )

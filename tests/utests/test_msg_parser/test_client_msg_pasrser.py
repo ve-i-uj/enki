@@ -2183,10 +2183,8 @@ class TestOnEntityEnterSpace:
     """Test Client::onEntityEnterSpace."""
 
     msg_spec = msgspec.client.onEntityEnterSpace
-    # Произвольные бинарные данные
-    data = b"\xfd\x01\x05\x00\x01\x02\x03\x04\x05"
+    data = b"\xfd\x01\t\x00`\x08\x00\x00\x01\x00\x00\x00\x00"
 
-    @pytest.mark.skip("TODO: Нужны реальные тестовые данные")
     def test_on_entity_enter_space(self):
         """Тест для Client::onEntityEnterSpace."""
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)

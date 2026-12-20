@@ -743,7 +743,7 @@ class OnEntityEnterSpaceEntityMsgParser(_EntityMsgParser):
         space_id, offset = SPACE_ID.decode(data)
         data = data[offset:]
 
-        is_on_ground = KBEBool(False)
+        is_on_ground = KBEBool(True)
         if data:
             is_on_ground, offset = BOOL.decode(data)
             data = data[offset:]
