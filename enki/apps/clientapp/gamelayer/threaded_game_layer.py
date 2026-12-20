@@ -258,6 +258,10 @@ class GameState(IGameState):
 
         _ = space.pop(key, None)
 
+    @override
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}()"
+
 
 @dataclass
 class QueueCallbackItem:
@@ -381,7 +385,7 @@ class ThreadedGameLayer(IGameLayer):
             int: Количество обработанных сообщений (вызовов) из очереди.
 
         """
-        logger.debug("[%s] %s", self, devonly.func_args_values())
+        # logger.debug("[%s] %s", self, devonly.func_args_values())
         net_frame = time_frame / 3
         consume_frame = time_frame / 3
 

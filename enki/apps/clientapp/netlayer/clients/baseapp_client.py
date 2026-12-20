@@ -395,6 +395,10 @@ class _ClientMsgReceiverStub(IClientMsgReceiver):
     def on_end_receive_msg_by_error(self) -> None:
         logger.debug("%s: %s", self, devonly.func_args_values())
 
+    @override
+    def __str__(self) -> str:
+        return f"{self.__class__.__name__}()"
+
 
 class BaseappClient(IStartable):
     """Клиент для серверного компонента KBEngine "Baseapp"."""

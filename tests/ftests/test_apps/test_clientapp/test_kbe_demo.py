@@ -28,10 +28,6 @@ if typing.TYPE_CHECKING:
 class TestEnterWorld:
     """Тест входа в игровой мир для KBEngine v2.5.12 + kbe-demo v2.5.1 ."""
 
-    @pytest.mark.skipif(
-        not is_real_kbengine_loginapp() and not is_real_kbengine_baseapp(),
-        reason="Only for real Baseapp and Loginapp",
-    )
     @pytest.mark.timeout(200)
     def test(
         self,
@@ -152,19 +148,18 @@ class TestEnterWorld:
         acc.base.reqAvatarList()
         _ = clientapp.sync_layers()
 
-        if acc.current_avatar_dbid == NoValue.NO_ID:
-            acc.base.reqCreateAvatar(
-                uint8_0=KBEUInt8(1), unicode_1=KBEUnicode(f"test_bot_{acc.id}")
-            )
-            _ = clientapp.sync_layers(0.1)
+        acc.base.reqCreateAvatar(
+            uint8_0=KBEUInt8(1), unicode_1=KBEUnicode(f"test_bot_{acc.id}")
+        )
+        _ = clientapp.sync_layers(0.1)
 
-            acc.base.reqAvatarList()
-            end_time = time.time() + 10
-            while time.time() < end_time:
-                _ = clientapp.sync_layers()
+        acc.base.reqAvatarList()
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            _ = clientapp.sync_layers()
 
-                if acc.current_avatar_dbid != NoValue.NO_ID:
-                    break
+            if acc.current_avatar_dbid != NoValue.NO_ID:
+                break
 
         assert acc.current_avatar_dbid != NoValue.NO_ID
 

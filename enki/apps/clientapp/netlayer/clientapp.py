@@ -464,7 +464,8 @@ class ClientApp(IStartable, IClientMsgReceiver):
         handler = self._handlers.get(msg.id)
         if handler is None:
             logger.warning("[%s] There is no message handler for '%s'", self, msg)
-            return
+            raise NotImplementedError(msg)
+            # return
 
         handler.handle(msg)
 

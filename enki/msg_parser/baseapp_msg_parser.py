@@ -1545,6 +1545,7 @@ class OnRemoteMethodCallParsedMsgData(ParsedMsgData):
     entity_id: KBEEntityId
     component_property_id: KBEUInt16
     entity_method_id: KBEUInt16
+    args_data: KBERowByteData
 
 
 @dataclass(frozen=True)
@@ -1585,8 +1586,10 @@ class OnRemoteMethodCallMsgParser(IMsgParser):
         entity_method_id, offset = ENTITY_METHOD_UID.decode(data)
         data = data[offset:]
 
+        args_data = KBERowByteData(data.tobytes())
+
         pd = OnRemoteMethodCallParsedMsgData(
-            entity_id, component_property_id, entity_method_id
+            entity_id, component_property_id, entity_method_id, args_data=args_data
         )
         return OnRemoteMethodCallMsgParserResult(success=True, result=pd)
 
@@ -1616,12 +1619,8 @@ class OnCreateEntityFromDBIDCallbackParsedMsgData(ParsedMsgData):
     success_int: KBEBool
     entity_id: KBEEntityId
     wasActive: KBEBool  # noqa: N815  # pylint: disable=invalid-name
-    wasActiveCID: KBEComponentId | None = (
-        None  # pylint: disable=invalid-name
-    )
-    wasActiveEntityID: KBEEntityId | None = (
-        None  # pylint: disable=invalid-name
-    )
+    wasActiveCID: KBEComponentId | None = None  # pylint: disable=invalid-name
+    wasActiveEntityID: KBEEntityId | None = None  # pylint: disable=invalid-name
     entity_data: KBERowByteData | None = None
 
     @property
