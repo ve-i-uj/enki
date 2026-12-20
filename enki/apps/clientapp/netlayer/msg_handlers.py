@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, override
 from enki.apps.clientapp.netlayer.entity_sub_system.entity_msg_parsers import (
     OnEntityDestroyedEntityMsgParser,
     OnEntityEnterSpaceEntityMsgParser,
+    OnSetEntityPosAndDirEntityMsgParser,
 )
 from enki.kbetype.decoders.custom_decoders import ENTITY_ID
 from enki.misc import devonly
@@ -321,3 +322,31 @@ class OnEntityEnterSpaceClientAppHandler(_ClientAppHandler):
             self._clientapp.get_game_layer().call_component_method(
                 entity_id, comp_name, "onEnterSpace", ()
             )
+
+
+class OnSetEntityPosAndDirClientAppHandler(_ClientAppHandler):
+    """Обработчик сообщения об установке позиции и направления сущности."""
+
+    @override
+    def handle(self, msg: Message) -> None:
+        """Обработать сообщение об установке позиции и направления.
+
+        Обновляет позицию и направление сущности в игровом мире.
+
+        :param msg: Сообщение onSetEntityPosAndDir.
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        res = OnSetEntityPosAndDirEntityMsgParser(self._entity_helper).parse(msg)
+        assert res.success
+        assert res.result is not None
+
+        pd = res.result
+
+        self._clientapp.get_game_layer().update_entity_properties(
+            pd.entity_id,
+            {
+                "position": pd.position,
+                "direction": pd.direction,
+            },
+        )

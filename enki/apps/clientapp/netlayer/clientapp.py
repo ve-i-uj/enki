@@ -20,6 +20,7 @@ from enki.apps.clientapp.netlayer.msg_handlers import (
     OnEntityEnterWorldClientAppHandler,
     OnInitSpaceDataClientAppHandler,
     OnRemoteMethodCallClientAppHandler,
+    OnSetEntityPosAndDirClientAppHandler,
     OnUpdatePropertysClientAppHandler,
 )
 from enki.kbeenum import ComponentType, ServerError
@@ -308,6 +309,9 @@ class ClientApp(IStartable, IClientMsgReceiver):
         )
 
         self._handlers: dict[MsgId, Handler] = {
+            msgspec.client.onSetEntityPosAndDir.id: OnSetEntityPosAndDirClientAppHandler(
+                self._entity_helper, app=self
+            ),
             msgspec.client.onEntityEnterSpace.id: OnEntityEnterSpaceClientAppHandler(
                 self._entity_helper, app=self
             ),

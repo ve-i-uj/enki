@@ -491,8 +491,7 @@ class TestOnSetEntityPosAndDir:
     """Test Client::onSetEntityPosAndDir."""
 
     msg_spec = msgspec.client.onSetEntityPosAndDir
-    # Произвольные бинарные данные
-    data = b"\x0c\x00\x07\x00\x99\x88\x77\x66\x55\x44\x33"
+    data = b"\x0c\x00\x1c\x00`\x08\x00\x00\x81\xe5@D\x83\x00SC3#BD\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 
     def test_on_set_entity_pos_and_dir(self):
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
@@ -517,7 +516,10 @@ class TestOnSetEntityPosAndDir:
         assert res.msg_id == self.msg_spec.id
 
         pd = res.result
-        assert pd.position_data == b"\x99\x88\x77\x66\x55\x44\x33"
+        assert (
+            pd.position_data
+            == b"`\x08\x00\x00\x81\xe5@D\x83\x00SC3#BD\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+        )
 
 
 class TestOnUpdateBasePos:

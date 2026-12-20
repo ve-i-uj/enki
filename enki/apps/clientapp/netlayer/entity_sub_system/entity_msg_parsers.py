@@ -707,13 +707,6 @@ class OnSetEntityPosAndDirEntityMsgParser(_EntityMsgParser):
 
         pd = OnSetEntityPosAndDirParsedMsgData(entity_id, position, direction)
 
-        # [2026-02-21 16:02 burov_alexey@mail.ru]:
-        # Побочный эффект
-        # pose_data = _PosAndDirData()
-        # pose_data.update_position(poKBEVector3sition)
-        # pose_data.update_direction(direction)
-        # self.set_pose(entity_id, pose_data)
-
         return OnSetEntityPosAndDirMsgParserResult(success=True, result=pd)
 
 
