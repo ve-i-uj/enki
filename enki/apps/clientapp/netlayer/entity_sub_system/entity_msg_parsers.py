@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias, override
 
 from enki import msgspec
+from enki.apps.clientapp.netlayer.entity_sub_system.ehelper import EntityHelper
 from enki.kbetype.decoders.basic_data_type_decoders import (
     BOOL,
     FLOAT,
@@ -221,7 +222,7 @@ class _EntityMsgParser(IMsgParser):
     """
 
     def __init__(self, entity_helper: EntityHelper) -> None:
-        self._entity_helper = entity_helper
+        self._entity_helper: EntityHelper = entity_helper
 
     def _get_entity_id(self, data: memoryview) -> tuple[KBEEntityId, memoryview]:
         """Получить id сущности."""
@@ -271,7 +272,7 @@ class _OptimizedParserMixin:
     """С оптимизациями заложенными серверным движком вычисляются entity_id."""
 
     def __init__(self, entity_helper: EntityHelper) -> None:
-        self._entity_helper = entity_helper
+        self._entity_helper: EntityHelper = entity_helper
 
     def _get_entity_id(self, data: memoryview) -> tuple[EntityId, memoryview]:
         alias_id, offset = UINT8.decode(data)
@@ -630,23 +631,13 @@ class OnEntityLeaveWorldMsgParserResult(_EntityMsgParserResult):
 class OnEntityLeaveWorldEntityMsgParser(_EntityMsgParser):
     def parse(self, msg: Message) -> OnEntityLeaveWorldMsgParserResult:
         logger.debug("[%s] %s", self, devonly.func_args_values())
+
         bytes_data = msg.get_values()[0]
         bytes_data = typing.cast("KBERowByteData", bytes_data)
         data = memoryview(bytes_data)
 
         entity_id, data = self._get_entity_id(data)
         assert not data
-
-        # self._entity_helper.on_entity_leave_world(entity_id)
-
-        # [2026-02-21 15:58 burov_alexey@mail.ru]:
-        # Побочные эффекты. В приложение.
-        # desc = self._entity_helper.get_entity_descr_by_eid(entity_id)
-        # self._game.call_entity_method(entity_id, "onLeaveWorld")
-        # for comp_name in desc.component_names:
-        #     self._game.call_component_method(
-        #         entity_id, comp_name, "onLeaveWorld"
-        #     )
 
         return OnEntityLeaveWorldMsgParserResult(
             success=True, result=OnEntityLeaveWorldParsedMsgData(entity_id)
@@ -655,7 +646,7 @@ class OnEntityLeaveWorldEntityMsgParser(_EntityMsgParser):
 
 @dataclass
 class OnEntityLeaveWorldOptimizedParsedMsgData(_EntityMsgParsedData):
-    entity_id: KBEEntityId = NoValue.NO_ENTITY_ID
+    entity_id: KBEEntityId
 
 
 @dataclass(frozen=True)

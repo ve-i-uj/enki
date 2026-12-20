@@ -392,8 +392,7 @@ class TestOnEntityLeaveWorldOptimized:
     """Test Client::onEntityLeaveWorldOptimized."""
 
     msg_spec = msgspec.client.onEntityLeaveWorldOptimized
-    # Произвольные бинарные данные
-    data = b"\x09\x00\x05\x00\x01\x02\x03\x04\x05"
+    data = b"\t\x00\x01\x00\x00"
 
     def test_on_entity_leave_world_optimized(self):
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
@@ -418,7 +417,7 @@ class TestOnEntityLeaveWorldOptimized:
         assert res.msg_id == self.msg_spec.id
 
         pd = res.result
-        assert pd.entity_data == b"\x01\x02\x03\x04\x05"
+        assert pd.entity_data == b"\x00"
 
 
 class TestOnRemoteMethodCallOptimized:

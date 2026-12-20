@@ -5,9 +5,12 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, override
 
+from enki import msgspec
 from enki.apps.clientapp.netlayer.entity_sub_system.entity_msg_parsers import (
     OnEntityDestroyedEntityMsgParser,
     OnEntityEnterSpaceEntityMsgParser,
+    OnEntityLeaveWorldEntityMsgParser,
+    OnEntityLeaveWorldOptimizedEntityMsgParser,
     OnSetEntityPosAndDirEntityMsgParser,
 )
 from enki.kbetype.decoders.custom_decoders import ENTITY_ID
@@ -350,3 +353,45 @@ class OnSetEntityPosAndDirClientAppHandler(_ClientAppHandler):
                 "direction": pd.direction,
             },
         )
+
+
+class OnEntityLeaveWorldClientAppHandler(_ClientAppHandler):
+    """Обработчик сообщения о выходе сущности из мира."""
+
+    @override
+    def handle(self, msg: Message) -> None:
+        """Обработать сообщение о выходе сущности из мира.
+
+        Вызывает метод ``onLeaveWorld`` у сущности и её компонентов,
+        затем уведомляет помощник сущностей о выходе сущности из мира.
+
+        :param msg: Сообщение onEntityLeaveWorld.
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        res = None
+        if msg.id == msgspec.client.onEntityLeaveWorld.id:
+            res = OnEntityLeaveWorldEntityMsgParser(self._entity_helper).parse(msg)
+        if msg.id == msgspec.client.onEntityLeaveWorldOptimized.id:
+            res = OnEntityLeaveWorldOptimizedEntityMsgParser(self._entity_helper).parse(
+                msg
+            )
+        assert res is not None
+        assert res.success
+        assert res.result is not None
+
+        pd = res.result
+        entity_id = pd.entity_id
+
+        desc = self._entity_helper.get_entity_descr_by_eid(entity_id)
+
+        for comp_name in desc.component_names:
+            self._clientapp.get_game_layer().call_component_method(
+                entity_id, comp_name, "onLeaveWorld", ()
+            )
+
+        self._clientapp.get_game_layer().call_entity_method(
+            entity_id, "onLeaveWorld", ()
+        )
+
+        self._entity_helper.on_entity_leave_world(entity_id)

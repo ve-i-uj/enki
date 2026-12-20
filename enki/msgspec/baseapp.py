@@ -724,7 +724,7 @@ onLoseCell = MsgDescr(  # noqa: N816
     name="Baseapp::onLoseCell",
     args_type=VARIABLE,
     args=(ENTITY_ID,),
-    desc="Уведомление сущности о потере Cell",
+    desc="Уведомление сущности о потере Cell (без полезной нагрузки)",
 )
 
 onLookApp = MsgDescr(  # noqa: N816

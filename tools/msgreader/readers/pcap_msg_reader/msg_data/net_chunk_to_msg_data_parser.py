@@ -46,6 +46,8 @@ class NetChunk2MsgDataParser:
         msgspec.client.onUpdatePropertys.id,
         msgspec.client.onSetEntityPosAndDir.id,
         msgspec.client.onUpdateBasePos.id,
+        msgspec.baseapp.onEntityCall.id,
+        msgspec.baseapp.forwardMessageToClientFromCellapp.id,
     }
 
     def __init__(self, ip2component_type: Ip2ComponentType) -> None:
@@ -166,6 +168,7 @@ class NetChunk2MsgDataParser:
 
         if (
             result.success
+            and result.result.msg is not None
             and result.result.msg.id == msgspec.interfaces.reqCloseServer.id
             and result.result.data_tail
         ):
