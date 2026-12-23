@@ -35,9 +35,7 @@ _MSG_PARSER_MODULE: dict[ComponentType, ModuleType] = {
 }
 
 
-def get_msg_parser(
-    comp_type: ComponentType, msg_descr: MsgDescr
-) -> type[IMsgParser]:
+def get_msg_parser(comp_type: ComponentType, msg_descr: MsgDescr) -> type[IMsgParser]:
     """Получить парсер сообщения для указанного типа компонента.
 
     Args:
@@ -52,9 +50,13 @@ def get_msg_parser(
 
     """
     parsers_module = _MSG_PARSER_MODULE[comp_type]
-    parser_name = (
-        msg_descr.short_name[0].upper() + msg_descr.short_name[1:] + "MsgParser"
-    )
+    head, *tail = [word for word in msg_descr.short_name.split("_")]
+    first_word = head[0].upper() + head[1:]
+    if tail:
+        parser_name = first_word + "".join(word.capitalize() for word in tail)
+    else:
+        parser_name = first_word
+    parser_name += "MsgParser"
     parser: type[IMsgParser] = getattr(parsers_module, parser_name)
 
     return parser
