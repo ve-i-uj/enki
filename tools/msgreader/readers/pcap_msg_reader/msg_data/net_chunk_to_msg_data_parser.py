@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Self
 from enki import msgspec
 from enki.kbeenum import ComponentType
 from enki.misc import devonly
+from enki.msg.msg_descr import MsgId
 from tools.msgreader.readers.deserializers import (
     DeserializeMsgResult,
     DeserializeMsgResultData,
@@ -40,7 +41,7 @@ class NetChunk2MsgDataParser:
     """
 
     # Сообщения, которых может быть несколько в одном сетевом пакете
-    _MULTY_MSG_IDS_IN_PACKET = {
+    _MULTY_MSG_IDS_IN_PACKET: set[MsgId] = {
         msgspec.cellappmgr.updateCellapp.id,
         msgspec.client.onRemoteMethodCall.id,
         msgspec.client.onUpdatePropertys.id,
@@ -170,8 +171,9 @@ class NetChunk2MsgDataParser:
         if (
             result.success
             and result.result.msg is not None
+            and comp_type == ComponentType.INTERFACES
             and result.result.msg.id == msgspec.interfaces.reqCloseServer.id
-            and result.result.data_tail
+            and len(result.result.data_tail) != 0
         ):
             # Это не reqCloseServer, а скорей всего Interfaces::onLookApp
             result = deserialize_msg_without_id_and_len(
