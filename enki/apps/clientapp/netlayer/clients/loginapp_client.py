@@ -594,7 +594,12 @@ class LoginappClient(IStartable):
                 timeout = WAIT_FOREVER
 
             async for msg in self._tcp_msg_client.wait_and_iterate_resp_msgs(timeout):
-                self._handle_msg(msg)
+                try:
+                    self._handle_msg(msg)
+                except Exception as _err:
+                    logger.exception(
+                        "[%s] The message %s cannot be handled", self, msg.name
+                    )
 
             logger.debug("Receiving messages is stopped")
 
