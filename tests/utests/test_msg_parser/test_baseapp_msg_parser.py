@@ -37,6 +37,7 @@ from enki.msg_parser.baseapp_msg_parser import (
     OnRemoteCallCellMethodFromClientMsgParser,
     OnRemoteMethodCallMsgParser,
     OnReqAllocEntityIDMsgParser,
+    OnTeleportCBMsgParser,
     OnUpdateDataFromClientForControlledEntityMsgParser,
     OnUpdateDataFromClientMsgParser,
     OnWriteToDBCallbackMsgParser,
@@ -1197,3 +1198,39 @@ class TestBaseapp_OnLoseCell:
         assert result.msg_id == msgspec.baseapp.onLoseCell.id
 
         assert result.result.entity_id == 2144
+
+
+class TestBaseapp_OnTeleportCB:
+    """Тесты сообщения Baseapp::onTeleportCB."""
+
+    msg_spec = msgspec.baseapp.onTeleportCB
+    # Формат: spaceID (SPACE_ID, 4 байта), fromCellTeleport (bool, 1 байт)
+    data = b"\x3b\x00\x05\x00\x01\x00\x00\x00\x01"
+
+    def test_success(self):
+        """Удачный парсинг сообщения."""
+        serializer = MessageSerializer(BaseappMsgSpecByID)
+        msg, data_tail = serializer.deserialize(memoryview(self.data))
+        assert msg is not None
+        assert not data_tail
+
+        res = OnTeleportCBMsgParser().parse(msg)
+
+        assert res.success is True
+        assert res.result is not None
+
+        # Проверка нейминга, чтобы не было опечаток и т.п.
+        assert res.msg_id == self.msg_spec.id
+        assert (
+            res.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}MsgParserResult"
+        )
+        assert (
+            res.result.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}ParsedMsgData"
+        )
+        assert res.msg_id == msgspec.baseapp.onTeleportCB.id
+
+        pd = res.result
+        assert pd.space_id == 1
+        assert pd.from_cell_teleport == 1

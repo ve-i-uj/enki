@@ -727,6 +727,18 @@ onLoseCell = MsgDescr(  # noqa: N816
     desc="Уведомление сущности о потере Cell (без полезной нагрузки)",
 )
 
+onTeleportCB = MsgDescr(  # noqa: N816
+    id=59,
+    lenght=-1,
+    name="Baseapp::onTeleportCB",
+    args_type=FIXED,
+    args=(
+        SPACE_ID,  # spaceID
+        BOOL,  # fromCellTeleport
+    ),
+    desc="Callback for entity teleport",
+)
+
 onLookApp = MsgDescr(  # noqa: N816
     id=custom.get_fake_msg_id(),
     lenght=29,
@@ -750,6 +762,7 @@ onReqCloseServer = custom.change_component_owner(  # noqa: N816
 
 SPEC_BY_ID: MsgSpecById = {
     onLookApp.id: onLookApp,
+    onTeleportCB.id: onTeleportCB,
     onLoseCell.id: onLoseCell,
     onReqCloseServer.id: onReqCloseServer,
     forwardEntityMessageToCellappFromClient.id: forwardEntityMessageToCellappFromClient,
@@ -868,6 +881,7 @@ __all__ = [
     "onReqAllocEntityID",
     "onRequestRestoreCB",
     "onRestoreSpaceCellFromOtherBaseapp",
+    "onTeleportCB",
     "onUpdateDataFromClient",
     "onUpdateDataFromClientForControlledEntity",
     "onWriteToDBCallback",

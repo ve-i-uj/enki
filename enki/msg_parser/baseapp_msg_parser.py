@@ -1802,3 +1802,51 @@ class OnLoseCellMsgParser(IMsgParser):
         return OnLoseCellMsgParserResult(
             success=True, result=OnLoseCellParsedMsgData(entity_id)
         )
+
+
+@dataclass
+class OnTeleportCBParsedMsgData(ParsedMsgData):
+    """Данные результата парсинга Baseapp::onTeleportCB.
+
+    Args:
+        space_id: ID пространства.
+        from_cell_teleport: Признак телепорта из Cell.
+
+    """
+
+    space_id: KBESpaceId
+    from_cell_teleport: KBEBool
+
+
+@dataclass(frozen=True)
+class OnTeleportCBMsgParserResult(MsgParserResult):
+    """Результат парсера сообщения Baseapp::onTeleportCB."""
+
+    success: bool
+    result: OnTeleportCBParsedMsgData
+    msg_id: int = msgspec.baseapp.onTeleportCB.id
+    text: str = ""
+
+
+class OnTeleportCBMsgParser(IMsgParser):
+    """Парсер для Baseapp::onTeleportCB."""
+
+    @override
+    def parse(self, msg: Message) -> OnTeleportCBMsgParserResult:
+        """Распарсить сообщение Baseapp::onTeleportCB.
+
+        Args:
+            msg (Message): KBEngine-сообщение
+
+        Returns:
+            OnTeleportCBMsgParserResult: объект результата обработки
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        values: tuple[Any, ...] = msg.get_values()
+        space_id, from_cell_teleport = values
+        pd = OnTeleportCBParsedMsgData(
+            space_id=space_id,
+            from_cell_teleport=from_cell_teleport,
+        )
+        return OnTeleportCBMsgParserResult(success=True, result=pd)
