@@ -1719,10 +1719,8 @@ class TestOnUpdateDataXzYprOptimized:
     """Test Client::onUpdateData_xz_ypr_optimized."""
 
     msg_spec = msgspec.client.onUpdateData_xz_ypr_optimized
-    # Произвольные бинарные данные
-    data = b"0\x00\x05\x00\x01\x02\x03\x04\x05"
+    data = b"0\x00\x04\x00.\xa0\x04\x00"
 
-    @pytest.mark.skip("TODO: Нужны реальные тестовые данные")
     def test_on_update_data_xz_ypr_optimized(self):
         """Тест для Client::onUpdateData_xz_ypr_optimized."""
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
@@ -2162,10 +2160,8 @@ class TestOnEntityEnterWorld:
     """Test Client::onEntityEnterWorld."""
 
     msg_spec = msgspec.client.onEntityEnterWorld
-    # Произвольные бинарные данные
-    data = b"\xfb\x01\x05\x00\x01\x02\x03\x04\x05"
+    data = b"\xfb\x01\x06\x00t\x08\x00\x00\x02\x00"
 
-    @pytest.mark.skip("TODO: Нужны реальные тестовые данные")
     def test_on_entity_enter_world(self):
         """Тест для Client::onEntityEnterWorld."""
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)

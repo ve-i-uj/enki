@@ -137,6 +137,16 @@ class IUpdatableEntity(ABC):
         действий по очистке и установке признака уничтожения.
         """
 
+    @abstractmethod
+    def __on_update_space_id__(
+        self,
+        space_id: int,
+    ) -> None:
+        """Обновить идентификатор пространства, в котором находится сущность.
+
+        :param space_id: новый идентификатор пространства.
+        """
+
 
 class _ClientEntityRemoteCall:
     """Удалённый вызов метода сущности."""
@@ -545,6 +555,17 @@ class ClientGameEntity(
         Устанавливает признак уничтожения сущности в ``True``.
         """
         self._isDestroyed = True
+
+    @override
+    def __on_update_space_id__(
+        self,
+        space_id: int,
+    ) -> None:
+        """Обновить идентификатор пространства, в котором находится сущность.
+
+        :param space_id: новый идентификатор пространства.
+        """
+        self._spaceID = space_id
 
     @override
     def __str__(self) -> str:

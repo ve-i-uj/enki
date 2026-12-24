@@ -167,6 +167,13 @@ class IGameLayerEvents(ABC):
 
         """
 
+    @abstractmethod
+    def on_update_space_id(self, space_id: int) -> None:
+        """Уведомить игровой слой об изменении текущего Space ID.
+
+        :param space_id: Новый идентификатор пространства.
+        """
+
     @override
     def __str__(self) -> str:
         """Строковое представление слоя."""
@@ -190,7 +197,7 @@ class IGameLayer(_ILayer, IGameLayerEvents, ABC):
     # *** Обновить свойства сущности ***
 
     @abstractmethod
-    def update_entity_properties(
+    def call_update_entity_properties(
         self,
         entity_id: int,
         properties: dict[str, Any],  # pyright: ignore[reportExplicitAny]
@@ -216,7 +223,7 @@ class IGameLayer(_ILayer, IGameLayerEvents, ABC):
     # *** Обновить свойства компонента-атрибута сущности ***
 
     @abstractmethod
-    def update_component_properties(
+    def call_update_component_properties(
         self,
         entity_id: int,
         component_name: str,
@@ -405,6 +412,22 @@ class IGameLayer(_ILayer, IGameLayerEvents, ABC):
 
         :param space_id: Идентификатор пространства.
         :param key: Ключ данных.
+        """
+
+    # *** Обновление Space ID ***
+
+    @abstractmethod
+    def call_update_space_id(self, space_id: int) -> None:
+        """Запросить обновление текущего Space ID.
+
+        :param space_id: Новый идентификатор пространства.
+        """
+
+    @abstractmethod
+    def _on_call_update_space_id(self, space_id: int) -> None:
+        """Обработать обновление Space ID в игровом слое.
+
+        :param space_id: Новый идентификатор пространства.
         """
 
 

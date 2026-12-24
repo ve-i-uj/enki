@@ -105,11 +105,11 @@ class OnUpdatePropertysClientAppHandler(_ClientAppHandler):
         entity_id = pd.entity_id
 
         for prop_name, ec_property_data in pd.ec_properties.items():
-            self._clientapp.get_game_layer().update_component_properties(
+            self._clientapp.get_game_layer().call_update_component_properties(
                 entity_id, prop_name, ec_property_data  # pyright: ignore[reportAny]
             )
 
-        self._clientapp.get_game_layer().update_entity_properties(
+        self._clientapp.get_game_layer().call_update_entity_properties(
             entity_id, pd.e_properties
         )
 
@@ -189,7 +189,7 @@ class OnEntityEnterWorldClientAppHandler(_ClientAppHandler):
                 entity_id, comp_name, "onEnterWorld", ()
             )
 
-        self._clientapp.get_game_layer().update_entity_properties(
+        self._clientapp.get_game_layer().call_update_entity_properties(
             entity_id, {"onGround": pd.is_on_ground}
         )
 
@@ -268,7 +268,7 @@ class OnEntityDestroyedClientAppHandler(_ClientAppHandler):
         игровой слой об уничтожении сущности и снимает сущность с учёта
         в помощнике сущностей.
 
-        :param msg: Сообщение onEntityDestroyed.
+        :param msg: Сообщение Client::onEntityDestroyed.
         """
         logger.debug("%s: %s", self, devonly.func_args_values())
 
@@ -312,11 +312,12 @@ class OnEntityEnterSpaceClientAppHandler(_ClientAppHandler):
 
         desc = self._entity_helper.get_entity_descr_by_eid(entity_id)
 
-        self._clientapp.get_game_layer().update_entity_properties(
+        self._clientapp.get_game_layer().call_update_space_id(pd.space_id)
+
+        self._clientapp.get_game_layer().call_update_entity_properties(
             entity_id,
             {
-                "spaceID": pd.space_id,
-                "onGround": pd.is_on_ground,
+                "_onGround": pd.is_on_ground,
             },
         )
 
@@ -349,7 +350,7 @@ class OnSetEntityPosAndDirClientAppHandler(_ClientAppHandler):
 
         pd = res.result
 
-        self._clientapp.get_game_layer().update_entity_properties(
+        self._clientapp.get_game_layer().call_update_entity_properties(
             pd.entity_id,
             {
                 "position": pd.position,

@@ -535,7 +535,7 @@ class ThreadedGameLayer(IGameLayer):
     # *** Обновить свойства сущности ***
 
     @override
-    def update_entity_properties(
+    def call_update_entity_properties(
         self,
         entity_id: int,
         properties: dict[str, Any],  # pyright: ignore[reportExplicitAny]
@@ -577,7 +577,7 @@ class ThreadedGameLayer(IGameLayer):
     # *** Обновить свойства компонента-атрибута сущности ***
 
     @override
-    def update_component_properties(
+    def call_update_component_properties(
         self,
         entity_id: int,
         component_name: str,
@@ -871,3 +871,29 @@ class ThreadedGameLayer(IGameLayer):
 
         if self._game_events_cbs is not None:
             self._game_events_cbs.on_set_new_password(success, newpassword, reason)
+
+    @override
+    def call_update_space_id(self, space_id: int) -> None:
+        """Запросить обновление текущего Space ID (вызов в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            space_id: Новый идентификатор пространства.
+
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+        self._call_in_game_thread(self._on_call_update_space_id, (space_id,))
+
+    @override
+    def _on_call_update_space_id(self, space_id: int) -> None:
+        """Обработать обновление Space ID в игровом трэде.
+
+        Args:
+            space_id: Новый идентификатор пространства.
+
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+
+        if self._game_events_cbs is not None:
+            self._game_events_cbs.on_update_space_id(space_id)

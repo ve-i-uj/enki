@@ -50,7 +50,7 @@ def get_msg_parser(comp_type: ComponentType, msg_descr: MsgDescr) -> type[IMsgPa
 
     """
     parsers_module = _MSG_PARSER_MODULE[comp_type]
-    head, *tail = [word for word in msg_descr.short_name.split("_")]
+    head, *tail = list(msg_descr.short_name.split("_"))
     first_word = head[0].upper() + head[1:]
     if tail:
         parser_name = first_word + "".join(word.capitalize() for word in tail)

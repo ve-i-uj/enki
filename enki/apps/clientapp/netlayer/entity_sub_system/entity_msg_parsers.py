@@ -263,7 +263,7 @@ class _EntityMsgParser(IMsgParser):
         return f"{self.__class__.__name__}()"
 
     # def set_pose(self, entity_id: int, pose_data: PoseData):
-    #     self._game.update_entity_properties(entity_id, {
+    #     self._game.call_update_entity_properties(entity_id, {
     #         'position': pose_data.position,
     #         'direction': pose_data.direction,
 
@@ -732,23 +732,6 @@ class OnEntityEnterSpaceEntityMsgParser(_EntityMsgParser):
             data = data[offset:]
 
         pd = OnEntityEnterSpaceParsedMsgData(entity_id, space_id, is_on_ground)
-
-        # [2026-02-21 16:04 burov_alexey@mail.ru]:
-        # Побочный эффект.
-        # desc = self._entity_helper.get_entity_descr_by_eid(entity_id)
-        # self._game.update_entity_properties(
-        #     entity_id,
-        #     {
-        #         "spaceID": pd.space_id,
-        #         "onGround": pd.is_on_ground,
-        #     },
-        # )
-        # self._game.call_entity_method(entity_id, "onEnterSpace")
-
-        # for comp_name in desc.component_names:
-        #     self._game.call_component_method(
-        #         entity_id, comp_name, "onEnterSpace"
-        #     )
 
         return OnEntityEnterSpaceMsgParserResult(True, pd)
 
@@ -1675,7 +1658,9 @@ class OnUpdateData_XZ_YPR_OptimizedEntityMsgParser(
         data = data[offset:]
         roll = kbemath.int82angle(value)
 
-        pd = OnUpdateData_XZ_YPR_OptimizedParsedMsgData(v2.x, v2.y, yaw, pitch, roll)
+        pd = OnUpdateData_XZ_YPR_OptimizedParsedMsgData(
+            entity_id, v2.x, v2.y, yaw, pitch, roll
+        )
         return pd, data
 
     def _process_parsed_data(

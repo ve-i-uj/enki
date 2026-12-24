@@ -1,5 +1,3 @@
-import pytest
-
 from enki import msgspec
 from enki.apps.clientapp.netlayer.entity_sub_system import EntityHelper
 from enki.apps.clientapp.netlayer.entity_sub_system.entity_msg_parsers import (
@@ -10,7 +8,7 @@ from tests.data.descr import description, eserializer, kbenginexml
 
 
 class TestOnSetEntityPosAndDir:
-    """Test onSetEntityPosAndDir."""
+    """Test Client::onSetEntityPosAndDir."""
 
     async def test_ok(self):
         data = b"\x0c\x00\x1c\x00`\x08\x00\x00\x81\xe5@D\x83\x00SC3#BD\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
