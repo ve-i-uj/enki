@@ -185,3 +185,24 @@ class IGameState(ABC):
 
         """
         ...
+
+    @abstractmethod
+    def set_space_id(self, space_id: int) -> None:
+        """Установить текущий идентификатор пространства (Space ID).
+
+        Args:
+            space_id: Новый идентификатор пространства.
+
+        """
+        ...
+
+    @abstractmethod
+    def get_space_id(self) -> int:
+        """Вернуть текущий идентификатор пространства (Space ID).
+
+        Returns:
+            int: Идентификатор пространства или ``NoValue.NO_SPACE_ID``,
+                если Space ID ещё не установлен.
+
+        """
+        ...

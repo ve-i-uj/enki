@@ -190,7 +190,7 @@ class OnEntityEnterWorldClientAppHandler(_ClientAppHandler):
             )
 
         self._clientapp.get_game_layer().call_update_entity_properties(
-            entity_id, {"onGround": pd.is_on_ground}
+            entity_id, {"_onGround": pd.is_on_ground}
         )
 
         # Обновить свойства, если они накопились

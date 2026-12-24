@@ -14,3 +14,5 @@ class NoValue:
 
     NO_COMPONENT_PROPERTY_ID = 0
     NO_COMPONENT_NAME = ""
+
+    NO_SPACE_ID = 0

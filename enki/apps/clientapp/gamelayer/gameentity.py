@@ -400,6 +400,9 @@ class ClientGameEntity(
             if name in self._components:
                 continue
 
+            if name.startswith("_"):
+                name = name.lstrip("_")
+
             old_value = getattr(self, f"_{name}")  # pyright: ignore[reportAny]
             setattr(self, f"_{name}", value)
 

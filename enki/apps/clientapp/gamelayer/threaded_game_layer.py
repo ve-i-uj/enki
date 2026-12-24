@@ -56,6 +56,31 @@ class GameState(IGameState):
 
         self._space_data: dict[int, dict[str, str]] = collections.defaultdict(dict)
 
+        self._space_id: int = NoValue.NO_SPACE_ID
+
+    @override
+    def get_space_id(self) -> int:
+        """Вернуть текущий идентификатор пространства (Space ID).
+
+        Returns:
+            int: Идентификатор пространства или ``NoValue.NO_SPACE_ID``,
+                если Space ID ещё не установлен.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        return self._space_id
+
+    @override
+    def set_space_id(self, space_id: int) -> None:
+        """Установить текущий идентификатор пространства (Space ID).
+
+        Args:
+            space_id: Новый идентификатор пространства.
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        self._space_id = space_id
+
     @override
     def get_account_name(self) -> str:
         """Вернуть имя аккаунта, использованное при успешном логине.
@@ -768,6 +793,31 @@ class ThreadedGameLayer(IGameLayer):
         # удаление не сущенствующего ключа не возможно)
         self._game_state.delete_space_data(space_id, key)
 
+    @override
+    def call_update_space_id(self, space_id: int) -> None:
+        """Запросить обновление текущего Space ID (вызов в сетевом трэде).
+
+        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
+
+        Args:
+            space_id: Новый идентификатор пространства.
+
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+        self._call_in_game_thread(self._on_call_update_space_id, (space_id,))
+
+    @override
+    def _on_call_update_space_id(self, space_id: int) -> None:
+        """Обработать обновление Space ID в игровом трэде.
+
+        Args:
+            space_id: Новый идентификатор пространства.
+
+        """
+        logger.debug("%s: %s", self, devonly.func_args_values())
+        self._game_state.set_space_id(space_id)
+        self.on_update_space_id(space_id)
+
     # *** Ответы на различные действия ***
 
     @override
@@ -873,21 +923,10 @@ class ThreadedGameLayer(IGameLayer):
             self._game_events_cbs.on_set_new_password(success, newpassword, reason)
 
     @override
-    def call_update_space_id(self, space_id: int) -> None:
-        """Запросить обновление текущего Space ID (вызов в сетевом трэде).
+    def on_update_space_id(self, space_id: int) -> None:
+        """Обработать изменение текущего Space ID (в игровом трэде).
 
-        Метод потокобезопасен: задача кладётся в очередь игрового трэда.
-
-        Args:
-            space_id: Новый идентификатор пространства.
-
-        """
-        logger.debug("%s: %s", self, devonly.func_args_values())
-        self._call_in_game_thread(self._on_call_update_space_id, (space_id,))
-
-    @override
-    def _on_call_update_space_id(self, space_id: int) -> None:
-        """Обработать обновление Space ID в игровом трэде.
+        Прокидывает событие в зарегистрированные колбэки игрового слоя.
 
         Args:
             space_id: Новый идентификатор пространства.

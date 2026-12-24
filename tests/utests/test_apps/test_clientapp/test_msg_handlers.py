@@ -183,3 +183,127 @@ class TestOnEntityEnterSpaceClientAppHandler:
         game_layer.call_component_method.assert_any_call(
             entity_id, "component3", "onEnterSpace", ()
         )
+
+
+class TestOnEntityEnterWorldClientAppHandler:
+    """Test Client::onEntityEnterWorld в обработчике приложения."""
+
+    # Общие данные: entity_id = 2142, entity_type_id = 2 ("Avatar"),
+    # у сущности три компонента: component1, component2, component3.
+
+    # Client::onUpdatePropertys для entity_id = 2142
+    _DATA_ON_UPDATE_PROPERTYS = (
+        b"\xff\x01\xb7\x00^\x08\x00\x00\x00\x03\x01\x00\x00\x00\x00\x01"
+        b"\x81\xe5@D\x83\x00SC3#BD\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00"
+        b"\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x05\x00\x00\x00\x00"
+        b"\x00\x06\x00\x00\x00\x00\x00\x07\x00\x00\x00\x00\x00\x08\x07\x00"
+        b"\x00\x00i\x08\x00\x00\x03\x00\x02\x00\x08\x04\xe9\x03\x00\x00\x08"
+        b"\x05\xc8\x01\x00\x00\x00\n\x07\x00\x00\x00i\x08\x00\x00\x04\x00"
+        b"\x02\x00\n\x04\xe9\x03\x00\x00\n\x05x\x03\x00\x00\x00\x0b\x00\x00"
+        b"\x00\x00\x00\x0c\x01\x00\x00\r\x81J]\x05\x00\x0e\x01\x00\x0f<\x00"
+        b"\x10\r\x00\x00\x00test_bot_2151\x00\x11\x00\x00\x00\x12\x01\x00\x00"
+        b"\x00\x00\x13\x00\x00\x14\x00\x00\x15\x00\x00\x00\x00\x00\x16\x00"
+        b"\x00\x00\x00"
+    )
+
+    def _make_client_app(self) -> ClientApp:
+        return ClientApp(
+            loginapp_addr=Addr("0.0.0.0", Port.get_no_port_obj()),  # noqa: S104
+            client_component_type=ComponentType.CLIENT,
+            client_type=ClientType.LINUX,
+            wait_response_seconds=5,
+            server_tick_period=0.1,
+            entity_desc_by_uid=description.DESC_BY_UID,
+            entity_rpc_serializer=eserializer.SERIAZER_BY_ECLS_NAME,
+            kbenginexml=kbenginexml.root(),
+        )
+
+    def _assert_enter_world_callbacks(
+        self, game_layer: IGameLayer, entity_id: int, desc_name: str
+    ) -> None:
+        # Сущность создана
+        game_layer.call_entity_created.assert_called_once_with(entity_id, desc_name)
+
+        # Компоненты присоединены
+        for comp_name in ("component1", "component2", "component3"):
+            game_layer.call_component_onAttached.assert_any_call(entity_id, comp_name)
+
+        # Колбэк входа в мир для сущности
+        game_layer.call_entity_method.assert_called_with(entity_id, "onEnterWorld", ())
+
+        # Колбэк входа в мир для компонентов
+        for comp_name in ("component1", "component2", "component3"):
+            game_layer.call_component_method.assert_any_call(
+                entity_id, comp_name, "onEnterWorld", ()
+            )
+
+        # Обновлено свойство onGround
+        game_layer.call_update_entity_properties.assert_any_call(
+            entity_id, {"_onGround": 0}
+        )
+
+    def test_entity_type_is_uint8(self) -> None:
+        """Тест: entity_type_id кодируется как UINT16 (is_entitydefAliasID=False)."""
+        serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
+
+        onUpdatePropertys_msg, _ = serializer.deserialize(
+            memoryview(self._DATA_ON_UPDATE_PROPERTYS)
+        )
+        assert onUpdatePropertys_msg is not None
+
+        # Client::onEntityEnterWorld: entity_id = 2142, entity_type_id = 2
+        # payload = 4 (eid) + 2 (type) = 6 -> \x06\x00
+        data = b"\xfb\x01\x06\x00^\x08\x00\x00\x02\x00"
+        onEntityEnterWorld_msg, _ = serializer.deserialize(memoryview(data))
+        assert onEntityEnterWorld_msg is not None
+
+        client_app = self._make_client_app()
+        game_layer: IGameLayer = create_autospec(  # pyright: ignore[reportAny]
+            IGameLayer, instance=True
+        )
+        client_app.set_game_layer(game_layer)
+
+        # Убедимся, что используется UINT8-ветка
+        assert client_app._entity_helper.is_entitydefAliasID is True
+
+        client_app.on_receive_msg(onUpdatePropertys_msg)
+        client_app.on_receive_msg(onEntityEnterWorld_msg)
+
+        entity_id = 2142
+        desc = client_app._entity_helper.get_entity_descr_by_uid(2)
+        self._assert_enter_world_callbacks(game_layer, entity_id, desc.name)
+
+    def test_entity_type_is_uint16(self, monkeypatch) -> None:
+        """Тест: entity_type_id кодируется как UINT8 (is_entitydefAliasID=True)."""
+        serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
+
+        onUpdatePropertys_msg, _ = serializer.deserialize(
+            memoryview(self._DATA_ON_UPDATE_PROPERTYS)
+        )
+        assert onUpdatePropertys_msg is not None
+
+        # Client::onEntityEnterWorld: entity_id = 2142, entity_type_id = 2
+        data = b"\xfb\x01\x06\x00^\x08\x00\x00\x02\x00"
+        onEntityEnterWorld_msg, _ = serializer.deserialize(memoryview(data))
+        assert onEntityEnterWorld_msg is not None
+
+        client_app = self._make_client_app()
+        game_layer: IGameLayer = create_autospec(  # pyright: ignore[reportAny]
+            IGameLayer, instance=True
+        )
+        client_app.set_game_layer(game_layer)
+
+        # Принудительно включаем UINT16-ветку
+        monkeypatch.setattr(
+            type(client_app._entity_helper),
+            "is_entitydefAliasID",
+            property(lambda self: False),
+        )
+        assert client_app._entity_helper.is_entitydefAliasID is False
+
+        client_app.on_receive_msg(onUpdatePropertys_msg)
+        client_app.on_receive_msg(onEntityEnterWorld_msg)
+
+        entity_id = 2142
+        desc = client_app._entity_helper.get_entity_descr_by_uid(2)
+        self._assert_enter_world_callbacks(game_layer, entity_id, desc.name)
