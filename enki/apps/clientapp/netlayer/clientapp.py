@@ -395,10 +395,6 @@ class ClientApp(IStartable, IClientMsgReceiver):
     def resend_pending_msgs(self, entity_id: int) -> None:
         """Повторно отправить отложенные сообщения для сущности.
 
-        Все накопленные для сущности сообщения передаются в
-        :meth:`on_receive_msg`, после чего очередь для этой сущности
-        очищается.
-
         Args:
             entity_id: Идентификатор сущности.
 

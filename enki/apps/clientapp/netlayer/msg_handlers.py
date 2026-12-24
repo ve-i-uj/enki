@@ -145,6 +145,8 @@ class OnCreatedProxiesClientAppHandler(_ClientAppHandler):
                 pd.entity_id, comp_name
             )
 
+        self._clientapp.resend_pending_msgs(pd.entity_id)
+
 
 class OnEntityEnterWorldClientAppHandler(_ClientAppHandler):
     """Обработчик сообщения о входе сущности в мир."""
@@ -168,23 +170,20 @@ class OnEntityEnterWorldClientAppHandler(_ClientAppHandler):
         entity_id = pd.entity_id
 
         desc = self._entity_helper.get_entity_descr_by_uid(pd.entity_type_id)
-        if not self._entity_helper.is_player(entity_id):
-            # The proxy entity (aka player) is initialized in the onCreatedProxies.
-            # The other entities are initialized here.
-            self._clientapp.get_game_layer().call_entity_created(entity_id, desc.name)
-            for comp_name in desc.component_names:
-                self._clientapp.get_game_layer().call_component_onAttached(
-                    entity_id, comp_name
-                )
 
-            self._entity_helper.on_entity_created(
-                pd.entity_id, desc.name, is_player=False
+        # Инициализация сущности и компонентов сущности
+        self._clientapp.get_game_layer().call_entity_created(entity_id, desc.name)
+        for comp_name in desc.component_names:
+            self._clientapp.get_game_layer().call_component_onAttached(
+                entity_id, comp_name
             )
 
+        self._entity_helper.on_entity_created(pd.entity_id, desc.name, is_player=False)
+
+        # И теперь колбэк входа в мир
         self._clientapp.get_game_layer().call_entity_method(
             entity_id, "onEnterWorld", ()
         )
-
         for comp_name in desc.component_names:
             self._clientapp.get_game_layer().call_component_method(
                 entity_id, comp_name, "onEnterWorld", ()
@@ -193,6 +192,9 @@ class OnEntityEnterWorldClientAppHandler(_ClientAppHandler):
         self._clientapp.get_game_layer().update_entity_properties(
             entity_id, {"onGround": pd.is_on_ground}
         )
+
+        # Обновить свойства, если они накопились
+        self._clientapp.resend_pending_msgs(entity_id)
 
 
 class OnRemoteMethodCallClientAppHandler(_ClientAppHandler):
@@ -277,6 +279,8 @@ class OnEntityDestroyedClientAppHandler(_ClientAppHandler):
         pd = res.result
         entity_id = pd.entity_id
 
+        self._clientapp.get_game_layer().call_entity_destroyed(entity_id)
+
         desc = self._entity_helper.get_entity_descr_by_eid(entity_id)
         for comp_name in desc.component_names:
             self._clientapp.get_game_layer().call_component_method(
@@ -284,7 +288,6 @@ class OnEntityDestroyedClientAppHandler(_ClientAppHandler):
             )
 
         self._clientapp.get_game_layer().call_entity_method(entity_id, "onDestroy", ())
-        self._clientapp.get_game_layer().call_entity_destroyed(entity_id)
 
         self._entity_helper.on_entity_destroyed(entity_id)
 

@@ -42,10 +42,6 @@ class Addr:
     ip_addr: IpAddr
     port: Port
 
-    # TODO(burov_alexey@mail.ru): [2025-07-30 10:54]
-    # Нужно как-то вычислять broadcast это или нет. Или может в обще не надо,
-    # т.к. это нужно при вычислении обратного адреса для канала. Сперва что
-    # такое бродкаст нужно разобраться
     @staticmethod
     def create_broadcast_addr(port: Port) -> Addr:
         """Создать броадкаст адрес.
@@ -89,19 +85,6 @@ class Addr:
 
         """
         return (str(self.ip_addr), int(self.port))
-
-    @property
-    def is_no_addr(self) -> bool:
-        """Флаг, что объект - это отсутствие адреса.
-
-        Returns:
-            bool: Флаг, что объект - это отсутствие адреса.
-
-        """
-        # TODO(burov_alexey@mail.ru): [2025-06-24 16:56]
-        # Я не понял. Вроде, нигде не используется NO_ADDR. Но этот метод
-        # используется. Видно бдует.
-        return self.port.is_no_port()
 
     @property
     def is_broadcast_ip(self) -> bool:

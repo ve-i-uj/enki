@@ -129,6 +129,14 @@ class IUpdatableEntity(ABC):
         :param args: позиционные аргументы метода.
         """
 
+    @abstractmethod
+    def __on_destroy__(self) -> None:
+        """Обработать уничтожение сущности.
+
+        Вызывается при уничтожении сущности для выполнения необходимых
+        действий по очистке и установке признака уничтожения.
+        """
+
 
 class _ClientEntityRemoteCall:
     """Удалённый вызов метода сущности."""
@@ -531,6 +539,14 @@ class ClientGameEntity(
         )
 
     @override
+    def __on_destroy__(self) -> None:
+        """Обработать уничтожение сущности.
+
+        Устанавливает признак уничтожения сущности в ``True``.
+        """
+        self._isDestroyed = True
+
+    @override
     def __str__(self) -> str:
         return f"{self.__class__.__name__}(id={self._id})"
 
@@ -697,12 +713,7 @@ class ClientGameEntity(
 
     @override
     def onDestroy(self) -> None:
-        """Вызывается при уничтожении сущности.
-
-        Помечает сущность как уничтоженную. После этого обновления свойств
-        и удалённые вызовы с сервера игнорируются (см.
-        ``__on_update_properties__``, ``__on_remote_call__`` и т.п.).
-        """
+        """Вызывается при уничтожении сущности."""
         logger.info("%s: %s", self, devonly.func_args_values())
         self._isDestroyed = True
 

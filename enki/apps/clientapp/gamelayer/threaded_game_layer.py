@@ -484,7 +484,7 @@ class ThreadedGameLayer(IGameLayer):
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         entity = self._game_state.get_entity(entity_id)
-        assert entity.isDestroyed
+        entity.__on_destroy__()
 
     # *** Вызов метода сущности ***
 
