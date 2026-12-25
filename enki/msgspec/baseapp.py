@@ -21,6 +21,7 @@ from enki.kbetype.decoders.custom_decoders import (
     DBID,
     ENTITY_ID,
     GAME_TIME,
+    SERVER_ERROR_CODE,
     SHUTDOWN_STATE,
     SPACE_ID,
 )
@@ -687,7 +688,13 @@ onReqAccountBindEmailCBFromDBMgr = MsgDescr(  # noqa: N816
     lenght=-1,
     name="Baseapp::onReqAccountBindEmailCBFromDBMgr",
     args_type=VARIABLE,
-    args=(UINT8_ARRAY,),
+    args=(
+        ENTITY_ID,  # entityID
+        STRING,  # accountName
+        STRING,  # email
+        SERVER_ERROR_CODE,  # failedcode
+        STRING,  # code
+    ),
     desc="",
 )
 

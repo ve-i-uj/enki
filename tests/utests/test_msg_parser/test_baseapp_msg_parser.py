@@ -36,6 +36,7 @@ from enki.msg_parser.baseapp_msg_parser import (
     OnRegisterNewAppMsgParser,
     OnRemoteCallCellMethodFromClientMsgParser,
     OnRemoteMethodCallMsgParser,
+    OnReqAccountBindEmailCBFromDBMgrMsgParser,
     OnReqAllocEntityIDMsgParser,
     OnTeleportCBMsgParser,
     OnUpdateDataFromClientForControlledEntityMsgParser,
@@ -1234,3 +1235,50 @@ class TestBaseapp_OnTeleportCB:
         assert pd.entity_id == 2162
         assert pd.space_id == 2
         assert pd.from_cell_teleport == 1
+
+
+class TestBaseapp_OnReqAccountBindEmailCBFromDBMgr:
+    """Тесты сообщения Baseapp::onReqAccountBindEmailCBFromDBMgr."""
+
+    msg_spec = msgspec.baseapp.onReqAccountBindEmailCBFromDBMgr
+    # Формат: entityID (ENTITY_ID, 4 байта), accountName (STRING),
+    # email (STRING), failedcode (SERVER_ERROR_CODE, 2 байта), code (STRING)
+    data = (
+        b"\x34\x00\x20\x00"
+        b"\xd2\x07\x00\x00"
+        b"user1\x00"
+        b"test@example.com\x00"
+        b"\x00\x00"
+        b"OK\x00"
+    )
+
+    def test_success(self):
+        """Удачный парсинг сообщения."""
+        serializer = MessageSerializer(BaseappMsgSpecByID)
+        msg, data_tail = serializer.deserialize(memoryview(self.data))
+        assert msg is not None
+        assert not data_tail
+
+        res = OnReqAccountBindEmailCBFromDBMgrMsgParser().parse(msg)
+
+        assert res.success is True
+        assert res.result is not None
+
+        # Проверка нейминга, чтобы не было опечаток и т.п.
+        assert res.msg_id == self.msg_spec.id
+        assert (
+            res.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}MsgParserResult"
+        )
+        assert (
+            res.result.__class__.__name__
+            == f"{self.msg_spec.short_name[0].upper() + self.msg_spec.short_name[1:]}ParsedMsgData"
+        )
+        assert res.msg_id == msgspec.baseapp.onReqAccountBindEmailCBFromDBMgr.id
+
+        pd = res.result
+        assert pd.entity_id == 2002
+        assert pd.account_name == "user1"
+        assert pd.email == "test@example.com"
+        assert pd.failedcode == 0
+        assert pd.code == "OK"

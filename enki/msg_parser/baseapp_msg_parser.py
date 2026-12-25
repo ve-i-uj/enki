@@ -32,6 +32,7 @@ from enki.kbetype.decoders.custom_decoders import (
     KBEComponentType,
     KBEDbid,
     KBEEntityId,
+    KBEServerErrorCode,
     KBESpaceId,
 )
 from enki.kbetype.pytypes.basic_data_types import KBEBlob, KBERowByteData
@@ -1848,3 +1849,54 @@ class OnTeleportCBMsgParser(IMsgParser):
         values: tuple[Any, ...] = msg.get_values()
         pd = OnTeleportCBParsedMsgData(*values)
         return OnTeleportCBMsgParserResult(success=True, result=pd)
+
+
+@dataclass
+class OnReqAccountBindEmailCBFromDBMgrParsedMsgData(ParsedMsgData):
+    """Данные результата парсинга Baseapp::onReqAccountBindEmailCBFromDBMgr.
+
+    Args:
+        entity_id: ID сущности.
+        account_name: Имя аккаунта.
+        email: Email.
+        failedcode: Код ошибки.
+        code: Код.
+
+    """
+
+    entity_id: KBEEntityId
+    account_name: KBEString
+    email: KBEString
+    failedcode: KBEServerErrorCode
+    code: KBEString
+
+
+@dataclass(frozen=True)
+class OnReqAccountBindEmailCBFromDBMgrMsgParserResult(MsgParserResult):
+    """Результат парсера сообщения Baseapp::onReqAccountBindEmailCBFromDBMgr."""
+
+    success: bool
+    result: OnReqAccountBindEmailCBFromDBMgrParsedMsgData
+    msg_id: int = msgspec.baseapp.onReqAccountBindEmailCBFromDBMgr.id
+    text: str = ""
+
+
+class OnReqAccountBindEmailCBFromDBMgrMsgParser(IMsgParser):
+    """Парсер для Baseapp::onReqAccountBindEmailCBFromDBMgr."""
+
+    @override
+    def parse(self, msg: Message) -> OnReqAccountBindEmailCBFromDBMgrMsgParserResult:
+        """Распарсить сообщение Baseapp::onReqAccountBindEmailCBFromDBMgr.
+
+        Args:
+            msg (Message): KBEngine-сообщение
+
+        Returns:
+            OnReqAccountBindEmailCBFromDBMgrMsgParserResult: объект результата
+                обработки
+
+        """
+        logger.debug("[%s] %s", self, devonly.func_args_values())
+        values: tuple[Any, ...] = msg.get_values()
+        pd = OnReqAccountBindEmailCBFromDBMgrParsedMsgData(*values)
+        return OnReqAccountBindEmailCBFromDBMgrMsgParserResult(success=True, result=pd)
