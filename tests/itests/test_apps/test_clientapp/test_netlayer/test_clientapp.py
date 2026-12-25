@@ -24,9 +24,9 @@ class TestClientAppLoginITest:
     ) -> None:
         """Полный сценарий: ClientApp.login -> успешный вход."""
         account_name = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)
+            random.choices(string.ascii_letters + string.digits, k=20)
         )
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         loginapp_fixture.account_name = account_name
         loginapp_fixture.password = password
 

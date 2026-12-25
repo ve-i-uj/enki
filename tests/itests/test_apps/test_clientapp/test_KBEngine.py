@@ -193,9 +193,9 @@ class TestKBEngine:
         # Имя аккаунта не должно совпадать с тем, что уже есть в Loginapp,
         # и не должно быть пустым (иначе LoginappMock вернёт ошибку).
         account_name = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)
+            random.choices(string.ascii_letters + string.digits, k=20)
         )
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         KBEngine.createAccount(account_name, password)
 
         end_time = time.time() + 10
@@ -329,7 +329,7 @@ class TestKBEngine:
         # Аккаунт не важен для мока: LoginappMock отвечает SUCCESS
         # на любой запрос сброса пароля (он только strip-ит имя).
         account_name = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)  # noqa: S311
+            random.choices(string.ascii_letters + string.digits, k=20)  # noqa: S311
         )
         KBEngine.resetPassword(account_name)
 
@@ -412,7 +412,7 @@ class TestKBEngine:
 
         email = (
             "".join(
-                random.choices(string.ascii_letters + string.digits, k=10)  # noqa: S311
+                random.choices(string.ascii_letters + string.digits, k=20)  # noqa: S311
             )
             + "@example.com"
         )
@@ -494,9 +494,9 @@ class TestKBEngine:
         # Сначала логин: только после него появляются данные (entity_id на
         # стороне Baseapp) и сохраняется пароль, нужные для KBEngine.newPassword
         account_name = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)
+            random.choices(string.ascii_letters + string.digits, k=20)
         )
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         loginapp_fixture.entity_def_md5 = KBEString(settings.ENTITYDEFS_HASH)
         KBEngine.login(account_name, password)
 
@@ -514,7 +514,7 @@ class TestKBEngine:
         assert oldpassword.strip()
 
         newpassword = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)  # noqa: S311
+            random.choices(string.ascii_letters + string.digits, k=20)  # noqa: S311
         )
         KBEngine.newPassword(oldpassword, newpassword)
 
@@ -551,7 +551,7 @@ class TestKBEngine:
         assert not oldpassword.strip()
 
         newpassword = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)  # noqa: S311
+            random.choices(string.ascii_letters + string.digits, k=20)  # noqa: S311
         )
         # Без логина KBEngine.newPassword должен упасть на assert
         KBEngine.newPassword(oldpassword, newpassword)

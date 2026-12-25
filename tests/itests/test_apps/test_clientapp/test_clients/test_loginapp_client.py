@@ -410,8 +410,8 @@ class TestLoginappClientReqCreateAccount:
         start_result = await client.start()
         assert start_result.success
 
-        username = "".join(random.choices(string.ascii_letters + string.digits, k=10))
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        username = "".join(random.choices(string.ascii_letters + string.digits, k=20))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         create_account_data = b"test_create_account_data"
 
         result = await client.reqCreateAccount(
@@ -476,7 +476,9 @@ class TestLoginappClientReqCreateAccount:
 
         with pytest.raises(LoginappIsNotStartedError):
             await client.reqCreateAccount(
-                username="user",
+                username="".join(
+                    random.choices(string.ascii_letters + string.digits, k=20)
+                ),
                 password="password",
                 create_account_data=b"test_data",
             )
@@ -494,7 +496,7 @@ class TestLoginappClientReqCreateMailAccount:
         start_result = await client.start()
         assert start_result.success
 
-        username = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        username = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         email = f"{username}@example.com"
         password = loginapp_fixture.password
         create_account_data = b"test_mail_create_account_data"
@@ -565,8 +567,10 @@ class TestLoginappClientReqCreateMailAccount:
         start_result = await client.start()
         assert start_result.success
 
+        username = "".join(random.choices(string.ascii_letters + string.digits, k=20))
+
         result = await client.reqCreateMailAccount(
-            email="user@example.com",
+            email=f"{username}@example.com",
             password="",
             create_account_data=b"test_data",
         )
@@ -584,7 +588,7 @@ class TestLoginappClientReqCreateMailAccount:
         # Не запускаем клиент
 
         with pytest.raises(LoginappIsNotStartedError):
-            await client.reqCreateMailAccount(
+            _ = await client.reqCreateMailAccount(
                 email="user@example.com",
                 password="password",
                 create_account_data=b"test_data",
@@ -609,7 +613,7 @@ class TestLoginappClientReqCreateMailAccount:
         create_account_data = b"test_mail_create_account_data"
 
         with pytest.raises(LoginappIsNotStartedError):
-            await client.reqCreateMailAccount(
+            _ = await client.reqCreateMailAccount(
                 email=email,
                 password=password,
                 create_account_data=create_account_data,
@@ -629,8 +633,8 @@ class TestLoginappClientReqAccountResetPassword:
         assert start_result.success
 
         # Сначала создаем аккаунт, чтобы он существовал
-        username = "".join(random.choices(string.ascii_letters + string.digits, k=10))
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        username = "".join(random.choices(string.ascii_letters + string.digits, k=20))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         create_result = await client.reqCreateAccount(
             username=username,
             password=password,
@@ -698,8 +702,8 @@ class TestLoginappClientReqAccountResetPassword:
         assert start_result.success
 
         # Создаем аккаунт без пробелов
-        username = "".join(random.choices(string.ascii_letters + string.digits, k=10))
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        username = "".join(random.choices(string.ascii_letters + string.digits, k=20))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         create_result = await client.reqCreateAccount(
             username=username,
             password=password,
@@ -782,10 +786,10 @@ class TestLoginappClientReqAccountResetPassword:
         accounts = []
         for _ in range(3):
             username = "".join(
-                random.choices(string.ascii_letters + string.digits, k=10)
+                random.choices(string.ascii_letters + string.digits, k=20)
             )
             password = "".join(
-                random.choices(string.ascii_letters + string.digits, k=10)
+                random.choices(string.ascii_letters + string.digits, k=20)
             )
             create_result = await client.reqCreateAccount(
                 username=username,
@@ -814,8 +818,8 @@ class TestLoginappClientReqAccountResetPassword:
         assert start_result.success
 
         # Создаем аккаунт
-        username = "".join(random.choices(string.ascii_letters + string.digits, k=10))
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        username = "".join(random.choices(string.ascii_letters + string.digits, k=20))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         create_result = await client.reqCreateAccount(
             username=username,
             password=password,
@@ -859,10 +863,10 @@ class TestLoginappClientReqAccountResetPassword:
 
             # Создаем аккаунт
             username = "".join(
-                random.choices(string.ascii_letters + string.digits, k=10)
+                random.choices(string.ascii_letters + string.digits, k=20)
             )
             password = "".join(
-                random.choices(string.ascii_letters + string.digits, k=10)
+                random.choices(string.ascii_letters + string.digits, k=20)
             )
             create_result = await client.reqCreateAccount(
                 username=username,

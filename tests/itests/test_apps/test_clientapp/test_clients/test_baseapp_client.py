@@ -429,9 +429,9 @@ class TestBaseappClientReqAccountNewPassword:
         assert res.success
 
         account_name = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)
+            random.choices(string.ascii_letters + string.digits, k=20)
         )
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         entitydefs_hash = loginapp_fixture.entity_def_md5
         force_login = True
 
@@ -523,9 +523,9 @@ class TestBaseappClientLogoutBaseapp:
         assert res.success
 
         account_name = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)
+            random.choices(string.ascii_letters + string.digits, k=20)
         )
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         entitydefs_hash = loginapp_fixture.entity_def_md5
         force_login = False
 
@@ -582,9 +582,9 @@ class TestBaseappClientLogoutBaseapp:
         assert res.success
 
         account_name = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)
+            random.choices(string.ascii_letters + string.digits, k=20)
         )
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
 
         loginapp_fixture.account_name = account_name
         loginapp_fixture.password = password
@@ -660,9 +660,9 @@ class TestBaseappClientReloginBaseapp:
         assert res.success
 
         account_name = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)
+            random.choices(string.ascii_letters + string.digits, k=20)
         )
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         entitydefs_hash = loginapp_fixture.entity_def_md5
         force_login = True
 
@@ -732,9 +732,9 @@ class TestBaseappClientReloginBaseapp:
         assert res.success
 
         account_name = "".join(
-            random.choices(string.ascii_letters + string.digits, k=10)
+            random.choices(string.ascii_letters + string.digits, k=20)
         )
-        password = "".join(random.choices(string.ascii_letters + string.digits, k=10))
+        password = "".join(random.choices(string.ascii_letters + string.digits, k=20))
         entitydefs_hash = loginapp_fixture.entity_def_md5
         force_login = True
 
