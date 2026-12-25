@@ -729,11 +729,12 @@ onLoseCell = MsgDescr(  # noqa: N816
 
 onTeleportCB = MsgDescr(  # noqa: N816
     id=59,
-    lenght=-1,
+    lenght=5,
     name="Baseapp::onTeleportCB",
     args_type=FIXED,
     args=(
-        SPACE_ID,  # spaceID
+        ENTITY_ID,
+        SPACE_ID,
         BOOL,  # fromCellTeleport
     ),
     desc="Callback for entity teleport",

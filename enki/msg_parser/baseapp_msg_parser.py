@@ -1809,11 +1809,13 @@ class OnTeleportCBParsedMsgData(ParsedMsgData):
     """Данные результата парсинга Baseapp::onTeleportCB.
 
     Args:
+        entity_id: ID entity.
         space_id: ID пространства.
         from_cell_teleport: Признак телепорта из Cell.
 
     """
 
+    entity_id: KBEEntityId
     space_id: KBESpaceId
     from_cell_teleport: KBEBool
 
@@ -1844,9 +1846,5 @@ class OnTeleportCBMsgParser(IMsgParser):
         """
         logger.debug("[%s] %s", self, devonly.func_args_values())
         values: tuple[Any, ...] = msg.get_values()
-        space_id, from_cell_teleport = values
-        pd = OnTeleportCBParsedMsgData(
-            space_id=space_id,
-            from_cell_teleport=from_cell_teleport,
-        )
+        pd = OnTeleportCBParsedMsgData(*values)
         return OnTeleportCBMsgParserResult(success=True, result=pd)

@@ -1204,8 +1204,7 @@ class TestBaseapp_OnTeleportCB:
     """Тесты сообщения Baseapp::onTeleportCB."""
 
     msg_spec = msgspec.baseapp.onTeleportCB
-    # Формат: spaceID (SPACE_ID, 4 байта), fromCellTeleport (bool, 1 байт)
-    data = b"\x3b\x00\x05\x00\x01\x00\x00\x00\x01"
+    data = b";\x00r\x08\x00\x00\x02\x00\x00\x00\x01"
 
     def test_success(self):
         """Удачный парсинг сообщения."""
@@ -1232,5 +1231,6 @@ class TestBaseapp_OnTeleportCB:
         assert res.msg_id == msgspec.baseapp.onTeleportCB.id
 
         pd = res.result
-        assert pd.space_id == 1
+        assert pd.entity_id == 2162
+        assert pd.space_id == 2
         assert pd.from_cell_teleport == 1

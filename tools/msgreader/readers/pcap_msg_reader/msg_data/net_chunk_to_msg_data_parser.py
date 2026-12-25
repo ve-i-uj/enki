@@ -7,12 +7,11 @@ import logging
 from asyncio import CancelledError, Event
 from collections import deque
 from ipaddress import IPv4Address
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from enki import msgspec
 from enki.kbeenum import ComponentType
 from enki.misc import devonly
-from enki.msg.msg_descr import MsgId
 from tools.msgreader.readers.deserializers import (
     DeserializeMsgResult,
     DeserializeMsgResultData,
@@ -23,6 +22,7 @@ from tools.msgreader.readers.deserializers import (
 from .msg_data import MsgData
 
 if TYPE_CHECKING:
+    from enki.msg.msg_descr import MsgId
     from tools.msgreader.readers.pcap_msg_reader.msg_data.ip2component import (
         Ip2ComponentType,
     )
@@ -41,7 +41,7 @@ class NetChunk2MsgDataParser:
     """
 
     # Сообщения, которых может быть несколько в одном сетевом пакете
-    _MULTY_MSG_IDS_IN_PACKET: set[MsgId] = {
+    _MULTY_MSG_IDS_IN_PACKET: ClassVar[set[MsgId]] = {
         msgspec.cellappmgr.updateCellapp.id,
         msgspec.client.onRemoteMethodCall.id,
         msgspec.client.onUpdatePropertys.id,
