@@ -11,11 +11,13 @@ from typing import TYPE_CHECKING, ClassVar, Self
 
 from enki import msgspec
 from enki.kbeenum import ComponentType
+from enki.kbetype.decoders.custom_decoders import MESSAGE_ID
 from enki.misc import devonly
 from tools.msgreader.readers.deserializers import (
     DeserializeMsgResult,
     DeserializeMsgResultData,
     deserialize_msg,
+    deserialize_msg_id,
     deserialize_msg_without_id_and_len,
 )
 
@@ -64,6 +66,8 @@ class NetChunk2MsgDataParser:
         self._msgs_data: deque[MsgData] = deque()
         self._stoped = False
         self._stoped_event = Event()
+
+        self._forwardMessageToClientFromCellapp_msgs: list[str] = []
 
     def parse(self, pcap_file_net_chunk_data: PcapFileNetChunkData) -> None:
         """Parse a network chunk and store the resulting message data.
@@ -168,6 +172,31 @@ class NetChunk2MsgDataParser:
             )
 
         result = deserialize_msg(str_data, comp_type)
+
+        if (
+            not result.success
+            and dst_comp_type == ComponentType.BASEAPP
+            and src_comp_type == ComponentType.CELLAPP
+        ):
+            msg_id_res = deserialize_msg_id(str_data)
+            if (
+                msg_id_res.result.msg_id is not None
+                and msg_id_res.result.msg_id
+                == msgspec.baseapp.forwardMessageToClientFromCellapp.id
+            ):
+                # Это может быть кусок Baseapp::forwardMessageToClientFromCellapp.
+                # А всё сообщение не влезлов в сегмент.
+                self._forwardMessageToClientFromCellapp_msgs.append(str_data)
+                return
+
+            if (
+                msg_id_res.result.msg_id is not None
+                and msg_id_res.result.msg_id == 0
+                and len(self._forwardMessageToClientFromCellapp_msgs) == 1
+            ):
+                chunk_1 = self._forwardMessageToClientFromCellapp_msgs.pop()
+                str_data = chunk_1 + str_data
+                result = deserialize_msg(str_data, comp_type)
 
         if (
             result.success

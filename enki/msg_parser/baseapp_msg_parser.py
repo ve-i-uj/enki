@@ -32,6 +32,7 @@ from enki.kbetype.decoders.custom_decoders import (
     KBEComponentType,
     KBEDbid,
     KBEEntityId,
+    KBEMessageId,
     KBEServerErrorCode,
     KBESpaceId,
 )
@@ -1720,7 +1721,15 @@ class ForwardMessageToClientFromCellappParsedMsgData(ParsedMsgData):
     """
 
     entity_id: KBEEntityId
+    forwarded_msg_id: KBEMessageId
     data: KBERowByteData
+
+    @property
+    def forwarded_msg_name(self) -> str:
+        """Имя пробрасываемого сообщения."""
+        return msgspec.client.SPEC_BY_ID[self.forwarded_msg_id].name
+
+    __add_to_dict__: ClassVar[tuple[str, ...]] = ("forwarded_msg_name",)
 
 
 @dataclass(frozen=True)
@@ -1751,13 +1760,7 @@ class ForwardMessageToClientFromCellappMsgParser(IMsgParser):
         logger.debug("[%s] %s", self, devonly.func_args_values())
         values: tuple[Any, ...] = msg.get_values()
 
-        entity_id = values[0]
-        forwarded_data = values[1]
-
-        pd = ForwardMessageToClientFromCellappParsedMsgData(
-            entity_id=entity_id,
-            data=forwarded_data,
-        )
+        pd = ForwardMessageToClientFromCellappParsedMsgData(*values)
         return ForwardMessageToClientFromCellappMsgParserResult(success=True, result=pd)
 
 

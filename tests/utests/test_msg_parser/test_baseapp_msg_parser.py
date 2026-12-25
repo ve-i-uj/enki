@@ -1131,8 +1131,7 @@ class TestBaseapp_ForwardMessageToClientFromCellapp:
     """Тесты сообщения Baseapp::forwardMessageToClientFromCellapp."""
 
     msg_spec = msgspec.baseapp.forwardMessageToClientFromCellapp
-    # Данные из лога: Cellapp --> Baseapp
-    data = b" \x002\x00`\x08\x00\x00\xff\x01 \x00`\x08\x00\x00\x00\x01\x81\xe5@D\x83\x00SC3#BD\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xfb\x01\x06\x00`\x08\x00\x00\x02\x00"
+    data = b" \x00/\x00`\x08\x00\x00A\x00'\x00\x02\x00\x00\x00_mapping\x00spaces/kbengine_ogre_demo\x00"
 
     def test_success(self):
         """Удачный парсинг сообщения."""
@@ -1161,9 +1160,9 @@ class TestBaseapp_ForwardMessageToClientFromCellapp:
         pd = result.result
 
         assert pd.entity_id == 2144
+        assert pd.forwarded_msg_id == 65
         assert (
-            pd.data
-            == b"\xff\x01 \x00`\x08\x00\x00\x00\x01\x81\xe5@D\x83\x00SC3#BD\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xfb\x01\x06\x00`\x08\x00\x00\x02\x00"
+            pd.data == b"'\x00\x02\x00\x00\x00_mapping\x00spaces/kbengine_ogre_demo\x00"
         )
 
 

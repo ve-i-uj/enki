@@ -21,6 +21,7 @@ from enki.kbetype.decoders.custom_decoders import (
     DBID,
     ENTITY_ID,
     GAME_TIME,
+    MESSAGE_ID,
     SERVER_ERROR_CODE,
     SHUTDOWN_STATE,
     SPACE_ID,
@@ -495,8 +496,9 @@ forwardMessageToClientFromCellapp = MsgDescr(  # noqa: N816
     name="Baseapp::forwardMessageToClientFromCellapp",
     args_type=VARIABLE,
     args=(
-        ENTITY_ID,  # eid
-        UINT8_ARRAY,  # вложенное сообщение (bundle) для клиента
+        ENTITY_ID,  # entity_id
+        MESSAGE_ID,  # forwarded_msg_id
+        UINT8_ARRAY,  # message_data
     ),
     desc="Пересылка сообщения клиенту от Cellapp",
 )
