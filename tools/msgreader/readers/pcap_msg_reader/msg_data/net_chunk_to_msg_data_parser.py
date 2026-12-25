@@ -42,19 +42,6 @@ class NetChunk2MsgDataParser:
     into structured message data with component type information.
     """
 
-    # Сообщения, которых может быть несколько в одном сетевом пакете
-    _MULTY_MSG_IDS_IN_PACKET: ClassVar[set[MsgId]] = {
-        msgspec.cellappmgr.updateCellapp.id,
-        msgspec.client.onRemoteMethodCall.id,
-        msgspec.client.onUpdatePropertys.id,
-        msgspec.client.onSetEntityPosAndDir.id,
-        msgspec.client.onUpdateBasePos.id,
-        msgspec.client.onUpdateData_xz_ypr_optimized.id,
-        msgspec.client.onUpdateData_xyz_optimized.id,
-        msgspec.baseapp.onEntityCall.id,
-        msgspec.baseapp.forwardMessageToClientFromCellapp.id,
-    }
-
     def __init__(self, ip2component_type: Ip2ComponentType) -> None:
         """Initialize the parser.
 
@@ -173,6 +160,14 @@ class NetChunk2MsgDataParser:
 
         result = deserialize_msg(str_data, comp_type)
 
+        # Если сообщение отправляется компонентом самому себе, то это скорей
+        # всего ::onLookApp
+        if dst_comp_type == src_comp_type and result.result.data_tail:
+            msg_descr = msgspec.get_msg_descr_by_name(comp_type, "onLookApp")
+            assert msg_descr is not None
+
+            result = deserialize_msg_without_id_and_len(str_data, msg_descr.name)
+
         if (
             not result.success
             and dst_comp_type == ComponentType.BASEAPP
@@ -198,26 +193,12 @@ class NetChunk2MsgDataParser:
                 str_data = chunk_1 + str_data
                 result = deserialize_msg(str_data, comp_type)
 
-        if (
-            result.success
-            and result.result.msg is not None
-            and comp_type == ComponentType.INTERFACES
-            and result.result.msg.id == msgspec.interfaces.reqCloseServer.id
-            and len(result.result.data_tail) != 0
-        ):
-            # Это не reqCloseServer, а скорей всего Interfaces::onLookApp
-            result = deserialize_msg_without_id_and_len(
-                str_data, msgspec.interfaces.onLookApp.name
-            )
-
-        # Есть сообщения, которых может придти несколько в одном пакете. Пока
-        # пропишу их руками. Т.к. нужно ловить неудачный парсинг, который
-        # расчитан на то, что всего одно сообщение в пакете.
+        # Несколько сообщений в одном сегменте. Но исключая ::onLookApp
         if (
             result.success
             and result.result.data_tail
             and result.result.msg is not None
-            and result.result.msg.id in self._MULTY_MSG_IDS_IN_PACKET
+            and dst_comp_type != src_comp_type
         ):
             # Нужно создать новый результат, у которого нет хвоста
             new_result = DeserializeMsgResult(

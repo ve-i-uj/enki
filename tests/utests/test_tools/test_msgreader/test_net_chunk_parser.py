@@ -846,3 +846,69 @@ class TestNetChunk2MsgDataParser:
             msg_data.deserialize_msg_result.result.msg.id
             == msgspec.baseapp.forwardMessageToClientFromCellapp.id
         )
+
+    @pytest.mark.timeout(5)
+    async def test_parse_Client_messages_in_one_segment(self, mapping_config_file):
+        """Много сообщений клиента в одном сегменте."""
+        ip2comp_type = Ip2ComponentType(Path(mapping_config_file))
+        ip2comp_type.load_mapping()
+        net_chunk_parser = NetChunk2MsgDataParser(ip2comp_type)
+
+        pcap_file_net_chunk_data_1 = PcapFileNetChunkData(
+            pcap_file_stem=PcapFileStem("baseapp-8001-172.18.0.10"),
+            net_chunk_data=NetChunkData(
+                time=datetime.datetime(
+                    2026, 12, 25, 10, 11, 14, 886674, tzinfo=datetime.timezone.utc
+                ),
+                src=IPv4Address("172.18.0.10"),
+                dst=IPv4Address("172.18.0.1"),
+                tcp_src_port=PortValue(20015),
+                tcp_dst_port=PortValue(38352),
+                udp_src_port=PortValue(-1),
+                udp_dst_port=PortValue(-1),
+                data="3c00070003238b1e5d33963700060004ccbb7cf8333700060007814c1956333700060008377cc97f333700060009a69c513d33370006000ab15d214933",
+            ),
+        )
+
+        net_chunk_parser.parse(pcap_file_net_chunk_data_1)
+        await asyncio.sleep(0)
+
+        assert len(net_chunk_parser._msgs_data) == 6
+
+    @pytest.mark.timeout(5)
+    async def test_parse_Loginapp_onLookApp(self, mapping_config_file):
+        """Сообщение Loginapp::onLookApp.
+
+        Начало рассматривалось, как Loginapp::reqCreateAccount, а дальше
+        отправлял парсить оставльное.
+        """
+        ip2comp_type = Ip2ComponentType(Path(mapping_config_file))
+        ip2comp_type.load_mapping()
+        net_chunk_parser = NetChunk2MsgDataParser(ip2comp_type)
+
+        pcap_file_net_chunk_data_1 = PcapFileNetChunkData(
+            pcap_file_stem=PcapFileStem("loginapp-9001-172.18.0.11"),
+            net_chunk_data=NetChunkData(
+                time=datetime.datetime(
+                    2026, 12, 25, 13, 34, 11, 89582, tzinfo=datetime.timezone.utc
+                ),
+                src=IPv4Address("172.18.0.11"),
+                dst=IPv4Address("172.18.0.11"),
+                tcp_src_port=PortValue(44351),
+                tcp_dst_port=PortValue(42164),
+                udp_src_port=PortValue(-1),
+                udp_dst_port=PortValue(-1),
+                data="02000000292300000000000001",
+            ),
+        )
+
+        net_chunk_parser.parse(pcap_file_net_chunk_data_1)
+        await asyncio.sleep(0)
+
+        assert len(net_chunk_parser._msgs_data) == 1
+        msg_data = net_chunk_parser._msgs_data[0]
+        assert msg_data.deserialize_msg_result.result.msg is not None
+        assert (
+            msg_data.deserialize_msg_result.result.msg.id
+            == msgspec.loginapp.onLookApp.id
+        )
