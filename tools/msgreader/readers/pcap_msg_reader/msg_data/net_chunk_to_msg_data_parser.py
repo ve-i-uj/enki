@@ -48,6 +48,7 @@ class NetChunk2MsgDataParser:
         msgspec.client.onSetEntityPosAndDir.id,
         msgspec.client.onUpdateBasePos.id,
         msgspec.client.onUpdateData_xz_ypr_optimized.id,
+        msgspec.client.onUpdateData_xyz_optimized.id,
         msgspec.baseapp.onEntityCall.id,
         msgspec.baseapp.forwardMessageToClientFromCellapp.id,
     }

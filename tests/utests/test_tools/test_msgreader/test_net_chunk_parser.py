@@ -750,5 +750,44 @@ class TestNetChunk2MsgDataParser:
         assert len(net_chunk_parser._msgs_data) == 1
         msg_data = net_chunk_parser._msgs_data[0]
         assert msg_data.deserialize_msg_result.result.msg is not None
-        assert msg_data.deserialize_msg_result.result.msg.id == msgspec.baseapp.onTeleportCB.id
+        assert (
+            msg_data.deserialize_msg_result.result.msg.id
+            == msgspec.baseapp.onTeleportCB.id
+        )
 
+    @pytest.mark.timeout(5)
+    async def test_parse_Client_onUpdateData_xyz_optimized(self, mapping_config_file):
+        """Сообщение Client::onUpdateData_xyz_optimized от Baseapp клиенту.
+
+        Парсер не мог разобрать сообщение, т.к. было несколько сообщений в
+        сегменте.
+        """
+        ip2comp_type = Ip2ComponentType(Path(mapping_config_file))
+        ip2comp_type.load_mapping()
+        net_chunk_parser = NetChunk2MsgDataParser(ip2comp_type)
+
+        pcap_file_net_chunk_data = PcapFileNetChunkData(
+            pcap_file_stem=PcapFileStem("baseapp-8001-172.18.0.10"),
+            net_chunk_data=NetChunkData(
+                time=datetime.datetime(
+                    2026, 12, 25, 10, 11, 15, 786805, tzinfo=datetime.timezone.utc
+                ),
+                src=IPv4Address("172.18.0.10"),
+                dst=IPv4Address("172.18.0.1"),
+                tcp_src_port=PortValue(20015),
+                tcp_dst_port=PortValue(38352),
+                udp_src_port=PortValue(-1),
+                udp_dst_port=PortValue(-1),
+                data="3700060000281946ab3337000600013b2aa17f33",
+            ),
+        )
+
+        net_chunk_parser.parse(pcap_file_net_chunk_data)
+        await asyncio.sleep(0)
+
+        # Ожидаем, что все 7 сообщений разобраны
+        assert len(net_chunk_parser._msgs_data) == 2
+        assert msgspec.client.onUpdateData_xyz_optimized.id in [
+            data.deserialize_msg_result.result.msg.id
+            for data in net_chunk_parser._msgs_data
+        ]

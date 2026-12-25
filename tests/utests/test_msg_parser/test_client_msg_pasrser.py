@@ -1871,10 +1871,8 @@ class TestOnUpdateDataXyzOptimized:
     """Test Client::onUpdateData_xyz_optimized."""
 
     msg_spec = msgspec.client.onUpdateData_xyz_optimized
-    # Произвольные бинарные данные
-    data = b"7\x00\x05\x00\x01\x02\x03\x04\x05"
+    data = b"7\x00\x06\x00\x04\xd1[\xf1\xf83"
 
-    @pytest.mark.skip("TODO: Нужны реальные тестовые данные")
     def test_on_update_data_xyz_optimized(self):
         """Тест для Client::onUpdateData_xyz_optimized."""
         serializer = MessageSerializer(msgspec.ClientMsgSpecByID)
